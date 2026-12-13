@@ -1,0 +1,25 @@
+// Per-frame state lives outside React (no re-render 60 times a second). UI that needs to follow it
+// (the mini-map marker) reads it in its own animation frame.
+import { demoApartment } from '../data/demoApartment'
+
+const [x, z, yaw] = demoApartment.start
+
+export const player = {
+  x,
+  z,
+  yaw, // radians, 0 = looking north (-z), positive turns left
+  pitch: 0,
+}
+
+export const input = {
+  keys: new Set<string>(),
+  /** Virtual joystick, -1..1 on each axis (y up = forward). */
+  joy: { x: 0, y: 0 },
+}
+
+export function teleport(tx: number, tz: number, tyaw: number) {
+  player.x = tx
+  player.z = tz
+  player.yaw = tyaw
+  player.pitch = 0
+}
