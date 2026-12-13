@@ -11,10 +11,11 @@ export function Settings() {
   const [catalog, setCatalog] = useState<FinishOption[]>(catalogOf(settings))
   const [saved, setSaved] = useState(false)
   const [standards, setStandards] = useState<Record<string, string>>(settings.standards ?? {})
+  const [assistant, setAssistant] = useState(settings.assistant ?? { url: '', key: '' })
   const set = (id: string, patch: Partial<FinishOption>) => setCatalog((c) => c.map((o) => (o.id === id ? { ...o, ...patch } : o)))
 
   const save = async () => {
-    await useApp.getState().saveSettings({ pro, catalog, standards })
+    await useApp.getState().saveSettings({ pro, catalog, standards, assistant: assistant.url.trim() ? { url: assistant.url.trim(), key: assistant.key.trim() } : undefined })
     setSaved(true)
     setTimeout(() => setSaved(false), 1500)
   }
@@ -64,6 +65,21 @@ export function Settings() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className={`${card} space-y-3 p-5`}>
+          <h2 className="font-semibold">עוזר התוכנית (AI)</h2>
+          <p className="text-sm text-pencil">
+            בלי חיבור, העוזר מבין פקודות קצרות ("דירת 4 חדרים עם מרפסת", "הגדל את הסלון ב-1 מטר"). עם חיבור לשרת, Claude מבין גם תיאורים חופשיים. מדביקים כאן את כתובת הפונקציה ב-Supabase ואת המפתח הציבורי (anon). מפתח Claude עצמו נשמר רק בשרת, אף פעם לא כאן.
+          </p>
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium">כתובת הפונקציה</span>
+            <input className={input} dir="ltr" value={assistant.url} onChange={(e) => setAssistant({ ...assistant, url: e.target.value })} placeholder="https://xxxx.supabase.co/functions/v1/plan-assistant" />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block font-medium">מפתח ציבורי (anon key)</span>
+            <input className={input} dir="ltr" value={assistant.key} onChange={(e) => setAssistant({ ...assistant, key: e.target.value })} placeholder="eyJhbGciOi…" />
+          </label>
         </section>
 
         <section className={`${card} p-5`}>

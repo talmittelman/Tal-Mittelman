@@ -34,7 +34,7 @@ export function App() {
   if (head === 'p' && a) {
     if (b === 'report') return <Report id={a} />
     if (b === 'v' && c) return d === 'report' ? <VisitReport id={a} visitId={c} /> : <VisitPage id={a} visitId={c} />
-    return <ProjectPage id={a} tab={TABS.includes(b as TabId) ? (b as TabId) : 'visits'} />
+    return <ProjectPage id={a} tab={TABS.includes(b as TabId) ? (b as TabId) : undefined} />
   }
   return <Dashboard />
 }

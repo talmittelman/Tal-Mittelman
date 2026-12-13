@@ -9,6 +9,8 @@ export interface Settings {
   catalog: FinishOption[] | null // null = use the default catalog
   /** Inspector's own standard references per defect category; missing = the built-in default. */
   standards?: Record<string, string>
+  /** Where the AI plan assistant runs (a Supabase Edge Function). Empty = built-in commands only. */
+  assistant?: { url: string; key: string }
 }
 
 export interface Repo {

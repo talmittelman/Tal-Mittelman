@@ -40,6 +40,33 @@ npm run build
 10. **Report** (`#/p/:id/report`): printable comments table plus upgrade costs. Use the browser's Print → Save as PDF.
 11. **Settings** (`#/settings`): your name, company and phone (shown to the client), and the finishes catalog with prices.
 
+## Plan drawing and the AI assistant
+
+Three ways to a plan, offered on the new-project page, on the empty plan tab, and (AI) on the dashboard:
+trace over a PDF/image, describe it to the assistant, or draw from scratch. A template (3/4/5 rooms)
+is one click. Projects without walls open on the plan tab.
+
+The assistant changes the plan through a small set of operations (`src/assistant/ops.ts`):
+create_plan, add_room, resize_room, remove_room, rename_room, set_height. Generated plans keep their
+room program (`drawing.program`), so "make the living room bigger" re-lays-out the apartment
+(`src/plan/generate.ts`). Traced plans only allow rename, remove and ceiling height.
+
+- **Without a server** the built-in Hebrew reader (`src/assistant/local.ts`) handles short commands.
+- **With Claude**: deploy `supabase/functions/plan-assistant` and paste its URL and anon key in
+  Settings. The Claude API key lives only in the function's secrets.
+
+```sh
+supabase login
+supabase link --project-ref <project-ref>
+supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+supabase secrets set ALLOWED_ORIGIN=https://talmittelman.github.io
+supabase functions deploy plan-assistant
+```
+
+The function uses `claude-opus-5-5` with effort `low`, strict tools, and server-side refusal
+fallbacks (`fallbacks: "default"`). The anon key is public by design, so anyone who finds it can
+call the function: set a monthly spend limit in the Claude Console until the app has logins.
+
 ## Controls in the tour
 - **Desktop:** click the floor to walk there, drag to look around. `WASD` / arrows also work. No mouse capture.
 - **Phone / tablet:** tap the floor to walk, drag to look, or use the joystick.

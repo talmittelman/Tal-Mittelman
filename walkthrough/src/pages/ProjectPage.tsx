@@ -13,7 +13,7 @@ import { Shell } from './Shell'
 
 const TABS = [
   { id: 'visits', label: 'ביקורים וליקויים' },
-  { id: 'plan', label: 'תוכנית' },
+  { id: 'plan', label: 'שרטוט תוכנית' },
   { id: 'tour', label: 'סיור תלת-ממד' },
   { id: 'finishes', label: 'גמרים' },
   { id: 'share', label: 'קישור ללקוח' },
@@ -22,7 +22,7 @@ const TABS = [
 
 export type TabId = (typeof TABS)[number]['id']
 
-export function ProjectPage({ id, tab }: { id: string; tab: TabId }) {
+export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   const project = useProject(id)
   const settings = useApp((s) => s.settings)
   const catalog = catalogOf(settings)
@@ -43,6 +43,9 @@ export function ProjectPage({ id, tab }: { id: string; tab: TabId }) {
 
   const open = project.comments.filter((c) => c.status !== 'done').length
   const openDefects = (project.defects ?? []).filter((d) => d.status !== 'verified').length
+  // A project with nothing drawn yet opens on the drawing, the step everything else depends on.
+  const empty = project.source !== 'demo' && !project.drawing?.walls.length
+  const tab: TabId = asked ?? (empty ? 'plan' : 'visits')
   const wallColor = findOption(catalog, project.wallFinish)?.color ?? '#efebe4'
 
   return (
@@ -53,6 +56,7 @@ export function ProjectPage({ id, tab }: { id: string; tab: TabId }) {
             <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id ? 'border-graphite font-semibold' : 'border-transparent text-pencil hover:text-graphite'}`}>
               {t.label}
               {t.id === 'comments' && open > 0 && <span className="ms-1.5 rounded-tool bg-ochre px-1.5 text-xs tabular-nums text-white">{open}</span>}
+              {t.id === 'plan' && empty && <span className="ms-1.5 rounded-tool bg-survey px-1.5 text-xs font-semibold text-graphite">להתחיל כאן</span>}
               {t.id === 'visits' && openDefects > 0 && <span className="ms-1.5 rounded-tool bg-redpen px-1.5 text-xs tabular-nums text-white">{openDefects}</span>}
             </a>
           ))}

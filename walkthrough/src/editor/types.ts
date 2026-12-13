@@ -2,6 +2,9 @@
 // re-calibrating the scale later keeps the drawing glued to the plan underneath.
 // Everything else is in meters. (Ported from plan-editor/, plus rooms.)
 
+import type { Furniture } from '../data/plan'
+import type { Program } from '../plan/program'
+
 export type Pt = { x: number; y: number }
 
 export type Wall = {
@@ -10,6 +13,8 @@ export type Wall = {
   b: Pt
   thickness: number // m
   height: number // m
+  /** A low glass balustrade (balcony edge) instead of a full wall. */
+  style?: 'railing'
 }
 
 export type OpeningKind = 'door' | 'window'
@@ -31,6 +36,8 @@ export type RoomRect = {
   a: Pt
   b: Pt
   floor: string // catalog option id
+  /** Outdoors (balcony): no ceiling. */
+  outdoor?: boolean
 }
 
 export type PlanImage = { src: string; w: number; h: number; name?: string }
@@ -43,6 +50,11 @@ export type Drawing = {
   walls: Wall[]
   openings: Opening[]
   rooms: RoomRect[]
+  /** Set when the plan was generated from a room list (assistant or template), so it can be regenerated. */
+  program?: Program
+  /** Fingerprint of the generated geometry: tells whether it was edited by hand since. */
+  stamp?: string
+  furniture?: Furniture[]
 }
 
 export type Tool = 'select' | 'calibrate' | 'wall' | 'door' | 'window' | 'room'
