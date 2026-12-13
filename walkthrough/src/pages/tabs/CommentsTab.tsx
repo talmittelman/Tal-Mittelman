@@ -3,7 +3,7 @@ import type { Plan } from '../../data/plan'
 import { ils } from '../../project/catalog'
 import { upgradeCost } from '../../project/pricing'
 import { useApp } from '../../project/store'
-import { STAGES, type CommentStatus, type FinishOption, type Project } from '../../project/types'
+import { PRO_FALLBACK, STAGES, type CommentStatus, type FinishOption, type Project } from '../../project/types'
 import { go } from '../../router'
 import { card, ghost, input, primary } from '../Shell'
 
@@ -26,8 +26,8 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
       <div className="mx-auto max-w-4xl space-y-6 p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">הערות</h2>
-            <p className="text-sm text-black/55">כל הערה מוצמדת לנקודה במודל. "הצגה במודל" פותח את הסיור מול הנקודה.</p>
+            <h2 className="text-xl font-semibold">הערות לקוח</h2>
+            <p className="text-sm text-black/55">כל הערה מוצמדת לנקודה בסיור. "הצגה בסיור" פותח את הסיור מול הנקודה.</p>
           </div>
           <div className="flex gap-2">
             <select className={`${input} w-auto`} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
@@ -36,7 +36,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
                 <option key={s} value={s}>{STATUS[s].label} ({project.comments.filter((c) => c.status === s).length})</option>
               ))}
             </select>
-            <a className={primary} href={`#/p/${project.id}/report`}>דוח PDF</a>
+            <a className={primary} href={`#/p/${project.id}/report`}>דוח הערות לקוח</a>
           </div>
         </div>
 
@@ -48,7 +48,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
                 <div className="flex flex-wrap items-center gap-2 text-xs text-black/55">
                   <span className="font-semibold text-black/80">{roomName(c.roomId)}</span>
                   <span>· שלב {STAGES.find((s) => s.id === c.stage)?.name}</span>
-                  <span>· {c.authorName || (c.author === 'client' ? 'לקוח' : 'בעל המקצוע')}</span>
+                  <span>· {c.authorName || (c.author === 'client' ? 'לקוח' : PRO_FALLBACK)}</span>
                   <span>· {new Date(c.createdAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap">{c.text}</p>
@@ -60,15 +60,15 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
                   >
                     {(Object.keys(STATUS) as CommentStatus[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
                   </select>
-                  <button className={`${ghost} py-1 text-xs`} onClick={() => go(`/p/${project.id}/tour?pin=${c.id}`)}>הצגה במודל</button>
-                  <button className={`${ghost} py-1 text-xs text-rose-700`} onClick={() => confirm('למחוק את ההערה?') && update((p) => ({ ...p, comments: p.comments.filter((x) => x.id !== c.id) }))}>מחיקה</button>
+                  <button className={`${ghost} py-1 text-xs`} onClick={() => go(`/p/${project.id}/tour?pin=${c.id}`)}>הצגה בסיור</button>
+                  <button className={`${ghost} py-1 text-xs text-rose-700`} onClick={() => confirm('למחוק את ההערה? אי אפשר לבטל.') && update((p) => ({ ...p, comments: p.comments.filter((x) => x.id !== c.id) }))}>מחיקה</button>
                 </div>
               </div>
             </div>
           ))}
           {!shown.length && (
             <div className={`${card} p-8 text-center text-sm text-black/50`}>
-              אין הערות עדיין. שלחו קישור ללקוח בלשונית "שיתוף ללקוח", או הוסיפו הערה בעצמכם בסיור.
+              עוד אין הערות לקוח. שלחו ללקוח קישור מהלשונית "קישור ללקוח", וההערות שלו יופיעו כאן.
             </div>
           )}
         </div>

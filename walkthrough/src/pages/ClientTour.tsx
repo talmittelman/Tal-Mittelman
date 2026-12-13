@@ -7,7 +7,7 @@ import { roomArea } from '../project/convert'
 import { findOption, upgradeCost } from '../project/pricing'
 import { readClient, returnUrl } from '../project/share'
 import { uid } from '../project/store'
-import type { ClientPayload, PinComment, Selections, StageId } from '../project/types'
+import { PRO_FALLBACK, type ClientPayload, type PinComment, type Selections, type StageId } from '../project/types'
 import { TourView } from '../tour/TourView'
 import { defectMarkers } from '../project/inspection'
 import { StartOverlay } from '../ui/StartOverlay'
@@ -24,12 +24,12 @@ export function ClientTour({ data }: { data: string }) {
   const [payload, setPayload] = useState<ClientPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    readClient(data).then(setPayload, () => setError('הקישור פגום או חסר. בקשו מבעל המקצוע קישור חדש.'))
+    readClient(data).then(setPayload, () => setError('הקישור לא נפתח, כנראה שהוא נקטע בהעתקה. בקשו מהמפקח לשלוח אותו שוב.'))
   }, [data])
 
   if (error) return <Message text={error} />
   if (!payload) return <Message text="טוען את הסיור…" />
-  if (payload.expiresAt < Date.now()) return <Message text={`תוקף הקישור פג ב-${new Date(payload.expiresAt).toLocaleDateString('he-IL')}. בקשו מ${payload.pro.name || 'בעל המקצוע'} קישור חדש.`} />
+  if (payload.expiresAt < Date.now()) return <Message text={`תוקף הקישור פג ב-${new Date(payload.expiresAt).toLocaleDateString('he-IL')}. בקשו מ${payload.pro.name || PRO_FALLBACK} קישור חדש.`} />
   return <Tour p={payload} />
 }
 
@@ -59,7 +59,7 @@ function Tour({ p }: { p: ClientPayload }) {
   const floorOf = useMemo(() => (r: Room) => findOption(p.catalog, draft.selections.floors[r.id] ?? r.finish ?? r.floor), [p.catalog, draft.selections])
   const wallColor = findOption(p.catalog, draft.selections.wall)?.color ?? '#efebe4'
   const cost = upgradeCost(p.plan, p.catalog, draft.selections)
-  const from = p.pro.name ? `${p.pro.name}${p.pro.company ? ` · ${p.pro.company}` : ''}` : 'בעל המקצוע'
+  const from = p.pro.name ? `${p.pro.name}${p.pro.company ? ` · ${p.pro.company}` : ''}` : PRO_FALLBACK
 
   return (
     <div className="h-full">
@@ -90,7 +90,7 @@ function Tour({ p }: { p: ClientPayload }) {
               </button>
             )}
             <button className={`${pill} !bg-[#ffcf8a] font-semibold !text-black`} onClick={() => setPanel('send')}>
-              שליחה ל{p.pro.name || 'בעל המקצוע'} ({draft.comments.length})
+              שליחה ל{p.pro.name || PRO_FALLBACK} ({draft.comments.length})
             </button>
           </>
         }
@@ -180,13 +180,13 @@ function SendSheet({ p, draft, setDraft, onClose, total }: { p: ClientPayload; d
         >
           <p className="mb-3 text-sm text-white/70">
             {draft.comments.length ? `יש לכם ${draft.comments.length} הערות` : 'עוד לא השארתם הערות'}
-            {total ? ` ושדרוגים בסך ${ils(total)}` : ''}. ההערות נשלחות כקישור, ו{p.pro.name || 'בעל המקצוע'} פותח אותו אצלו.
+            {total ? ` ושדרוגים בסך ${ils(total)}` : ''}. ההערות נשלחות כקישור, ו{p.pro.name || PRO_FALLBACK} פותח אותו אצלו.
           </p>
           <label className="mb-4 block text-sm">
             <span className="mb-1 block">השם שלכם</span>
             <input required value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15 focus:ring-[#ffcf8a]" />
           </label>
-          <button className="w-full rounded-full bg-[#ffcf8a] py-3 font-semibold text-black">הכנת השליחה</button>
+          <button className="w-full rounded-full bg-[#ffcf8a] py-3 font-semibold text-black">המשך לשליחה</button>
         </form>
       ) : (
         <div className="space-y-2">
