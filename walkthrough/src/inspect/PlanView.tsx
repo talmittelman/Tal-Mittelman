@@ -1,6 +1,7 @@
 // The 2D plan the inspector taps on site. Tap = drop a defect, tap a number = open it,
 // pinch or wheel = zoom, drag = pan. Also used read-only (no handlers) in the printed report.
-import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { color } from '../design/tokens.gen'
 import type { Plan } from '../data/plan'
 import { buildPlan } from '../lib/build'
 
@@ -27,25 +28,6 @@ interface Props {
   print?: boolean
 }
 
-/** A red-pen circle: a slightly wobbly loop that overshoots its start, like a mark made on site. */
-export function penRing(r: number, seed: number) {
-  const a0 = -2.2 + ((seed * 1.7) % 1.2)
-  const sweep = Math.PI * 2 * 1.1
-  const n = 34
-  let d = ''
-  let len = 0
-  let prev: [number, number] | null = null
-  for (let i = 0; i <= n; i++) {
-    const t = i / n
-    const a = a0 - sweep * t
-    const k = r * (0.94 + 0.12 * t + 0.035 * Math.sin(3 * a + seed))
-    const p: [number, number] = [Math.cos(a) * k, Math.sin(a) * k * 0.92]
-    d += `${i ? 'L' : 'M'}${p[0].toFixed(3)} ${p[1].toFixed(3)}`
-    if (prev) len += Math.hypot(p[0] - prev[0], p[1] - prev[1])
-    prev = p
-  }
-  return { d, len }
-}
 
 export function PlanView({ plan, markers, selected, pending, onTap, onMarker, className, print }: Props) {
   const built = useMemo(() => buildPlan(plan), [plan])
@@ -144,20 +126,20 @@ export function PlanView({ plan, markers, selected, pending, onTap, onMarker, cl
       >
         <defs>
           <pattern id="plan-grid" width="1" height="1" patternUnits="userSpaceOnUse">
-            <path d="M1 0H0V1" fill="none" stroke="#c9cdc8" strokeWidth={0.014} />
+            <path d="M1 0H0V1" fill="none" stroke={color.line} strokeWidth={0.014} />
           </pattern>
           <pattern id="plan-hatch" width="0.22" height="0.22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <path d="M0 0V0.22" stroke="#9aa19c" strokeWidth={0.018} />
+            <path d="M0 0V0.22" stroke={color["line-strong"]} strokeWidth={0.018} />
           </pattern>
         </defs>
-        <rect x={full.x - 50} y={full.y - 50} width={full.w + 100} height={full.h + 100} fill={print ? '#ffffff' : '#eef0ec'} />
+        <rect x={full.x - 50} y={full.y - 50} width={full.w + 100} height={full.h + 100} fill={print ? color.surface : color.canvas} />
         {!print && <rect x={full.x - 50} y={full.y - 50} width={full.w + 100} height={full.h + 100} fill="url(#plan-grid)" />}
         {plan.rooms.map((room) => {
           const [rx0, rz0, rx1, rz1] = room.rect
           return (
             <g key={room.id}>
-              <rect x={rx0} y={rz0} width={rx1 - rx0} height={rz1 - rz0} fill={room.ceiling ? '#fafbf8' : 'url(#plan-hatch)'} />
-              <text x={(rx0 + rx1) / 2} y={(rz0 + rz1) / 2} fontSize={print ? 0.34 : Math.min(0.42, vb.w / 28)} fill="#5e6461" textAnchor="middle" dominantBaseline="middle">
+              <rect x={rx0} y={rz0} width={rx1 - rx0} height={rz1 - rz0} fill={room.ceiling ? color.surface : 'url(#plan-hatch)'} />
+              <text x={(rx0 + rx1) / 2} y={(rz0 + rz1) / 2} fontSize={print ? 0.34 : Math.min(0.42, vb.w / 28)} fill={color.muted} textAnchor="middle" dominantBaseline="middle">
                 {room.name}
               </text>
             </g>
@@ -173,46 +155,44 @@ export function PlanView({ plan, markers, selected, pending, onTap, onMarker, cl
               y={-Math.max(p.thick, 0.06) / 2}
               width={p.len}
               height={Math.max(p.thick, 0.06)}
-              fill={p.kind === 'plaster' ? '#262a2e' : p.kind === 'door' ? '#b5aa98' : '#8fb3d1'}
+              fill={p.kind === 'plaster' ? color.ink : p.kind === 'door' ? '#b5aa98' : '#8fb3d1'}
               transform={`translate(${p.x} ${p.z}) rotate(${(p.angle * 180) / Math.PI})`}
             />
           ))}
         {markers.map((m) => {
-          const ring = penRing(r * 1.12, m.no)
           const fresh = !seen.current!.has(m.id)
           return (
             <g key={m.id} data-marker={m.id} transform={`translate(${m.x} ${m.z})`} className={onMarker ? 'cursor-pointer' : undefined} opacity={m.faded ? 0.75 : 1}>
-              <circle r={r * 1.25} fill="#fafbf8" fillOpacity={0.88} />
-              {selected === m.id && <circle r={r * 1.7} fill="none" stroke="#262a2e" strokeWidth={r * 0.1} strokeDasharray={`${r * 0.35} ${r * 0.22}`} />}
-              <path
-                d={ring.d}
-                fill="none"
+              {/* Report-grade pin: a solid numbered disc in the severity colour on a paper halo.
+                  Defects carried from earlier visits are outlined, not filled. */}
+              <circle r={r * 1.18} fill={color.surface} />
+              {selected === m.id && <circle r={r * 1.6} fill="none" stroke={color.ink} strokeWidth={r * 0.1} />}
+              <circle
+                r={r * 0.95}
+                fill={m.faded ? color.surface : m.color}
                 stroke={m.color}
-                strokeWidth={r * (m.faded ? 0.12 : 0.2)}
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeWidth={r * (m.faded ? 0.14 : 0)}
                 strokeDasharray={m.faded ? `${r * 0.32} ${r * 0.2}` : undefined}
-                className={fresh && !m.faded ? 'pen-draw' : undefined}
-                style={fresh && !m.faded ? ({ '--len': ring.len } as CSSProperties) : undefined}
+                className={fresh && !m.faded ? 'pin-drop' : undefined}
               />
-              <text fontSize={fs} fontWeight={700} fill={m.color} textAnchor="middle" dominantBaseline="central">
+              <text fontSize={fs} fontWeight={700} fill={m.faded ? m.color : color.surface} textAnchor="middle" dominantBaseline="central">
                 {m.no}
               </text>
             </g>
           )
         })}
         {pending && (
-          <g transform={`translate(${pending.x} ${pending.z})`} stroke="#c8102e" strokeLinecap="round" fill="none">
-            <path d={penRing(r * 1.3, 7).d} strokeWidth={r * 0.14} strokeDasharray={`${r * 0.36} ${r * 0.24}`} />
-            <path d={`M${-r * 0.5} 0H${r * 0.5}M0 ${-r * 0.5}V${r * 0.5}`} strokeWidth={r * 0.14} />
+          <g transform={`translate(${pending.x} ${pending.z})`} stroke={color.action} strokeLinecap="round" fill="none">
+            <circle r={r * 1.1} fill={color['action-soft']} fillOpacity={0.7} strokeWidth={r * 0.14} />
+            <path d={`M0 ${-r * 1.8}V${-r * 0.6}M0 ${r * 0.6}V${r * 1.8}M${-r * 1.8} 0H${-r * 0.6}M${r * 0.6} 0H${r * 1.8}`} strokeWidth={r * 0.14} />
           </g>
         )}
       </svg>
       {interactive && (
-        <span className="pointer-events-none absolute bottom-3 right-3 rounded-tool bg-sheet/90 px-1.5 py-0.5 text-[11px] text-pencil ring-1 ring-rule">משבצת = 1 מ׳</span>
+        <span className="pointer-events-none absolute bottom-3 left-3 rounded-control bg-surface/90 px-1.5 py-0.5 text-[11px] text-muted ring-1 ring-line">Square = 1 m</span>
       )}
       {interactive && (
-        <div className="absolute bottom-3 left-3 flex flex-col gap-1.5">
+        <div className="absolute bottom-3 right-3 flex flex-col gap-1.5">
           {[
             ['+', 1.4],
             ['−', 1 / 1.4],
@@ -223,13 +203,13 @@ export function PlanView({ plan, markers, selected, pending, onTap, onMarker, cl
                 const rect = svg.current!.getBoundingClientRect()
                 zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, k as number)
               }}
-              className="grid size-11 place-items-center rounded-tool bg-sheet text-lg text-graphite ring-1 ring-rule active:bg-film"
-              aria-label={l === '+' ? 'הגדלה' : 'הקטנה'}
+              className="grid size-11 place-items-center rounded-control bg-surface text-lg text-ink ring-1 ring-line active:bg-canvas"
+              aria-label={l === '+' ? 'Zoom in' : 'Zoom out'}
             >
               {l}
             </button>
           ))}
-          <button onClick={() => setVb(full)} className="grid size-11 place-items-center rounded-tool bg-sheet text-sm text-graphite ring-1 ring-rule active:bg-film" aria-label="כל התוכנית">
+          <button onClick={() => setVb(full)} className="grid size-11 place-items-center rounded-control bg-surface text-sm text-ink ring-1 ring-line active:bg-canvas" aria-label="Whole plan">
             ⤢
           </button>
         </div>
@@ -238,12 +218,12 @@ export function PlanView({ plan, markers, selected, pending, onTap, onMarker, cl
   )
 }
 
-/** A defect number circled in red pen, for lists. */
-export function PenNo({ no, color, size = 34 }: { no: number; color: string; size?: number }) {
+/** A defect number on a disc in its severity colour, for lists. Same mark as the pins on the plan. */
+export function PenNo({ no, color: c, size = 32 }: { no: number; color: string; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="-1 -1 2 2" className="shrink-0" aria-label={`ליקוי ${no}`}>
-      <path d={penRing(0.8, no).d} fill="none" stroke={color} strokeWidth={0.12} strokeLinecap="round" />
-      <text fontSize={0.78} fontWeight={700} fill={color} textAnchor="middle" dominantBaseline="central">
+    <svg width={size} height={size} viewBox="-1 -1 2 2" className="shrink-0" aria-label={`Defect ${no}`}>
+      <circle r={0.92} fill={c} />
+      <text fontSize={no > 99 ? 0.62 : 0.8} fontWeight={700} fill={color.surface} textAnchor="middle" dominantBaseline="central">
         {no}
       </text>
     </svg>

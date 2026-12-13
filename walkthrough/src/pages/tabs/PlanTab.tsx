@@ -58,10 +58,10 @@ export function PlanTab({ project }: { project: Project }) {
         ) : (
           <button
             onClick={() => setAssistant(true)}
-            className="fixed bottom-4 left-4 z-30 flex items-center gap-2 rounded-tool bg-survey md:absolute md:bottom-14 md:z-10 px-4 py-2.5 text-sm font-semibold text-graphite shadow-lg hover:bg-survey-deep"
+            className="fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-control bg-action md:absolute md:bottom-14 md:z-10 px-4 py-2.5 text-sm font-semibold text-on-action shadow-lg hover:bg-action-hover"
           >
-            <span className="rounded-[3px] bg-graphite px-1 text-[11px] font-bold leading-4 text-survey">AI</span>
-            עוזר התוכנית
+            <span className="rounded-[4px] bg-on-action px-1 text-[11px] font-bold leading-4 text-action">AI</span>
+            Plan assistant
           </button>
         )}
       </main>
@@ -80,40 +80,40 @@ function PlanStart({ onAssistant, onManual }: { onAssistant: () => void; onManua
     s.commit((d) => applyOps(d, [{ op: 'create_plan', rooms_count: n, balcony: n >= 3 }]).drawing)
     s.setTool('select')
   }
-  const option = 'flex flex-col items-start gap-1 rounded-tool border border-rule bg-sheet p-4 text-start transition-colors hover:border-graphite'
+  const option = 'flex flex-col items-start gap-1 rounded-button border border-line bg-surface p-4 text-start transition-colors hover:border-line-strong'
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-[#1b1e24]/80 p-4 backdrop-blur-sm md:absolute md:z-10" dir="rtl">
-      <div className="mx-auto mt-[2vh] max-w-2xl md:mt-[6vh] rounded-tool bg-film p-5 shadow-2xl sm:p-6">
-        <h2 className="font-display text-5xl leading-none">איך מתחילים את התוכנית?</h2>
-        <p className="mb-5 mt-2 text-sm text-pencil">מכל דרך מגיעים לאותו מקום: תוכנית עם קירות, דלתות וחלונות, שאפשר לסמן עליה ליקויים ולסייר בה בתלת-ממד.</p>
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-[#1b1e24]/80 p-4 backdrop-blur-sm md:absolute md:z-10" dir="ltr">
+      <div className="mx-auto mt-[2vh] max-w-2xl md:mt-[6vh] rounded-sheet bg-canvas p-5 shadow-2xl sm:p-6">
+        <h2 className="font-display text-3xl font-semibold leading-tight">How do you want to start the plan?</h2>
+        <p className="mb-5 mt-2 text-sm text-muted">Every route ends in the same place: a plan with walls, doors and windows that you can mark defects on and walk through in 3D.</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <button onClick={onAssistant} className={`${option} border-graphite bg-survey hover:bg-survey-deep sm:col-span-2`}>
-            <span className="font-semibold">לתאר במילים לעוזר</span>
-            <span className="text-sm">"דירת 4 חדרים עם מרפסת וחדר עבודה". התוכנית מוכנה תוך שנייה, ואפשר לשנות אותה במילים.</span>
+          <button onClick={onAssistant} className={`${option} border-action bg-action text-on-action hover:bg-action-hover hover:border-action-hover sm:col-span-2`}>
+            <span className="font-semibold">Describe it to the assistant</span>
+            <span className="text-sm">"4-room apartment with a balcony and a study". The plan is ready in a second, and you can change it in words.</span>
           </button>
           <button className={option} disabled={busy} onClick={() => file.current?.click()}>
-            <span className="font-semibold">{busy ? 'קורא את התוכנית…' : 'מתוכנית קיימת: PDF או תמונה'}</span>
-            <span className="text-sm text-pencil">מעלים את תוכנית האדריכל, והקירות, הדלתות, החלונות והחדרים מזוהים לבד. אחר כך בודקים, מתקנים ומכיילים מרחק אחד.</span>
+            <span className="font-semibold">{busy ? 'Reading the plan…' : 'From an existing plan: PDF or image'}</span>
+            <span className="text-sm text-muted">Upload the architect’s plan and the walls, doors, windows and rooms are detected for you. Then check, fix and calibrate one distance.</span>
           </button>
           <div className={option}>
-            <span className="font-semibold">להתחיל מתבנית</span>
-            <span className="mb-1 text-sm text-pencil">דירה טיפוסית, ואז מתאימים.</span>
+            <span className="font-semibold">Start from a template</span>
+            <span className="mb-1 text-sm text-muted">A typical apartment, then adjust.</span>
             <span className="flex flex-wrap gap-1.5">
               {[3, 4, 5].map((n) => (
-                <button key={n} onClick={() => template(n)} className="rounded-tool bg-graphite px-3 py-1.5 text-sm text-sheet hover:bg-black">
-                  {n} חדרים
+                <button key={n} onClick={() => template(n)} className="rounded-control bg-ink px-3 py-1.5 text-sm text-surface hover:bg-black">
+                  {n} rooms
                 </button>
               ))}
             </span>
           </div>
           <button onClick={onManual} className={`${option} sm:col-span-2`}>
-            <span className="font-semibold">לשרטט ידנית מאפס</span>
-            <span className="text-sm text-pencil">קיר אחרי קיר על רשת של מטר.</span>
+            <span className="font-semibold">Draw by hand from scratch</span>
+            <span className="text-sm text-muted">Wall by wall on a 1 m grid.</span>
           </button>
         </div>
-        {err && <div className="mt-3 text-sm text-redpen">{err}</div>}
-        <a href="#/" className="mt-4 inline-block text-sm text-pencil underline underline-offset-4 md:hidden">
-          חזרה לפרויקטים
+        {err && <div className="mt-3 text-sm text-critical">{err}</div>}
+        <a href="#/" className="mt-4 inline-block text-sm text-muted underline underline-offset-4 md:hidden">
+          Back to projects
         </a>
         <input
           ref={file}
@@ -129,7 +129,7 @@ function PlanStart({ onAssistant, onManual }: { onAssistant: () => void; onManua
             try {
               await uploadImage(await readPlanFile(f))
             } catch (x) {
-              setErr((x as Error).message || 'לא הצלחנו לפתוח את הקובץ. נסו PDF או תמונה (JPG, PNG).')
+              setErr((x as Error).message || 'Couldn’t open the file. Try a PDF or an image (JPG, PNG).')
             } finally {
               setBusy(false)
             }
@@ -143,20 +143,20 @@ function PlanStart({ onAssistant, onManual }: { onAssistant: () => void; onManua
 /** The demo apartment is built in code; a copy of it can be edited like any drawn plan. */
 function DemoPlan({ project }: { project: Project }) {
   const copy = async () => {
-    const p = await useApp.getState().create({ name: `${project.name} (עותק לעריכה)`, client: project.client, address: project.address, drawing: planToDrawing(project) })
+    const p = await useApp.getState().create({ name: `${project.name} (editable copy)`, client: project.client, address: project.address, drawing: planToDrawing(project) })
     go(`/p/${p.id}/plan?ai=`)
   }
   return (
     <div className="grid h-full place-items-center p-8 text-center">
       <div className="max-w-md">
-        <h2 className="font-display text-5xl leading-none">התוכנית של דירת הדמו</h2>
-        <p className="mt-2 text-sm text-pencil">דירת הדמו נעולה לעריכה כדי שתמיד תהיה דוגמה נקייה. אפשר ליצור ממנה עותק ולשנות בו הכל: קירות, חדרים, ובמילים דרך העוזר.</p>
+        <h2 className="font-display text-3xl font-semibold leading-tight">The demo apartment’s plan</h2>
+        <p className="mt-2 text-sm text-muted">The demo apartment is locked so there is always a clean example. Make a copy and change anything in it: walls, rooms, and in words through the assistant.</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <button onClick={copy} className="rounded-tool bg-survey px-4 py-2 text-sm font-semibold text-graphite hover:bg-survey-deep">
-            עותק לעריכה עם עוזר AI
+          <button onClick={copy} className="rounded-control bg-action px-4 py-2 text-sm font-semibold text-on-action hover:bg-action-hover">
+            Editable copy with the AI assistant
           </button>
-          <a href="#/new" className="rounded-tool px-4 py-2 text-sm ring-1 ring-inset ring-rule hover:bg-black/[0.04]">
-            פרויקט חדש
+          <a href="#/new" className="rounded-control px-4 py-2 text-sm ring-1 ring-inset ring-line hover:bg-black/[0.04]">
+            New project
           </a>
         </div>
       </div>
@@ -172,20 +172,20 @@ function AutoNotice() {
   const doors = plan.openings.filter((o) => o.kind === 'door').length
   const windows = plan.openings.length - doors
   return (
-    <div className="absolute inset-x-3 top-3 z-20 mx-auto max-w-xl rounded-tool border border-graphite bg-sheet p-3 text-sm shadow-lg" dir="rtl" role="status">
+    <div className="absolute inset-x-3 top-3 z-20 mx-auto max-w-xl rounded-control border border-ink bg-surface p-3 text-sm shadow-lg" dir="ltr" role="status">
       <div className="flex items-start gap-2">
         <div className="flex-1">
           <div className="font-semibold">
-            זיהינו {plan.walls.length} קירות, {doors} דלתות, {windows} חלונות ו-{plan.rooms.length} חדרים
+            Found {plan.walls.length} walls, {doors} doors, {windows} windows and {plan.rooms.length} rooms
           </div>
-          <div className="mt-0.5 text-pencil">
-            בדקו מול התוכנית ותקנו בכלי "בחירה ועריכה". אחר כך כיילו מרחק אחד שאתם יודעים, למשל רוחב דלת, כדי שכל המידות יהיו מדויקות.
+          <div className="mt-0.5 text-muted">
+            Check against the plan and fix with the "Select and edit" tool. Then calibrate one distance you know, such as a door width, so every size is exact.
           </div>
-          <button onClick={() => useEditor.getState().setTool('calibrate')} className="mt-2 rounded-tool bg-graphite px-3 py-1.5 text-sheet">
-            לכיול המידה
+          <button onClick={() => useEditor.getState().setTool('calibrate')} className="mt-2 rounded-control bg-ink px-3 py-1.5 text-surface">
+            Calibrate scale
           </button>
         </div>
-        <button onClick={() => setHidden(true)} className="rounded-tool px-2 py-1 text-pencil hover:bg-black/5" aria-label="סגירה">
+        <button onClick={() => setHidden(true)} className="rounded-control px-2 py-1 text-muted hover:bg-black/5" aria-label="Close">
           ✕
         </button>
       </div>

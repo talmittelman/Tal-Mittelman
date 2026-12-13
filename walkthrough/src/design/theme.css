@@ -1,0 +1,26 @@
+/* Generated from design/tokens.json by scripts/tokens.mjs. Do not edit by hand. */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Source Serif 4", Georgia, serif;
+  --color-canvas: #f6f6f3;
+  --color-surface: #ffffff;
+  --color-panel: #edeeea;
+  --color-ink: #1a1c1e;
+  --color-muted: #5d6166;
+  --color-line: #d5d7d3;
+  --color-line-strong: #b9bcb7;
+  --color-action: #0e6b50;
+  --color-action-hover: #0b5a43;
+  --color-on-action: #ffffff;
+  --color-action-soft: #e4efe9;
+  --color-on-action-soft: #0b4a38;
+  --color-critical: #b3261e;
+  --color-medium: #9a5b00;
+  --color-minor: #3b5f8a;
+  --color-verified: #0e6b50;
+  --color-focus: #2b6cb0;
+  --radius-control: 10px;
+  --radius-button: 12px;
+  --radius-sheet: 20px;
+  --radius-pill: 999px;
+}

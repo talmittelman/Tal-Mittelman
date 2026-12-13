@@ -22,7 +22,7 @@ export function DemoTour() {
         wallColor="#efebe4"
         pins={[]}
         intro={<StartOverlay title={demoApartment.name} />}
-        toolbar={<a href="#/" className="pointer-events-auto rounded-full border border-white/20 bg-black/55 px-3 py-1.5 text-sm text-white backdrop-blur-md">לאפליקציה המלאה ←</a>}
+        toolbar={<a href="#/" className="pointer-events-auto rounded-full border border-white/20 bg-black/55 px-3 py-1.5 text-sm text-white backdrop-blur-md">Open the full app</a>}
       />
     </div>
   )

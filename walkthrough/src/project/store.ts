@@ -50,7 +50,7 @@ export const useApp = create<AppState>((set, get) => ({
     const now = Date.now()
     const p: Project = {
       id: uid(),
-      name: 'פרויקט חדש',
+      name: 'New project',
       client: '',
       address: '',
       createdAt: now,
@@ -95,9 +95,9 @@ export function sampleProject(): Project {
   const now = Date.now()
   return {
     id: 'demo',
-    name: 'דירת דמו · 4.5 חדרים',
-    client: 'משפחת לוי (דוגמה)',
-    address: 'רחוב הדוגמה 12, קומה 5',
+    name: 'Demo apartment, 4.5 rooms',
+    client: 'The Levy family (sample)',
+    address: '12 Sample Street, 5th floor',
     createdAt: now,
     updatedAt: now,
     source: 'demo',
@@ -118,12 +118,12 @@ function sampleInspection(): Pick<Project, 'visits' | 'defects'> {
   const visitId = 'demo-visit-1'
   const base = { visitId, y: 1.2, photos: [], createdAt: at, status: 'open' as const, history: [{ status: 'open' as const, at, visitId }] }
   return {
-    visits: [{ id: visitId, date: iso, stage: 'plaster', title: 'ביקור 1 · טיח (דוגמה)', notes: 'ביקור דוגמה. הליקויים כאן להמחשה בלבד.', createdAt: at }],
+    visits: [{ id: visitId, date: iso, stage: 'plaster', title: 'Visit 1: Plaster (sample)', notes: 'Sample visit. The defects here are for illustration only.', createdAt: at }],
     defects: [
-      { ...base, id: 'demo-d1', no: 1, x: 10.6, z: 8.2, roomId: 'bath', category: 'waterproofing', severity: 'critical', text: 'איטום חסר בחדר רטוב, בפינת המקלחת', standard: 'ת"י 1476 (איטום) ומפרט כללי (פרק 05)' },
-      { ...base, id: 'demo-d2', no: 2, x: 2.2, z: 1.2, roomId: 'living', category: 'plaster', severity: 'major', text: 'סדקים בטיח. טיח לא ישר', standard: 'ת"י 1920 (טיח) ומפרט כללי (פרק 09)' },
-      { ...base, id: 'demo-d3', no: 3, x: 3.4, z: -1.2, roomId: 'balcony', category: 'railings', severity: 'critical', text: 'גובה מעקה נמוך', standard: 'ת"י 1142 (מעקות ומסעדים)' },
-      { ...base, id: 'demo-d4', no: 4, x: 9.8, z: 2.0, roomId: 'master', category: 'electric', severity: 'minor', text: 'נקודה חסרה לפי תוכנית', standard: 'חוק החשמל ותקנותיו, ת"י 61439 (לוחות)' },
+      { ...base, id: 'demo-d1', no: 1, x: 10.6, z: 8.2, roomId: 'bath', category: 'waterproofing', severity: 'critical', text: 'Missing waterproofing in wet room, in the shower corner', standard: 'SI 1476 (waterproofing) and general specification (chapter 05)' },
+      { ...base, id: 'demo-d2', no: 2, x: 2.2, z: 1.2, roomId: 'living', category: 'plaster', severity: 'major', text: 'Cracks in plaster. Uneven plaster', standard: 'SI 1920 (plaster) and general specification (chapter 09)' },
+      { ...base, id: 'demo-d3', no: 3, x: 3.4, z: -1.2, roomId: 'balcony', category: 'railings', severity: 'critical', text: 'Railing too low', standard: 'SI 1142 (railings and handrails)' },
+      { ...base, id: 'demo-d4', no: 4, x: 9.8, z: 2.0, roomId: 'master', category: 'electric', severity: 'minor', text: 'Point missing per plan', standard: 'Electricity law and regulations, SI 61439 (switchboards)' },
     ],
   }
 }

@@ -16,12 +16,13 @@ export type Op =
 const rid = () => `r${Math.random().toString(36).slice(2, 9)}`
 const clampM = (v: number, lo = 0.8, hi = 15) => Math.round(Math.min(hi, Math.max(lo, v)) * 10) / 10
 
-/** Hebrew names are matched loosely: "הסלון", "את חדר השינה", "חדר הורים" all find their room. */
+/** Names are matched loosely: "the living room", "living", "Living room" all find their room; Hebrew still works. */
 export function norm(s: string) {
   return s
     .replace(/[״"׳']/g, '"')
     .replace(/[֑-ׇ]/g, '')
-    .replace(/^(את|של)\s+/, '')
+    .toLowerCase()
+    .replace(/^(את|של|the)\s+/, '')
     .split(/\s+/)
     .map((w) => (w.length > 2 && /^[הלבו]/.test(w) && !/^(הורים|הורי)/.test(w) ? w.slice(1) : w))
     .join(' ')
@@ -45,13 +46,13 @@ export function findRoom<T extends { name: string }>(rooms: T[], query: string):
 
 export interface Applied {
   drawing: Drawing
-  /** One line per change, in Hebrew, for the reply. */
+  /** One line per change, for the reply. */
   done: string[]
   /** Things that could not be done, and why. */
   failed: string[]
 }
 
-const size = (r: RoomSpec) => `${r.w} על ${r.d} מ'`
+const size = (r: RoomSpec) => `${r.w} × ${r.d} m`
 
 export function applyOps(start: Drawing, ops: Op[]): Applied {
   let d = start
@@ -71,39 +72,39 @@ export function applyOps(start: Drawing, ops: Op[]): Applied {
           program = standardProgram(n, { balcony: o.balcony ?? undefined })
           program.rooms.forEach((r) => (r.id = rid()))
         }
-        if (o.balcony === true && !program.rooms.some((r) => kindOf(r) === 'balcony')) program.rooms.push({ id: rid(), name: 'מרפסת', w: 4, d: 1.8 })
+        if (o.balcony === true && !program.rooms.some((r) => kindOf(r) === 'balcony')) program.rooms.push({ id: rid(), name: 'Balcony', w: 4, d: 1.8 })
         const total = program.rooms.filter((r) => kindOf(r) !== 'balcony').reduce((s, r) => s + area(r), 0)
-        done.push(`יצרתי תוכנית: ${program.rooms.map((r) => r.name).join(', ')}. בערך ${Math.round(total)} מ"ר בלי המרפסת.`)
+        done.push(`Created a plan: ${program.rooms.map((r) => r.name).join(', ')}. About ${Math.round(total)} m² without the balcony.`)
         regen = true
         break
       }
       case 'add_room': {
         if (!program) {
-          failed.push(`הוספת "${o.name}": בתוכנית ששורטטה ידנית מוסיפים חדר עם כלי "חדר". אפשר לבקש ממני תוכנית חדשה מאפס.`)
+          failed.push(`Adding "${o.name}": on a hand-drawn plan, add rooms with the Room tool. You can also ask me for a new plan from scratch.`)
           break
         }
         const k = kindOf({ name: o.name, w: 0, d: 0 })
         const [tw, td] = TYPICAL[k]
         const r: RoomSpec = { id: rid(), name: o.name.trim(), w: clampM(o.width ?? tw), d: clampM(o.depth ?? td) }
         program.rooms.push(r)
-        done.push(`הוספתי ${r.name}, ${size(r)}.`)
+        done.push(`Added ${r.name}, ${size(r)}.`)
         regen = true
         break
       }
       case 'resize_room': {
         if (!program) {
-          failed.push(`שינוי גודל: בתוכנית ששורטטה ידנית גוררים את הקירות בכלי "בחירה ועריכה".`)
+          failed.push(`Resizing: on a hand-drawn plan, drag the walls with the Select and edit tool.`)
           break
         }
         const r = findRoom(program.rooms, o.room)
         if (!r) {
-          failed.push(`לא מצאתי חדר בשם "${o.room}". החדרים: ${program.rooms.map((x) => x.name).join(', ')}.`)
+          failed.push(`No room called "${o.room}". Rooms: ${program.rooms.map((x) => x.name).join(', ')}.`)
           break
         }
         const k = o.scale ?? 1
         r.w = clampM(o.width ?? r.w * Math.sqrt(k) + (o.delta ?? 0))
         r.d = clampM(o.depth ?? r.d * Math.sqrt(k))
-        done.push(`${r.name} עכשיו ${size(r)}.`)
+        done.push(`${r.name} is now ${size(r)}.`)
         regen = true
         break
       }
@@ -111,20 +112,20 @@ export function applyOps(start: Drawing, ops: Op[]): Applied {
         if (program) {
           const r = findRoom(program.rooms, o.room)
           if (!r) {
-            failed.push(`לא מצאתי חדר בשם "${o.room}".`)
+            failed.push(`No room called "${o.room}".`)
             break
           }
           program.rooms = program.rooms.filter((x) => x !== r)
-          done.push(`הסרתי את ${r.name}.`)
+          done.push(`Removed ${r.name}.`)
           regen = true
         } else {
           const r = findRoom(d.rooms, o.room)
           if (!r) {
-            failed.push(`לא מצאתי חדר בשם "${o.room}".`)
+            failed.push(`No room called "${o.room}".`)
             break
           }
           d = { ...d, rooms: d.rooms.filter((x) => x !== r) }
-          done.push(`הסרתי את סימון החדר ${r.name}. הקירות נשארו.`)
+          done.push(`Removed the room label ${r.name}. The walls stay.`)
         }
         break
       }
@@ -133,19 +134,19 @@ export function applyOps(start: Drawing, ops: Op[]): Applied {
         if (program) {
           const r = findRoom(program.rooms, o.room)
           if (!r) {
-            failed.push(`לא מצאתי חדר בשם "${o.room}".`)
+            failed.push(`No room called "${o.room}".`)
             break
           }
-          done.push(`שיניתי את השם של ${r.name} ל${name}.`)
+          done.push(`Renamed ${r.name} to ${name}.`)
           r.name = name
           regen = true
         } else {
           const r = findRoom(d.rooms, o.room)
           if (!r) {
-            failed.push(`לא מצאתי חדר בשם "${o.room}".`)
+            failed.push(`No room called "${o.room}".`)
             break
           }
-          done.push(`שיניתי את השם של ${r.name} ל${name}.`)
+          done.push(`Renamed ${r.name} to ${name}.`)
           d = { ...d, rooms: d.rooms.map((x) => (x === r ? { ...x, name } : x)) }
         }
         break
@@ -156,7 +157,7 @@ export function applyOps(start: Drawing, ops: Op[]): Applied {
           program.height = h
           regen = true
         } else d = { ...d, walls: d.walls.map((w) => (w.style === 'railing' ? w : { ...w, height: h })) }
-        done.push(`גובה התקרה עכשיו ${h} מ'.`)
+        done.push(`Ceiling height is now ${h} m.`)
         break
       }
     }
@@ -165,9 +166,9 @@ export function applyOps(start: Drawing, ops: Op[]): Applied {
   if (regen && program) {
     if (!program.rooms.length) {
       d = { ...emptyDrawing(), image: d.image }
-      done.push('לא נשארו חדרים, אז התוכנית ריקה.')
+      done.push('No rooms left, so the plan is empty.')
     } else d = { ...generateDrawing(program), image: d.image }
-    if (handEdited) done.push('שימו לב: שינויים ידניים שעשיתם בשרטוט הוחלפו. "ביטול" מחזיר אותם.')
+    if (handEdited) done.push('Note: your manual edits to the drawing were replaced. Undo brings them back.')
   }
   return { drawing: d, done, failed }
 }

@@ -20,18 +20,18 @@ export interface Program {
 }
 
 const KINDS: [RoomKind, RegExp][] = [
-  ['utility', /מרפסת שירות|כביסה|מחסן/],
-  ['balcony', /מרפסת/],
-  ['mamad', /ממ"?ד|ממ״ד|מרחב מוגן/],
-  ['kitchen', /מטבח/],
-  ['dining', /פינת אוכל|חדר אוכל/],
-  ['living', /סלון|מגורים|טרקלין/],
-  ['bath', /רחצה|אמבטיה|מקלחת|שירותים|שרותים/],
-  ['kids', /ילדים|ילד|נוער|משחקים|תינוק/],
-  ['office', /עבודה|משרד|סטודיו|ספרייה/],
-  ['bedroom', /שינה|הורים|אורחים|חדר\s*\d/],
-  ['utility', /מחסן|כביסה|שירות|ארון|חדר ארונות/],
-  ['hall', /מסדרון|כניסה|מבואה|פרוזדור/],
+  ['utility', /מרפסת שירות|כביסה|מחסן|laundry|utility|storage|store ?room|pantry/i],
+  ['balcony', /מרפסת|balcony|terrace|patio|deck/i],
+  ['mamad', /ממ"?ד|ממ״ד|מרחב מוגן|safe ?room|shelter|mamad|\bmmd\b/i],
+  ['kitchen', /מטבח|kitchen/i],
+  ['dining', /פינת אוכל|חדר אוכל|dining/i],
+  ['living', /סלון|מגורים|טרקלין|living|lounge|family room/i],
+  ['bath', /רחצה|אמבטיה|מקלחת|שירותים|שרותים|bath|shower|toilet|wc|restroom|en ?suite/i],
+  ['kids', /ילדים|ילד|נוער|משחקים|תינוק|kid|child|nursery|play ?room|baby/i],
+  ['office', /עבודה|משרד|סטודיו|ספרייה|study|office|studio|library/i],
+  ['bedroom', /שינה|הורים|אורחים|חדר\s*\d|bed ?room|master|guest|room\s*\d/i],
+  ['utility', /מחסן|כביסה|שירות|ארון|חדר ארונות|closet|wardrobe/i],
+  ['hall', /מסדרון|כניסה|מבואה|פרוזדור|hall|corridor|entry|entrance|lobby|foyer/i],
 ]
 
 export function kindOf(r: RoomSpec): RoomKind {
@@ -58,22 +58,22 @@ export const TYPICAL: Record<RoomKind, [number, number]> = {
 
 /**
  * Standard program for an "N-room" apartment in the Israeli sense: N counts the living room and
- * every bedroom, the ממ"ד included. GUESS: proportions of a typical new build.
+ * every bedroom, the safe room (ממ"ד) included. GUESS: proportions of a typical new build.
  */
 export function standardProgram(n: number, opts: { balcony?: boolean; baths?: number } = {}): Program {
   const N = Math.max(1, Math.min(7, Math.round(n)))
   const rooms: RoomSpec[] = [
-    { name: 'סלון', w: N >= 5 ? 6 : 5, d: 4.5 },
-    { name: 'מטבח', w: 3, d: 3.5 },
+    { name: 'Living room', w: N >= 5 ? 6 : 5, d: 4.5 },
+    { name: 'Kitchen', w: 3, d: 3.5 },
   ]
   const beds = N - 1
-  if (beds >= 1) rooms.push({ name: beds >= 2 ? 'חדר שינה הורים' : 'חדר שינה', w: 3.6, d: 3.5 })
-  if (beds >= 2) rooms.push({ name: 'ממ"ד', w: 3, d: 3 })
-  for (let i = 3; i <= beds; i++) rooms.push({ name: beds > 3 ? `חדר ילדים ${i - 2}` : 'חדר ילדים', w: 3, d: 3.2 })
+  if (beds >= 1) rooms.push({ name: beds >= 2 ? 'Main bedroom' : 'Bedroom', w: 3.6, d: 3.5 })
+  if (beds >= 2) rooms.push({ name: 'Safe room', w: 3, d: 3 })
+  for (let i = 3; i <= beds; i++) rooms.push({ name: beds > 3 ? `Kids room ${i - 2}` : 'Kids room', w: 3, d: 3.2 })
   const baths = opts.baths ?? (N >= 4 ? 2 : 1)
-  rooms.push({ name: 'חדר רחצה', w: 2.2, d: 2.4 })
-  if (baths >= 2) rooms.push({ name: 'מקלחת הורים', w: 1.8, d: 2.2 })
-  if (opts.balcony !== false && N >= 3) rooms.push({ name: 'מרפסת', w: 4, d: 1.8 })
+  rooms.push({ name: 'Bathroom', w: 2.2, d: 2.4 })
+  if (baths >= 2) rooms.push({ name: 'Main shower', w: 1.8, d: 2.2 })
+  if (opts.balcony !== false && N >= 3) rooms.push({ name: 'Balcony', w: 4, d: 1.8 })
   return { rooms, height: 2.7 }
 }
 

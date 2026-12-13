@@ -43,7 +43,7 @@ export function TourTab({
   const ask = async () => {
     if (editable) return setAssistant(true);
     const copy = await useApp.getState().create({
-      name: `${project.name} (עותק לעריכה)`,
+      name: `${project.name} (editable copy)`,
       client: project.client,
       address: project.address,
       drawing: planToDrawing(project),
@@ -57,11 +57,11 @@ export function TourTab({
 
   if (!plan.walls.length) {
     return (
-      <div className="grid h-full place-items-center p-8 text-center text-black/60">
+      <div className="grid h-full place-items-center p-8 text-center text-muted">
         <div>
-          עוד אין קירות בתוכנית.{" "}
+          No walls in the plan yet.{" "}
           <a className="underline" href={`#/p/${project.id}/plan`}>
-            לשרטוט התוכנית
+            Draw the plan
           </a>
         </div>
       </div>
@@ -88,13 +88,13 @@ export function TourTab({
           !assistant && (
             <button
               onClick={ask}
-              title={editable ? undefined : "נפתח עותק של דירת הדמו, כדי שהדמו עצמה תישאר נקייה"}
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-survey px-3 py-1.5 text-sm font-semibold text-graphite shadow-lg hover:bg-survey-deep"
+              title={editable ? undefined : "Opens a copy of the demo apartment so the demo itself stays clean"}
+              className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-action px-3 py-1.5 text-sm font-semibold text-on-action shadow-lg hover:bg-action-hover"
             >
-              <span className="rounded-[3px] bg-graphite px-1 text-[10px] font-bold leading-4 text-survey">
+              <span className="rounded-[4px] bg-on-action px-1 text-[10px] font-bold leading-4 text-action">
                 AI
               </span>
-              שינוי במילים
+              Change in words
             </button>
           )
         }

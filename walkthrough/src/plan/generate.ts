@@ -1,5 +1,5 @@
 // Room list → a drawable, walkable plan. Two bands, as in most Israeli apartments: the day side
-// (living, dining, kitchen) along the facade with the balcony, the night side (bedrooms, ממ"ד,
+// (living, dining, kitchen) along the facade with the balcony, the night side (bedrooms, safe room,
 // bathrooms) behind it, each night room opening onto the day side. It is a first sketch to walk
 // and to adjust, not an architect's layout.
 import type { Furniture } from '../data/plan'

@@ -21,9 +21,9 @@ export function upgradeCost(plan: Plan, catalog: FinishOption[], sel: Selections
     const o = findOption(catalog, sel.floors[r.id])
     if (!o || o.standard) continue
     const amount = o.unit === 'sqm' ? o.price * roomArea(r) : o.price
-    lines.push({ label: `${r.name} · ${o.name} (${roomArea(r).toFixed(1)} מ"ר)`, option: o, amount })
+    lines.push({ label: `${r.name}: ${o.name} (${roomArea(r).toFixed(1)} m²)`, option: o, amount })
   }
   const w = findOption(catalog, sel.wall)
-  if (w && !w.standard) lines.push({ label: `קירות · ${w.name}`, option: w, amount: w.price })
+  if (w && !w.standard) lines.push({ label: `Walls: ${w.name}`, option: w, amount: w.price })
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0) }
 }

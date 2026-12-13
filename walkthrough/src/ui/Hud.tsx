@@ -38,7 +38,7 @@ export function Hud({ plan, built, title, topLeft }: { plan: Plan; built: Built;
             <Joystick />
           ) : (
             <div className={`${glass} absolute left-1/2 top-4 hidden -translate-x-1/2 whitespace-nowrap text-xs opacity-80 xl:block`}>
-              לחיצה על הרצפה — הליכה לשם · גרירה — הסתכלות · WASD / חיצים — הליכה חופשית
+              Click the floor to walk there · Drag to look · WASD or arrows to walk freely
             </div>
           )}
         </>

@@ -8,16 +8,16 @@ import { go } from '../../router'
 import { card, ghost, input, primary } from '../Shell'
 
 export const STATUS: Record<CommentStatus, { label: string; cls: string }> = {
-  open: { label: 'פתוח', cls: 'bg-orange-100 text-orange-800' },
-  progress: { label: 'בטיפול', cls: 'bg-yellow-100 text-yellow-800' },
-  done: { label: 'טופל', cls: 'bg-emerald-100 text-emerald-800' },
+  open: { label: 'Open', cls: 'bg-orange-100 text-orange-800' },
+  progress: { label: 'In progress', cls: 'bg-yellow-100 text-yellow-800' },
+  done: { label: 'Done', cls: 'bg-emerald-100 text-emerald-800' },
 }
 
 export function CommentsTab({ project, plan, catalog }: { project: Project; plan: Plan; catalog: FinishOption[] }) {
   const [filter, setFilter] = useState<'all' | CommentStatus>('all')
   const [importUrl, setImportUrl] = useState('')
   const update = (fn: (p: Project) => Project) => useApp.getState().update(project.id, fn)
-  const roomName = (id: string | null) => plan.rooms.find((r) => r.id === id)?.name ?? 'מחוץ לחדרים'
+  const roomName = (id: string | null) => plan.rooms.find((r) => r.id === id)?.name ?? 'Outside rooms'
   const shown = project.comments.map((c, i) => ({ c, n: i + 1 })).filter(({ c }) => filter === 'all' || c.status === filter)
   const received = project.links.filter((l) => l.received)
 
@@ -26,56 +26,56 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
       <div className="mx-auto max-w-4xl space-y-6 p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">הערות לקוח</h2>
-            <p className="text-sm text-black/55">כל הערה מוצמדת לנקודה בסיור. "הצגה בסיור" פותח את הסיור מול הנקודה.</p>
+            <h2 className="text-xl font-semibold">Client comments</h2>
+            <p className="text-sm text-muted">Each comment is pinned to a spot in the walkthrough. "Show in walkthrough" opens it facing that spot.</p>
           </div>
           <div className="flex gap-2">
             <select className={`${input} w-auto`} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
-              <option value="all">הכל ({project.comments.length})</option>
+              <option value="all">All ({project.comments.length})</option>
               {(Object.keys(STATUS) as CommentStatus[]).map((s) => (
                 <option key={s} value={s}>{STATUS[s].label} ({project.comments.filter((c) => c.status === s).length})</option>
               ))}
             </select>
-            <a className={primary} href={`#/p/${project.id}/report`}>דוח הערות לקוח</a>
+            <a className={primary} href={`#/p/${project.id}/report`}>Client comments report</a>
           </div>
         </div>
 
         <div className="space-y-3">
           {shown.map(({ c, n }) => (
             <div key={c.id} className={`${card} flex gap-4 p-4`}>
-              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-graphite text-sm font-bold text-white">{n}</div>
+              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-white">{n}</div>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-black/55">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span className="font-semibold text-black/80">{roomName(c.roomId)}</span>
-                  <span>· שלב {STAGES.find((s) => s.id === c.stage)?.name}</span>
-                  <span>· {c.authorName || (c.author === 'client' ? 'לקוח' : PRO_FALLBACK)}</span>
-                  <span>· {new Date(c.createdAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                  <span>· Stage {STAGES.find((s) => s.id === c.stage)?.name}</span>
+                  <span>· {c.authorName || (c.author === 'client' ? 'Client' : PRO_FALLBACK)}</span>
+                  <span>· {new Date(c.createdAt).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })}</span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap">{c.text}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <select
-                    className={`rounded-tool px-3 py-1 text-xs font-medium outline-none ${STATUS[c.status].cls}`}
+                    className={`rounded-control px-3 py-1 text-xs font-medium outline-none ${STATUS[c.status].cls}`}
                     value={c.status}
                     onChange={(e) => update((p) => ({ ...p, comments: p.comments.map((x) => (x.id === c.id ? { ...x, status: e.target.value as CommentStatus } : x)) }))}
                   >
                     {(Object.keys(STATUS) as CommentStatus[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
                   </select>
-                  <button className={`${ghost} py-1 text-xs`} onClick={() => go(`/p/${project.id}/tour?pin=${c.id}`)}>הצגה בסיור</button>
-                  <button className={`${ghost} py-1 text-xs text-redpen`} onClick={() => confirm('למחוק את ההערה? אי אפשר לבטל.') && update((p) => ({ ...p, comments: p.comments.filter((x) => x.id !== c.id) }))}>מחיקה</button>
+                  <button className={`${ghost} py-1 text-xs`} onClick={() => go(`/p/${project.id}/tour?pin=${c.id}`)}>Show in walkthrough</button>
+                  <button className={`${ghost} py-1 text-xs text-critical`} onClick={() => confirm('Delete this comment? This can’t be undone.') && update((p) => ({ ...p, comments: p.comments.filter((x) => x.id !== c.id) }))}>Delete</button>
                 </div>
               </div>
             </div>
           ))}
           {!shown.length && (
-            <div className={`${card} p-8 text-center text-sm text-black/50`}>
-              עוד אין הערות לקוח. שלחו ללקוח קישור מהלשונית "קישור ללקוח", וההערות שלו יופיעו כאן.
+            <div className={`${card} p-8 text-center text-sm text-muted`}>
+              No client comments yet. Send the client a link from the "Client link" tab and their comments will show up here.
             </div>
           )}
         </div>
 
         {received.length > 0 && (
           <div className="space-y-3">
-            <h3 className="font-semibold">בחירות גמר של הלקוח</h3>
+            <h3 className="font-semibold">Client’s finish choices</h3>
             {received.map((l) => {
               const cost = upgradeCost(plan, catalog, l.received!.selections)
               return (
@@ -86,10 +86,10 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
                       {cost.lines.map((x, i) => (
                         <li key={i} className="flex justify-between gap-3"><span>{x.label}</span><span className="tabular-nums">{ils(x.amount)}</span></li>
                       ))}
-                      <li className="flex justify-between gap-3 border-t border-rule pt-1 font-semibold"><span>סה"כ תוספת</span><span>{ils(cost.total)}</span></li>
+                      <li className="flex justify-between gap-3 border-t border-line pt-1 font-semibold"><span>Total extra</span><span>{ils(cost.total)}</span></li>
                     </ul>
                   ) : (
-                    <div className="text-black/55">הלקוח נשאר עם הגמרים הבסיסיים.</div>
+                    <div className="text-muted">The client kept the standard finishes.</div>
                   )}
                 </div>
               )
@@ -105,11 +105,11 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
             if (hash.startsWith('#/r/')) location.hash = hash
           }}
         >
-          <div className="text-sm font-medium">קיבלתם הערות מלקוח בקישור?</div>
-          <div className="text-xs text-black/50">לוחצים על הקישור שהלקוח שלח, או מדביקים אותו כאן.</div>
+          <div className="text-sm font-medium">Got client comments by link?</div>
+          <div className="text-xs text-muted">Click the link the client sent, or paste it here.</div>
           <div className="flex gap-2">
             <input className={input} dir="ltr" value={importUrl} onChange={(e) => setImportUrl(e.target.value)} placeholder="https://…#/r/…" />
-            <button className={ghost} disabled={!importUrl.includes('#/r/')}>ייבוא</button>
+            <button className={ghost} disabled={!importUrl.includes('#/r/')}>Import</button>
           </div>
         </form>
       </div>

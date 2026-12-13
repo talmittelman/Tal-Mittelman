@@ -27,7 +27,7 @@ export function App() {
 
   if (head === 'c' && a) return <ClientTour data={a} />
   if (head === 'demo') return <DemoTour />
-  if (!ready) return <div className="grid h-full place-items-center bg-film text-black/50">טוען…</div>
+  if (!ready) return <div className="grid h-full place-items-center bg-canvas text-muted">Loading…</div>
   if (head === 'r' && a) return <ImportReview data={a} />
   if (head === 'new') return <NewProject />
   if (head === 'settings') return <Settings />

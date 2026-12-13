@@ -1,7 +1,7 @@
 import type { Plan } from './plan'
 
 // A made-up 4.5-room apartment (~108 m² + balcony), laid out like a typical new Israeli build:
-// open living/kitchen facing the balcony, a ממ"ד, master bedroom, kids' room and a bathroom.
+// open living/kitchen facing the balcony, a safe room, master bedroom, kids' room and a bathroom.
 // It is a demo, not a real project: every number here is a stand-in.
 //
 //   x →  0        3.5       7         9.5       12
@@ -20,7 +20,7 @@ const INT = 0.12 // partition
 const H = 2.7 // floor to ceiling
 
 export const demoApartment: Plan = {
-  name: 'דירת דמו · 4.5 חדרים',
+  name: 'Demo apartment, 4.5 rooms',
   eye: 1.62,
   start: [1.0, 7.5, -0.75],
 
@@ -78,14 +78,14 @@ export const demoApartment: Plan = {
   ],
 
   rooms: [
-    { id: 'living', name: 'סלון ומטבח', rect: [0, 0, 7, 6], floor: 'oak', ceiling: true, spawn: [3.4, 4.6, 0.35] },
-    { id: 'balcony', name: 'מרפסת', rect: [0, -2, 7, 0], floor: 'deck', ceiling: false, spawn: [3.4, -0.9, Math.PI] },
-    { id: 'entry', name: 'כניסה', rect: [0, 6, 3.5, 9], floor: 'porcelain', ceiling: true, spawn: [1.0, 7.5, -0.75] },
-    { id: 'mamad', name: 'ממ"ד', rect: [3.5, 6, 7, 9], floor: 'porcelain', ceiling: true, spawn: [5.6, 6.7, Math.PI] },
-    { id: 'corridor', name: 'מסדרון', rect: [7, 4, 12, 5.4], floor: 'porcelain', ceiling: true, spawn: [7.4, 4.7, -Math.PI / 2] },
-    { id: 'master', name: 'חדר שינה הורים', rect: [7, 0, 12, 4], floor: 'oak', ceiling: true, spawn: [8.1, 3.4, -0.6] },
-    { id: 'kids', name: 'חדר ילדים', rect: [7, 5.4, 9.5, 9], floor: 'oak', ceiling: true, spawn: [8.0, 6.1, Math.PI] },
-    { id: 'bath', name: 'חדר רחצה', rect: [9.5, 5.4, 12, 9], floor: 'tile', ceiling: true, spawn: [10.4, 6.0, Math.PI] },
+    { id: 'living', name: 'Living and kitchen', rect: [0, 0, 7, 6], floor: 'oak', ceiling: true, spawn: [3.4, 4.6, 0.35] },
+    { id: 'balcony', name: 'Balcony', rect: [0, -2, 7, 0], floor: 'deck', ceiling: false, spawn: [3.4, -0.9, Math.PI] },
+    { id: 'entry', name: 'Entry', rect: [0, 6, 3.5, 9], floor: 'porcelain', ceiling: true, spawn: [1.0, 7.5, -0.75] },
+    { id: 'mamad', name: 'Safe room', rect: [3.5, 6, 7, 9], floor: 'porcelain', ceiling: true, spawn: [5.6, 6.7, Math.PI] },
+    { id: 'corridor', name: 'Hall', rect: [7, 4, 12, 5.4], floor: 'porcelain', ceiling: true, spawn: [7.4, 4.7, -Math.PI / 2] },
+    { id: 'master', name: 'Main bedroom', rect: [7, 0, 12, 4], floor: 'oak', ceiling: true, spawn: [8.1, 3.4, -0.6] },
+    { id: 'kids', name: 'Kids room', rect: [7, 5.4, 9.5, 9], floor: 'oak', ceiling: true, spawn: [8.0, 6.1, Math.PI] },
+    { id: 'bath', name: 'Bathroom', rect: [9.5, 5.4, 12, 9], floor: 'tile', ceiling: true, spawn: [10.4, 6.0, Math.PI] },
   ],
 
   furniture: [
