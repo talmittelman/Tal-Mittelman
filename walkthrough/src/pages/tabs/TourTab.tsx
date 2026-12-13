@@ -4,12 +4,15 @@ import { uid, useApp } from '../../project/store'
 import type { FinishOption, Project, StageId } from '../../project/types'
 import { query } from '../../router'
 import { TourView } from '../../tour/TourView'
+import { defectMarkers } from '../../project/inspection'
 
 export function TourTab({ project, plan, floorOf, wallColor }: { project: Project; plan: Plan; floorOf: (r: Room) => FinishOption | undefined; wallColor: string }) {
   const hasFurniture = plan.furniture.length > 0
   const [stage, setStage] = useState<StageId>(hasFurniture ? 'furniture' : 'finish')
-  const pinId = query().get('pin')
-  const focus = project.comments.find((c) => c.id === pinId) ?? null
+  const q = query()
+  const pinId = q.get('pin')
+  const defectId = q.get('defect')
+  const focus = project.comments.find((c) => c.id === pinId) ?? project.defects?.find((d) => d.id === defectId) ?? null
 
   if (!plan.walls.length) {
     return (
@@ -31,6 +34,7 @@ export function TourTab({ project, plan, floorOf, wallColor }: { project: Projec
       floorOf={floorOf}
       wallColor={wallColor}
       pins={project.comments}
+      markers={defectMarkers(project.defects ?? [])}
       focus={focus}
       onComment={(c) =>
         useApp.getState().update(project.id, (p) => ({

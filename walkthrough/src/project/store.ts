@@ -35,6 +35,8 @@ export const useApp = create<AppState>((set, get) => ({
 
   load: async () => {
     let [projects, settings] = await Promise.all([repo.listProjects(), repo.getSettings()])
+    // The sample apartment predates site visits: give it a sample visit once.
+    projects = projects.map((p) => (p.id === 'demo' && !p.visits ? { ...p, ...sampleInspection() } : p))
     if (!projects.length) {
       // First visit: seed the sample apartment so there's something to walk and share right away.
       const demo = sampleProject()
@@ -104,6 +106,25 @@ export function sampleProject(): Project {
     floors: {},
     comments: [],
     links: [],
+    ...sampleInspection(),
+  }
+}
+
+/** A sample site visit on the demo apartment, so the inspector flow has something to open. */
+function sampleInspection(): Pick<Project, 'visits' | 'defects'> {
+  const at = Date.now()
+  const d = new Date()
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const visitId = 'demo-visit-1'
+  const base = { visitId, y: 1.2, photos: [], createdAt: at, status: 'open' as const, history: [{ status: 'open' as const, at, visitId }] }
+  return {
+    visits: [{ id: visitId, date: iso, stage: 'plaster', title: 'ביקור 1 · טיח (דוגמה)', notes: 'ביקור דוגמה. הליקויים כאן להמחשה בלבד.', createdAt: at }],
+    defects: [
+      { ...base, id: 'demo-d1', no: 1, x: 10.6, z: 8.2, roomId: 'bath', category: 'waterproofing', severity: 'critical', text: 'איטום חסר בחדר רטוב, בפינת המקלחת', standard: 'ת"י 1476 (איטום) ומפרט כללי (פרק 05)' },
+      { ...base, id: 'demo-d2', no: 2, x: 2.2, z: 1.2, roomId: 'living', category: 'plaster', severity: 'major', text: 'סדקים בטיח. טיח לא ישר', standard: 'ת"י 1920 (טיח) ומפרט כללי (פרק 09)' },
+      { ...base, id: 'demo-d3', no: 3, x: 3.4, z: -1.2, roomId: 'balcony', category: 'railings', severity: 'critical', text: 'גובה מעקה נמוך', standard: 'ת"י 1142 (מעקות ומסעדים)' },
+      { ...base, id: 'demo-d4', no: 4, x: 9.8, z: 2.0, roomId: 'master', category: 'electric', severity: 'minor', text: 'נקודה חסרה לפי תוכנית', standard: 'חוק החשמל ותקנותיו, ת"י 61439 (לוחות)' },
+    ],
   }
 }
 

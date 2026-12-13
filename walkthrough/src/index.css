@@ -24,3 +24,31 @@ body,
   user-select: none;
   -webkit-font-smoothing: antialiased;
 }
+
+/* Reports: scroll on screen, flow onto as many pages as needed on paper. */
+.print-root {
+  height: 100%;
+  overflow: auto;
+  touch-action: pan-y;
+  -webkit-user-select: text;
+  user-select: text;
+}
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+  .print-root {
+    height: auto;
+    overflow: visible;
+  }
+  .avoid-break {
+    break-inside: avoid;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

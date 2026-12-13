@@ -8,9 +8,11 @@ import { FinishesTab } from './tabs/FinishesTab'
 import { PlanTab } from './tabs/PlanTab'
 import { ShareTab } from './tabs/ShareTab'
 import { TourTab } from './tabs/TourTab'
+import { VisitsTab } from './tabs/VisitsTab'
 import { Shell } from './Shell'
 
 const TABS = [
+  { id: 'visits', label: 'ביקורים וליקויים' },
   { id: 'plan', label: 'תוכנית' },
   { id: 'tour', label: 'סיור תלת-ממד' },
   { id: 'finishes', label: 'גמרים' },
@@ -40,6 +42,7 @@ export function ProjectPage({ id, tab }: { id: string; tab: TabId }) {
   }
 
   const open = project.comments.filter((c) => c.status !== 'done').length
+  const openDefects = (project.defects ?? []).filter((d) => d.status !== 'verified').length
   const wallColor = findOption(catalog, project.wallFinish)?.color ?? '#efebe4'
 
   return (
@@ -50,10 +53,12 @@ export function ProjectPage({ id, tab }: { id: string; tab: TabId }) {
             <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id ? 'border-[#c8832b] font-semibold' : 'border-transparent text-black/60 hover:text-black'}`}>
               {t.label}
               {t.id === 'comments' && open > 0 && <span className="ms-1.5 rounded-full bg-orange-500 px-1.5 text-xs text-white">{open}</span>}
+              {t.id === 'visits' && openDefects > 0 && <span className="ms-1.5 rounded-full bg-rose-600 px-1.5 text-xs text-white">{openDefects}</span>}
             </a>
           ))}
         </nav>
         <div className="min-h-0 flex-1">
+          {tab === 'visits' && <div className="h-full overflow-auto"><VisitsTab project={project} plan={plan} /></div>}
           {tab === 'plan' && <PlanTab project={project} />}
           {tab === 'tour' && <TourTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}
           {tab === 'finishes' && <FinishesTab project={project} plan={plan} catalog={catalog} />}

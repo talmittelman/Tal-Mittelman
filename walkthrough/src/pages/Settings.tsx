@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { DEFAULT_CATALOG } from '../project/catalog'
+import { CATEGORIES } from '../project/inspection'
 import { catalogOf, uid, useApp } from '../project/store'
 import type { FinishOption } from '../project/types'
 import { card, ghost, input, primary, Shell } from './Shell'
@@ -9,10 +10,11 @@ export function Settings() {
   const [pro, setPro] = useState(settings.pro)
   const [catalog, setCatalog] = useState<FinishOption[]>(catalogOf(settings))
   const [saved, setSaved] = useState(false)
+  const [standards, setStandards] = useState<Record<string, string>>(settings.standards ?? {})
   const set = (id: string, patch: Partial<FinishOption>) => setCatalog((c) => c.map((o) => (o.id === id ? { ...o, ...patch } : o)))
 
   const save = async () => {
-    await useApp.getState().saveSettings({ pro, catalog })
+    await useApp.getState().saveSettings({ pro, catalog, standards })
     setSaved(true)
     setTimeout(() => setSaved(false), 1500)
   }
@@ -22,19 +24,44 @@ export function Settings() {
       <div className="mx-auto max-w-4xl space-y-8 p-6">
         <section className={`${card} space-y-4 p-5`}>
           <h2 className="font-semibold">הפרטים שלכם</h2>
-          <p className="text-sm text-black/55">מופיעים ללקוח בקישור, ובדוח. הטלפון משמש לשליחת ההערות אליכם בוואטסאפ.</p>
+          <p className="text-sm text-black/55">מופיעים בדוח הפיקוח ובקישור ללקוח. הטלפון משמש לשליחת ההערות אליכם בוואטסאפ.</p>
           <div className="grid gap-4 sm:grid-cols-3">
             {(
               [
                 ['name', 'שם'],
                 ['company', 'משרד / חברה'],
+                ['license', 'מספר רישיון / רישום'],
                 ['phone', 'טלפון'],
+                ['email', 'אימייל'],
               ] as const
             ).map(([k, label]) => (
               <label key={k} className="block text-sm">
                 <span className="mb-1 block font-medium">{label}</span>
-                <input className={input} value={pro[k]} onChange={(e) => setPro({ ...pro, [k]: e.target.value })} dir={k === 'phone' ? 'ltr' : undefined} />
+                <input className={input} value={pro[k] ?? ''} onChange={(e) => setPro({ ...pro, [k]: e.target.value })} dir={k === 'phone' || k === 'email' ? 'ltr' : undefined} />
               </label>
+            ))}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(
+              [
+                ['logo', 'לוגו לדוח'],
+                ['signature', 'חתימה (תמונה)'],
+              ] as const
+            ).map(([k, label]) => (
+              <div key={k} className="text-sm">
+                <span className="mb-1 block font-medium">{label}</span>
+                <div className="flex items-center gap-3">
+                  {pro[k] ? <img src={pro[k]} alt="" className="h-14 max-w-40 rounded border border-black/10 bg-white object-contain p-1" /> : <span className="grid h-14 w-32 place-items-center rounded border border-dashed border-black/20 text-xs text-black/40">אין</span>}
+                  <label className={`${ghost} cursor-pointer`}>
+                    העלאה
+                    <input type="file" accept="image/*" hidden onChange={async (e) => {
+                      const f = e.target.files?.[0]
+                      if (f) setPro({ ...pro, [k]: await shrink(f) })
+                    }} />
+                  </label>
+                  {pro[k] && <button className="text-rose-600" onClick={() => setPro({ ...pro, [k]: undefined })}>הסרה</button>}
+                </div>
+              </div>
             ))}
           </div>
         </section>
@@ -96,7 +123,33 @@ export function Settings() {
             </table>
           </div>
         </section>
+
+        <section className={`${card} p-5`}>
+          <h2 className="font-semibold">ספריית תקנים לליקויים</h2>
+          <p className="mb-3 text-sm text-black/55">
+            מה שכתוב כאן מתווסף אוטומטית לכל ליקוי בתחום, ומודפס בדוח. הנוסח ההתחלתי הוא נקודת פתיחה: כדאי לבדוק אותו מול הנוסח העדכני של התקנים ולהתאים לסגנון שלכם.
+          </p>
+          <div className="space-y-2">
+            {CATEGORIES.map((c) => (
+              <label key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="w-36 shrink-0">{c.icon} {c.name}</span>
+                <input className={`${input} min-w-0 flex-1`} value={standards[c.id] ?? c.standard} onChange={(e) => setStandards({ ...standards, [c.id]: e.target.value })} />
+              </label>
+            ))}
+          </div>
+        </section>
       </div>
     </Shell>
   )
+}
+
+/** Logos and signatures go into every report: keep them small. */
+async function shrink(file: File, max = 600): Promise<string> {
+  const bmp = await createImageBitmap(file)
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(bmp.width * k)
+  c.height = Math.round(bmp.height * k)
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
+  return c.toDataURL('image/png')
 }

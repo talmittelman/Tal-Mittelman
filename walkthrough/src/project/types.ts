@@ -68,6 +68,47 @@ export interface ShareLink {
   received?: { at: number; clientName: string; selections: Selections; count: number }
 }
 
+// ---- Inspection (site visits and defects) ----
+
+export type Severity = 'critical' | 'major' | 'minor'
+/** open → handed to the contractor → contractor says fixed → inspector verified on site. */
+export type DefectStatus = 'open' | 'contractor' | 'fixed' | 'verified'
+
+export interface Defect {
+  id: string
+  /** Number shown on the plan and in reports, stable for the project's life. */
+  no: number
+  /** Visit where it was found. */
+  visitId: string
+  /** Position on the plan, world meters (y = height for the 3D pin). */
+  x: number
+  y: number
+  z: number
+  roomId: string | null
+  category: string
+  severity: Severity
+  status: DefectStatus
+  text: string
+  /** Standard / spec reference printed in the report (filled from the category, editable). */
+  standard: string
+  /** JPEG data URLs, downscaled on the phone before saving. */
+  photos: string[]
+  createdAt: number
+  /** Every status change, with the visit it happened on. */
+  history: { status: DefectStatus; at: number; visitId?: string }[]
+}
+
+export interface Visit {
+  id: string
+  /** yyyy-mm-dd */
+  date: string
+  stage: StageId
+  title: string
+  /** General notes printed at the top of the report. */
+  notes: string
+  createdAt: number
+}
+
 export interface Project {
   id: string
   name: string
@@ -83,12 +124,20 @@ export interface Project {
   floors: Record<string, string>
   comments: PinComment[]
   links: ShareLink[]
+  visits?: Visit[]
+  defects?: Defect[]
 }
 
 export interface Professional {
   name: string
   company: string
   phone: string
+  /** Engineer / inspector licence number, printed on reports. */
+  license?: string
+  email?: string
+  /** Image data URLs for the report header and signature. */
+  logo?: string
+  signature?: string
 }
 
 /** Everything a client link carries. Stored compressed in the URL, so a link works on any device. */
@@ -104,6 +153,8 @@ export interface ClientPayload {
   catalog: FinishOption[]
   selections: Selections
   expiresAt: number
+  /** Open defects shown to the client as pins (no photos, to keep the link short). */
+  defects?: Pick<Defect, 'id' | 'no' | 'x' | 'y' | 'z' | 'category' | 'severity' | 'status' | 'text'>[]
 }
 
 /** What the client sends back. */

@@ -15,6 +15,8 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
   const [days, setDays] = useState(14)
   const [stages, setStages] = useState<StageId[]>(available.map((s) => s.id))
   const [allowFinishes, setAllowFinishes] = useState(true)
+  const openDefects = (project.defects ?? []).filter((d) => d.status !== 'verified')
+  const [showDefects, setShowDefects] = useState(openDefects.length > 0)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -27,13 +29,15 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
       projectId: project.id,
       linkId: id,
       projectName: project.name,
-      pro,
+      // Logo and signature stay out: they'd make the link huge.
+      pro: { name: pro.name, company: pro.company, phone: pro.phone },
       plan: compactPlan(plan),
       stages: STAGES.map((s) => s.id).filter((s) => stages.includes(s)),
       allowFinishes,
       catalog,
       selections: { floors: Object.fromEntries(plan.rooms.map((r) => [r.id, baseFloorId(project, r)])), wall: project.wallFinish },
       expiresAt,
+      defects: showDefects ? compactPlan(openDefects.map(({ id, no, x, y, z, category, severity, status, text }) => ({ id, no, x, y, z, category, severity, status, text }))) : undefined,
     })
     const link: ShareLink = { id, label: label.trim() || 'לקוח', createdAt: Date.now(), expiresAt, stages, allowFinishes, revoked: false, url }
     useApp.getState().update(project.id, (p) => ({ ...p, links: [link, ...p.links] }))
@@ -91,6 +95,12 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
             <input type="checkbox" checked={allowFinishes} onChange={(e) => setAllowFinishes(e.target.checked)} />
             הלקוח יכול לבחור שדרוגי גמר מהקטלוג ולראות את תוספת המחיר
           </label>
+          {openDefects.length > 0 && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={showDefects} onChange={(e) => setShowDefects(e.target.checked)} />
+              להציג ללקוח את {openDefects.length} הליקויים הפתוחים בסיור (בלי התמונות)
+            </label>
+          )}
           <button className={accent} disabled={busy || !stages.length || !plan.walls.length} onClick={create}>
             {busy ? 'יוצר…' : 'יצירת קישור'}
           </button>

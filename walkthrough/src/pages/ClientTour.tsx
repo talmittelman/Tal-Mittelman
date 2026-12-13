@@ -9,6 +9,7 @@ import { readClient, returnUrl } from '../project/share'
 import { uid } from '../project/store'
 import type { ClientPayload, PinComment, Selections, StageId } from '../project/types'
 import { TourView } from '../tour/TourView'
+import { defectMarkers } from '../project/inspection'
 import { StartOverlay } from '../ui/StartOverlay'
 
 interface Draft {
@@ -71,6 +72,7 @@ function Tour({ p }: { p: ClientPayload }) {
         floorOf={floorOf}
         wallColor={wallColor}
         pins={draft.comments}
+        markers={p.defects ? defectMarkers(p.defects) : undefined}
         onComment={(c) => setDraft((d) => ({ ...d, comments: [...d.comments, { ...c, id: uid(), stage, author: 'client', authorName: d.name || undefined, createdAt: Date.now(), status: 'open', linkId: p.linkId }] }))}
         intro={
           <StartOverlay kicker={`הוזמנתם על ידי ${from}`} title={p.projectName}>

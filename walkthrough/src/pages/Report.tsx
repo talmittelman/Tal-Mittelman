@@ -20,7 +20,7 @@ export function Report({ id }: { id: string }) {
   const received = project.links.filter((l) => l.received)
 
   return (
-    <div className="min-h-full bg-white p-8 text-[#1f2a37] print:p-0" dir="rtl">
+    <div className="print-root bg-white p-8 text-[#1f2a37] print:p-0" dir="rtl">
       <div className="mx-auto max-w-3xl">
         <div className="mb-6 flex gap-2 print:hidden">
           <button className="rounded-full bg-[#1f2a37] px-4 py-2 text-sm text-white" onClick={() => window.print()}>הדפסה / שמירה כ-PDF</button>

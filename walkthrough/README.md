@@ -1,6 +1,8 @@
 # Walkthrough — סיור תלת-ממד לבעלי מקצוע ולקוחות
 
-A web app for building inspectors, contractors, architects and designers.
+A web app for building inspectors first (then contractors, architects and designers).
+On site, the inspector taps the plan on a phone to log a defect with photos, category and severity, and gets a branded visit report.
+The same plan becomes a 3D walkthrough the inspector's client can actually understand.
 They upload a plan (PDF or image), trace it, and send the client a time-limited link.
 The client walks through the property in 3D at eye height, across the build stages, picks finishes, and pins comments to the exact spot, all before anything is built.
 
@@ -13,7 +15,17 @@ npm run dev      # http://localhost:5173  (add ?debug to get window.tour in the 
 npm run build
 ```
 
-## Flow
+## Inspector flow (v2)
+1. **Visits tab** (`#/p/:id/visits`, the default): start a visit with a date and a build stage.
+2. **Visit screen** (`#/p/:id/v/:visitId`, phone first): the plan fills the screen; pinch or wheel to zoom, drag to pan.
+   Tap where the defect is. The sheet opens with the camera button, then category (12 trades), severity (3 taps), and one-tap phrases. Typing is optional.
+   Open defects from earlier visits show on the same plan; tap one to change its status: open → handed to contractor → contractor says fixed → verified and closed.
+3. **Standard reference**: each category fills in a standard / spec line (`src/project/inspection.ts`). Inspectors edit the library in Settings. The starting texts name the standard only and must be checked against the current standards.
+4. **Visit report** (`#/p/:id/v/:visitId/report`): logo, name, licence, contact and signature from Settings; summary counts, plan with numbered markers, each new defect with photos and the standard, a follow-up table for earlier defects. Print → Save as PDF.
+5. **3D**: open defects stand on the floor as numbered posts in the tour ("בתלת-ממד" from a defect jumps there). A client link can include them, without photos.
+6. **Offline**: after the first load, a service worker (`public/sw.js`) serves the app with no signal. Data is already local (IndexedDB). Photos are downscaled to ~150 KB on the phone.
+
+## Original flow
 1. **Projects** (`#/`): the professional's project list. A demo project is created on first visit.
 2. **New project** (`#/new`): name, client, address, and a plan file: PDF (first page) or JPG/PNG. You can also skip the file and draw from scratch.
 3. **Plan tab**: trace over the plan.
@@ -50,6 +62,8 @@ npm run build
 | `src/pages/*` | Screens: dashboard, new project, project tabs, client tour, import, report, settings, public demo |
 | `src/editor/*` | Plan editor: PDF/image reading, calibration, walls, openings, rooms, undo |
 | `src/project/*` | Project types, finishes catalog, drawing → 3D plan conversion, pricing, share links, storage |
+| `src/inspect/*` | Visit screen, 2D plan with markers (`PlanView`), defect sheet, branded visit report |
+| `src/project/inspection.ts` | Defect categories, standard references, severities, statuses, photo downscaling |
 | `src/tour/TourView.tsx` | The 3D tour used by both the professional and the client (stages, comments) |
 | `src/data/plan.ts` | The 3D `Plan` format (walls with openings, rooms, furniture), in meters |
 | `src/lib/build.ts`, `collide.ts` | Plan → 3D pieces and collision |
