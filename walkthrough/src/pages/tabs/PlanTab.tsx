@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AssistantPanel } from '../../assistant/AssistantPanel'
 import { applyOps } from '../../assistant/ops'
+import { uploadImage } from '../../editor/autotrace'
 import { readPlanFile } from '../../editor/io'
 import { PlanCanvas } from '../../editor/PlanCanvas'
 import { SidePanel, ToolRail } from '../../editor/Panels'
@@ -49,6 +50,7 @@ export function PlanTab({ project }: { project: Project }) {
       <ToolRail />
       <main className="relative min-h-0 min-w-0 flex-1">
         <PlanCanvas />
+        <AutoNotice />
         {!walls && !image && !manual && !assistant && <PlanStart onAssistant={() => setAssistant(true)} onManual={() => setManual(true)} />}
         {assistant ? (
           <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />
@@ -89,8 +91,8 @@ function PlanStart({ onAssistant, onManual }: { onAssistant: () => void; onManua
             <span className="text-sm">"דירת 4 חדרים עם מרפסת וחדר עבודה". התוכנית מוכנה תוך שנייה, ואפשר לשנות אותה במילים.</span>
           </button>
           <button className={option} disabled={busy} onClick={() => file.current?.click()}>
-            <span className="font-semibold">{busy ? 'טוען…' : 'לשרטט על PDF או תמונה'}</span>
-            <span className="text-sm text-pencil">מעלים את תוכנית האדריכל, מכיילים מרחק אחד, ומעבירים קירות. כ-10 דקות לדירה.</span>
+            <span className="font-semibold">{busy ? 'קורא את התוכנית…' : 'מתוכנית קיימת: PDF או תמונה'}</span>
+            <span className="text-sm text-pencil">מעלים את תוכנית האדריכל, והקירות, הדלתות, החלונות והחדרים מזוהים לבד. אחר כך בודקים, מתקנים ומכיילים מרחק אחד.</span>
           </button>
           <div className={option}>
             <span className="font-semibold">להתחיל מתבנית</span>
@@ -124,9 +126,7 @@ function PlanStart({ onAssistant, onManual }: { onAssistant: () => void; onManua
             setBusy(true)
             setErr(null)
             try {
-              const s = useEditor.getState()
-              s.setImage(await readPlanFile(f))
-              s.setTool('calibrate')
+              await uploadImage(await readPlanFile(f))
             } catch (x) {
               setErr((x as Error).message || 'לא הצלחנו לפתוח את הקובץ. נסו PDF או תמונה (JPG, PNG).')
             } finally {
@@ -158,6 +158,35 @@ function DemoPlan({ project }: { project: Project }) {
             פרויקט חדש
           </a>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** After a plan was read automatically: what was found, and the two things left to do. */
+function AutoNotice() {
+  const plan = useEditor((s) => s.plan)
+  const [hidden, setHidden] = useState(false)
+  if (!plan.auto || plan.calibrated || hidden || !plan.walls.length) return null
+  const doors = plan.openings.filter((o) => o.kind === 'door').length
+  const windows = plan.openings.length - doors
+  return (
+    <div className="absolute inset-x-3 top-3 z-20 mx-auto max-w-xl rounded-tool border border-graphite bg-sheet p-3 text-sm shadow-lg" dir="rtl" role="status">
+      <div className="flex items-start gap-2">
+        <div className="flex-1">
+          <div className="font-semibold">
+            זיהינו {plan.walls.length} קירות, {doors} דלתות, {windows} חלונות ו-{plan.rooms.length} חדרים
+          </div>
+          <div className="mt-0.5 text-pencil">
+            בדקו מול התוכנית ותקנו בכלי "בחירה ועריכה". אחר כך כיילו מרחק אחד שאתם יודעים, למשל רוחב דלת, כדי שכל המידות יהיו מדויקות.
+          </div>
+          <button onClick={() => useEditor.getState().setTool('calibrate')} className="mt-2 rounded-tool bg-graphite px-3 py-1.5 text-sheet">
+            לכיול המידה
+          </button>
+        </div>
+        <button onClick={() => setHidden(true)} className="rounded-tool px-2 py-1 text-pencil hover:bg-black/5" aria-label="סגירה">
+          ✕
+        </button>
       </div>
     </div>
   )

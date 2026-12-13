@@ -55,6 +55,8 @@ export type Drawing = {
   /** Fingerprint of the generated geometry: tells whether it was edited by hand since. */
   stamp?: string
   furniture?: Furniture[]
+  /** Walls were read from the plan image automatically; sizes in meters follow the calibration. */
+  auto?: boolean
 }
 
 export type Tool = 'select' | 'calibrate' | 'wall' | 'door' | 'window' | 'room'

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { traceImage } from '../editor/autotrace'
 import { readPlanFile } from '../editor/io'
 import { emptyDrawing, type PlanImage } from '../editor/types'
 import { go } from '../router'
@@ -31,11 +32,13 @@ export function NewProject() {
   }
 
   const create = async () => {
+    setBusy(true)
+    const drawing = path === 'upload' && image ? await traceImage(emptyDrawing(), image) : { ...emptyDrawing(), image: null }
     const p = await useApp.getState().create({
       name: name.trim() || 'פרויקט חדש',
       client: client.trim(),
       address: address.trim(),
-      drawing: { ...emptyDrawing(), image: path === 'upload' ? image : null },
+      drawing,
     })
     const ask = path === 'ai' ? `?ai=${encodeURIComponent(brief.trim())}` : path === 'draw' ? '?draw=1' : ''
     go(`/p/${p.id}/plan${ask}`)
@@ -110,7 +113,7 @@ export function NewProject() {
 
           <div className="flex flex-wrap gap-2 pt-2">
             <button className={primary} disabled={busy} onClick={create}>
-              {path === 'ai' ? 'ליצירת התוכנית' : path === 'draw' ? 'לדף השרטוט' : image ? 'המשך לשרטוט על התוכנית' : 'לדף השרטוט (אפשר להעלות שם)'}
+              {busy && image ? 'קורא את התוכנית…' : path === 'ai' ? 'ליצירת התוכנית' : path === 'draw' ? 'לדף השרטוט' : image ? 'קריאת התוכנית ובניית המודל' : 'לדף השרטוט (אפשר להעלות שם)'}
             </button>
             <a href="#/" className={ghost}>ביטול</a>
           </div>

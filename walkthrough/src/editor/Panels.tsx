@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { wallLengthM } from './geometry'
+import { retraceOpen, uploadImage } from './autotrace'
 import { readPlanFile } from './io'
 import { useEditor } from './store'
 import type { Tool } from './types'
@@ -83,6 +84,20 @@ export function SidePanel() {
         <button className={`${btn} w-full bg-black/[0.04] hover:bg-black/[0.08]`} disabled={busy} onClick={() => file.current?.click()}>
           {busy ? 'טוען…' : plan.image ? 'החלפת התוכנית (PDF או תמונה)' : 'העלאת תוכנית (PDF או תמונה)'}
         </button>
+        {plan.image && (
+          <button
+            className={`${btn} w-full bg-black/[0.04] hover:bg-black/[0.08]`}
+            disabled={busy}
+            onClick={async () => {
+              if (plan.walls.length && !confirm('הזיהוי יחליף את הקירות שכבר משורטטים. אפשר לבטל אחר כך. להמשיך?')) return
+              setBusy(true)
+              await retraceOpen()
+              setBusy(false)
+            }}
+          >
+            {busy ? 'קורא את התוכנית…' : 'זיהוי קירות אוטומטי מהתוכנית'}
+          </button>
+        )}
         {err && <div className="text-sm text-redpen">{err}</div>}
         <input ref={file} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
           const f = e.target.files?.[0]
@@ -91,8 +106,7 @@ export function SidePanel() {
           setBusy(true)
           setErr(null)
           try {
-            s.setImage(await readPlanFile(f))
-            s.setTool('calibrate')
+            await uploadImage(await readPlanFile(f))
           } catch (x) {
             setErr((x as Error).message || 'לא הצלחנו לפתוח את הקובץ. נסו PDF או תמונה (JPG, PNG).')
           } finally {

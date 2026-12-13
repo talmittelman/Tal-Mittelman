@@ -1,7 +1,7 @@
 // Offline support for site work: once the app has opened, it opens again with no signal.
 // Pages (index.html) come from the network first, falling back to the cached copy; hashed
 // build assets are cached the first time they load and served from the cache after that.
-const CACHE = 'walkthrough-v2'
+const CACHE = 'walkthrough-v3'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './manifest.webmanifest'])))
