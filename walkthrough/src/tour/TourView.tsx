@@ -1,9 +1,9 @@
 // The walkable 3D view with its HUD, used by the professional (preview) and the client (shared link).
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Plan, Room } from '../data/plan'
 import { buildPlan, roomAt } from '../lib/build'
 import { resolve } from '../lib/collide'
-import { teleport } from '../lib/player'
+import { player, teleport } from '../lib/player'
 import type { FinishOption, PinComment, StageId } from '../project/types'
 import { STAGES } from '../project/types'
 import type { TourMarker } from '../scene/Pins'
@@ -46,7 +46,18 @@ export function TourView(props: TourViewProps) {
   const [text, setText] = useState('')
 
   // New plan (or first mount): reset the HUD state and stand at the start, or in front of a comment.
+  // When the same project's plan is edited while walking (the AI assistant), stay where you are.
+  const shown = useRef<{ plan: Plan; focus?: string } | null>(null)
   useEffect(() => {
+    const edited = shown.current && shown.current.plan !== plan && shown.current.focus === focus?.id
+    shown.current = { plan, focus: focus?.id }
+    if (edited) {
+      const [x, z] = resolve(player.x, player.z, 0.22, built.blockers)
+      if (roomAt(plan, x, z)) {
+        teleport(x, z, player.yaw)
+        return
+      }
+    }
     useTour.getState().reset()
     if (focus) {
       const room = roomAt(plan, focus.x, focus.z)

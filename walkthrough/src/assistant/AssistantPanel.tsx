@@ -16,7 +16,7 @@ const START = ['דירת 3 חדרים', 'דירת 4 חדרים עם מרפסת',
 const EDIT = ['הגדל את הסלון ל-6 על 5', 'הוסף חדר עבודה 3 על 3', 'הוסף מרפסת', 'הקטן את המטבח', 'גובה תקרה 3']
 const TRACED = ['שנה את השם של הסלון לחדר מגורים', 'גובה תקרה 2.8']
 
-export function AssistantPanel({ projectId, onClose, initial }: { projectId: string; onClose: () => void; initial?: string }) {
+export function AssistantPanel({ projectId, onClose, initial, inTour }: { projectId: string; onClose: () => void; initial?: string; inTour?: boolean }) {
   const plan = useEditor((s) => s.plan)
   const cfg = useApp((s) => s.settings.assistant)
   const [msgs, setMsgs] = useState<Msg[]>([])
@@ -124,9 +124,11 @@ export function AssistantPanel({ projectId, onClose, initial }: { projectId: str
             <button onClick={() => (useEditor.getState().undo(), setMsgs((m) => [...m, { role: 'assistant', text: 'ביטלתי את השינוי האחרון.' }]))} className="rounded-tool px-3 py-1.5 text-sm ring-1 ring-inset ring-rule hover:bg-black/[0.04]">
               ביטול השינוי
             </button>
-            <a href={`#/p/${projectId}/tour`} className="rounded-tool bg-graphite px-3 py-1.5 text-sm text-sheet">
-              לסיור בתלת-ממד
-            </a>
+            {!inTour && (
+              <a href={`#/p/${projectId}/tour`} className="rounded-tool bg-graphite px-3 py-1.5 text-sm text-sheet">
+                לסיור בתלת-ממד
+              </a>
+            )}
           </div>
         )}
       </div>
