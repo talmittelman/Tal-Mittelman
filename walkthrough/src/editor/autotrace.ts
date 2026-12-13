@@ -20,7 +20,7 @@ export async function retraceOpen() {
   if (!s.plan.image) return
   const next = await traceImage(s.plan, s.plan.image)
   s.commit(() => next)
-  s.setTool(next.walls.length ? 'select' : 'calibrate')
+  s.setTool('select')
 }
 
 /** Upload flow used by every "upload a plan" button. Walls already drawn are kept untouched. */
@@ -28,10 +28,10 @@ export async function uploadImage(image: PlanImage) {
   const s = useEditor.getState()
   if (s.plan.walls.length) {
     s.setImage(image)
-    s.setTool('calibrate')
+    s.setTool('select')
     return
   }
   const next = await traceImage(s.plan, image)
   s.commit(() => next)
-  s.setTool(next.walls.length ? 'select' : 'calibrate')
+  s.setTool('select')
 }

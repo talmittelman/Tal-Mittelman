@@ -75,4 +75,6 @@ export interface Plan {
   furniture: Furniture[]
   /** Starting position [x, z, yaw]. */
   start: [number, number, number]
+  /** Set for drawn plans: the tour picks where to stand and which way to face. */
+  autoStart?: boolean
 }

@@ -143,13 +143,13 @@ function QuickPlan() {
       >
         <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
           <span className="rounded-[4px] bg-action-soft px-1 text-[11px] font-bold leading-4 text-on-action-soft">AI</span>
-          Plan in words
+          Start a plan
         </span>
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           disabled={busy}
-          placeholder={busy ? 'Reading your plan…' : 'For example: 4-room apartment with a balcony and a study'}
+          placeholder={busy ? 'Reading your plan…' : 'Describe it: 4-room apartment with a balcony and a study'}
           className="min-w-0 flex-1 rounded-control border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink"
         />
         <div className="flex gap-2">
@@ -185,7 +185,7 @@ function QuickPlan() {
         <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => (upload(e.target.files?.[0]), (e.target.value = ''))} />
       </form>
       <p className={`mt-1.5 text-xs ${err ? 'text-critical' : 'text-muted'}`} role={err ? 'alert' : undefined}>
-        {err ?? 'Or upload a PDF, scan or photo of a sketch (you can drop it here) and we’ll build the plan from it.'}
+        {err ?? 'Describe the apartment, or upload a PDF, a scan or a photo of a sketch (you can drop it here). Either way you get a plan with walls, doors and rooms.'}
       </p>
     </div>
   )

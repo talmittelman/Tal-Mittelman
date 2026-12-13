@@ -54,7 +54,9 @@ export function drawingToPlan(d: Drawing, name: string): Plan {
     rooms = [{ id: 'all', name: 'The property', rect: r, floor: 'porcelain', finish: 'porcelain', ceiling: true, spawn: [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0] }]
   }
 
-  const first = rooms.find((r) => r.ceiling) ?? rooms[0]
+  // Start in the biggest indoor room (usually the living room), facing the longest view.
+  const area = (r: Room) => (r.rect[2] - r.rect[0]) * (r.rect[3] - r.rect[1])
+  const first = [...rooms].filter((r) => r.ceiling).sort((p, q) => area(q) - area(p))[0] ?? rooms[0]
   return {
     name,
     eye: 1.62,
@@ -62,6 +64,7 @@ export function drawingToPlan(d: Drawing, name: string): Plan {
     rooms,
     furniture: d.furniture ?? [],
     start: first ? [first.spawn[0], first.spawn[1], 0] : [0, 0, 0],
+    autoStart: true,
   }
 }
 

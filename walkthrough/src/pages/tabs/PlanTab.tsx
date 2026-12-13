@@ -4,7 +4,7 @@ import { applyOps } from '../../assistant/ops'
 import { uploadImage } from '../../editor/autotrace'
 import { readPlanFile } from '../../editor/io'
 import { PlanCanvas } from '../../editor/PlanCanvas'
-import { SidePanel, ToolRail } from '../../editor/Panels'
+import { Inspector, InspectorColumn, ToolDock } from '../../editor/Panels'
 import { useEditor } from '../../editor/store'
 import type { Tool } from '../../editor/types'
 import { planToDrawing } from '../../project/convert'
@@ -47,25 +47,24 @@ export function PlanTab({ project }: { project: Project }) {
   if (project.source === 'demo') return <DemoPlan project={project} />
 
   return (
-    <div className="flex h-full flex-col md:flex-row">
-      <ToolRail />
+    <div className="flex h-full">
       <main className="relative min-h-0 min-w-0 flex-1">
         <PlanCanvas />
+        <ToolDock onAssistant={() => setAssistant(true)} />
         <AutoNotice />
-        {!walls && !image && !manual && !assistant && <PlanStart onAssistant={() => setAssistant(true)} onManual={() => setManual(true)} />}
-        {assistant ? (
-          <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />
-        ) : (
-          <button
-            onClick={() => setAssistant(true)}
-            className="fixed bottom-4 right-4 z-30 flex items-center gap-2 rounded-control bg-action md:absolute md:bottom-14 md:z-10 px-4 py-2.5 text-sm font-semibold text-on-action shadow-lg hover:bg-action-hover"
-          >
-            <span className="rounded-[4px] bg-on-action px-1 text-[11px] font-bold leading-4 text-action">AI</span>
-            Plan assistant
-          </button>
+        {!walls && !image && !manual && !assistant && (
+          <PlanStart
+            onAssistant={() => setAssistant(true)}
+            onManual={() => {
+              setManual(true)
+              useEditor.getState().setTool('wall')
+            }}
+          />
         )}
+        {assistant && <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />}
+        <Inspector />
       </main>
-      <SidePanel />
+      <InspectorColumn />
     </div>
   )
 }
@@ -82,8 +81,8 @@ function PlanStart({ onAssistant, onManual }: { onAssistant: () => void; onManua
   }
   const option = 'flex flex-col items-start gap-1 rounded-button border border-line bg-surface p-4 text-start transition-colors hover:border-line-strong'
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-[#1b1e24]/80 p-4 backdrop-blur-sm md:absolute md:z-10" dir="ltr">
-      <div className="mx-auto mt-[2vh] max-w-2xl md:mt-[6vh] rounded-sheet bg-canvas p-5 shadow-2xl sm:p-6">
+    <div className="fixed inset-0 z-40 overflow-y-auto bg-canvas/85 p-4 backdrop-blur-sm md:absolute md:z-10" dir="ltr">
+      <div className="mx-auto mt-[2vh] max-w-2xl md:mt-[6vh] rounded-sheet border border-line bg-surface p-5 shadow-[0_20px_60px_-20px_rgb(26_28_30/0.35)] sm:p-6">
         <h2 className="font-display text-3xl font-semibold leading-tight">How do you want to start the plan?</h2>
         <p className="mb-5 mt-2 text-sm text-muted">Every route ends in the same place: a plan with walls, doors and windows that you can mark defects on and walk through in 3D.</p>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -164,31 +163,41 @@ function DemoPlan({ project }: { project: Project }) {
   )
 }
 
-/** After a plan was read automatically: what was found, and the two things left to do. */
+/** After a plan was read automatically: what was found, and the one thing left to do. */
 function AutoNotice() {
   const plan = useEditor((s) => s.plan)
-  const [hidden, setHidden] = useState(false)
-  if (!plan.auto || plan.calibrated || hidden || !plan.walls.length) return null
+  const [hidden, setHidden] = useState<string | null>(null)
+  const key = plan.image?.src.slice(-40) ?? ''
+  const empty = !!plan.image && !plan.walls.length
+  if (hidden === key || plan.calibrated || !(plan.auto || empty)) return null
   const doors = plan.openings.filter((o) => o.kind === 'door').length
   const windows = plan.openings.length - doors
   return (
-    <div className="absolute inset-x-3 top-3 z-20 mx-auto max-w-xl rounded-control border border-ink bg-surface p-3 text-sm shadow-lg" dir="ltr" role="status">
-      <div className="flex items-start gap-2">
-        <div className="flex-1">
-          <div className="font-semibold">
-            Found {plan.walls.length} walls, {doors} doors, {windows} windows and {plan.rooms.length} rooms
-          </div>
-          <div className="mt-0.5 text-muted">
-            Check against the plan and fix with the "Select and edit" tool. Then calibrate one distance you know, such as a door width, so every size is exact.
-          </div>
-          <button onClick={() => useEditor.getState().setTool('calibrate')} className="mt-2 rounded-control bg-ink px-3 py-1.5 text-surface">
-            Calibrate scale
-          </button>
-        </div>
-        <button onClick={() => setHidden(true)} className="rounded-control px-2 py-1 text-muted hover:bg-black/5" aria-label="Close">
+    <div
+      className="absolute inset-x-3 top-16 z-20 rounded-button border border-line bg-surface p-4 text-sm shadow-[0_10px_30px_-12px_rgb(26_28_30/0.35)] md:inset-x-auto md:bottom-3 md:left-3 md:top-auto md:w-80"
+      dir="ltr"
+      role="status"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-base font-bold">{empty ? 'No walls found in this image' : 'Plan read'}</h3>
+        <button onClick={() => setHidden(key)} className="-mr-1 -mt-1 rounded-control px-2 py-1 text-muted hover:bg-panel" aria-label="Close">
           ✕
         </button>
       </div>
+      {empty ? (
+        <p className="mt-1 text-muted">Trace it with the Wall tool, or try a sharper photo or the PDF.</p>
+      ) : (
+        <>
+          <p className="mt-1 tabular-nums">
+            {plan.walls.length} walls, {doors} doors, {windows} windows, {plan.rooms.length} rooms.
+          </p>
+          <p className="mt-1 text-muted">Sizes are estimates. Drag along one length you know, like a door, to make them exact.</p>
+          <button onClick={() => useEditor.getState().setTool('calibrate')} className="mt-3 rounded-control bg-ink px-3 py-2 font-bold text-surface hover:bg-black">
+            Set the scale
+          </button>
+        </>
+      )}
     </div>
   )
 }

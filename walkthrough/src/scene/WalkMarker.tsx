@@ -14,11 +14,12 @@ export function WalkMarker() {
   useFrame(({ clock }) => {
     const h = hover.current!
     const t = target.current!
-    h.visible = !!input.hover && !input.target
+    const goal = input.goal ?? input.target
+    h.visible = !!input.hover && !goal
     if (input.hover) h.position.set(input.hover.x, 0.012, input.hover.z)
-    t.visible = !!input.target
-    if (input.target) {
-      t.position.set(input.target.x, 0.014, input.target.z)
+    t.visible = !!goal
+    if (goal) {
+      t.position.set(goal.x, 0.014, goal.z)
       const s = 1 + Math.sin(clock.elapsedTime * 6) * 0.08
       t.scale.set(s, s, s)
     }
