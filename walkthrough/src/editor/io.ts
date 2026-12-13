@@ -23,7 +23,7 @@ export function readImage(file: File): Promise<PlanImage> {
       resolve(toJpeg(img, img.naturalWidth, img.naturalHeight, file.name))
       URL.revokeObjectURL(url)
     }
-    img.onerror = () => reject(new Error('לא ניתן לקרוא את התמונה'))
+    img.onerror = () => reject(new Error('לא הצלחנו לפתוח את התמונה. נסו קובץ JPG או PNG.'))
     img.src = url
   })
 }

@@ -36,7 +36,7 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
     return (
       <div className="grid h-full place-items-center p-8 text-center text-ink/60">
         <div>
-          כדי לסמן ליקויים צריך קודם תוכנית עם קירות. <a className="underline" href={`#/p/${project.id}/plan`}>לשרטוט התוכנית</a> (כ-10 דקות לדירה)
+          כדי לסמן ליקויים צריך תוכנית. <a className="underline" href={`#/p/${project.id}/plan`}>שרטוט התוכנית</a> (כ-10 דקות לדירה)
         </div>
       </div>
     )
@@ -93,13 +93,13 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
                     <div className="mt-2 flex gap-1.5">
                       <a className={`${ghost} !px-3 !py-1.5 flex items-center gap-1.5`} href={`#/p/${project.id}/v/${v.id}/report`}>
                         <FileText className="size-4" strokeWidth={1.75} />
-                        דוח
+                        דוח ביקור
                       </a>
                       {!found.length && (
                         <button
                           className="grid size-8 place-items-center rounded-full text-crit hover:bg-crit/10"
                           aria-label="מחיקת הביקור"
-                          onClick={() => confirm('למחוק את הביקור?') && update((p) => ({ ...p, visits: (p.visits ?? []).filter((x) => x.id !== v.id) }))}
+                          onClick={() => confirm(`למחוק את ${v.title}? אי אפשר לבטל.`) && update((p) => ({ ...p, visits: (p.visits ?? []).filter((x) => x.id !== v.id) }))}
                         >
                           <Trash2 className="size-4" strokeWidth={1.75} />
                         </button>
@@ -177,7 +177,7 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
                         </select>
                       </label>
                       {plan.walls.length > 0 && (
-                        <a className="hidden size-8 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-ink/5 sm:grid" href={`#/p/${project.id}/tour?defect=${d.id}`} aria-label={`ליקוי ${d.no} בתלת-ממד`} title="בתלת-ממד">
+                        <a className="hidden size-8 shrink-0 place-items-center rounded-full text-ink/60 hover:bg-ink/5 sm:grid" href={`#/p/${project.id}/tour?defect=${d.id}`} aria-label={`הצגת ליקוי ${d.no} בסיור`} title="הצגה בסיור">
                           <Box className="size-4" strokeWidth={1.75} />
                         </a>
                       )}

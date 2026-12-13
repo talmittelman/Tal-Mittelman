@@ -26,7 +26,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
   if (!project || !plan || !visit) {
     return (
       <div className="grid-paper grid h-full place-items-center p-8 text-center text-ink/70" dir="rtl">
-        <a className="underline" href={`#/p/${id}/visits`}>הביקור לא נמצא. חזרה לפרויקט</a>
+        <a className="underline" href={`#/p/${id}/visits`}>הביקור הזה נמחק או לא קיים במכשיר הזה. חזרה לביקורים</a>
       </div>
     )
   }
@@ -105,7 +105,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
         </div>
         <a href={`#/p/${id}/v/${visitId}/report`} className="pointer-events-auto flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-white">
           <FileText className="size-4" strokeWidth={1.75} />
-          דוח
+          דוח ביקור
         </a>
       </header>
 
@@ -202,7 +202,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
                 </div>
               ) : null,
             )}
-            {!all.length && <div className="py-6 text-center text-sm text-ink/60">עוד אין ליקויים בביקור. סגרו את הרשימה והקישו על התוכנית.</div>}
+            {!all.length && <div className="py-6 text-center text-sm text-ink/60">בלי ליקויים בביקור הזה. כדי לסמן ליקוי, הקישו על המקום בתוכנית.</div>}
           </div>
         </div>
       )}

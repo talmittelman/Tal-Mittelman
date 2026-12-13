@@ -57,7 +57,7 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
     <div className="h-full overflow-auto">
       <div className="mx-auto max-w-3xl space-y-6 p-6">
         <div>
-          <h2 className="text-xl font-semibold">קישור לסיור ללקוח</h2>
+          <h2 className="text-xl font-semibold">קישור ללקוח</h2>
           <p className="text-sm text-ink/55">הלקוח נכנס בלי הרשמה, מסתובב בנכס, משאיר הערות בנקודות עצמן ובוחר גמרים. בסוף הוא שולח לכם את ההערות בלחיצה.</p>
         </div>
 
@@ -110,7 +110,7 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
         <div className="space-y-3">
           {project.links.map((l) => {
             const expired = l.expiresAt < Date.now()
-            const state = l.revoked ? 'בוטל' : expired ? 'פג תוקף' : `בתוקף עד ${new Date(l.expiresAt).toLocaleDateString('he-IL')}`
+            const state = l.revoked ? 'הושבת' : expired ? 'פג תוקף' : `בתוקף עד ${new Date(l.expiresAt).toLocaleDateString('he-IL')}`
             return (
               <div key={l.id} className={`${card} p-4 ${l.revoked || expired ? 'opacity-60' : ''}`}>
                 <div className="flex flex-wrap items-center gap-2">
@@ -127,8 +127,8 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button className={ghost} onClick={() => copy(l)}>{copied === l.id ? 'הועתק ✓' : 'העתקת קישור'}</button>
                     <a className={ghost} href={whatsapp(l)} target="_blank" rel="noreferrer">שליחה בוואטסאפ</a>
-                    <a className={ghost} href={l.url} target="_blank" rel="noreferrer">פתיחה כמו הלקוח</a>
-                    <button className={`${ghost} text-rose-700`} onClick={() => revoke(l)}>ביטול הקישור</button>
+                    <a className={ghost} href={l.url} target="_blank" rel="noreferrer">תצוגה כמו אצל הלקוח</a>
+                    <button className={`${ghost} text-rose-700`} onClick={() => revoke(l)}>השבתת הקישור</button>
                   </div>
                 )}
               </div>
@@ -137,7 +137,7 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
         </div>
 
         <p className="text-xs leading-relaxed text-ink/45">
-          בגרסה הזו הכל נשמר בדפדפן ואין שרת. לכן הקישור מכיל את המודל עצמו, התוקף נבדק אצל הלקוח, ו"ביטול" חוסם רק ייבוא של הערות דרכו. קישור חד-פעמי אמיתי, שאפשר לחסום, יגיע עם החיבור ל-Supabase.
+          בשלב זה הנתונים נשמרים רק במכשיר הזה. "השבתה" מונעת ייבוא הערות מהקישור, אבל הלקוח עדיין יכול לפתוח את הסיור עד שתוקפו פג.
         </p>
       </div>
     </div>

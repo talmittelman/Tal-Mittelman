@@ -94,7 +94,7 @@ export function SidePanel() {
             s.setImage(await readPlanFile(f))
             s.setTool('calibrate')
           } catch (x) {
-            setErr((x as Error).message || 'לא ניתן לקרוא את הקובץ')
+            setErr((x as Error).message || 'לא הצלחנו לפתוח את הקובץ. נסו PDF או תמונה (JPG, PNG).')
           } finally {
             setBusy(false)
           }
@@ -106,13 +106,13 @@ export function SidePanel() {
         {plan.calibrated ? (
           <div className="text-sm text-emerald-700">מכויל · 1 מ' = {(1 / plan.metersPerPx).toFixed(1)} פיקסלים</div>
         ) : (
-          <div className="text-sm text-amber-700">לא מכויל: המידות הן הערכה (פיקסל = ס"מ). השתמשו בכלי הכיול.</div>
+          <div className="text-sm text-amber-700">המידות עדיין משוערות. כיילו קנה מידה כדי שהמידות יהיו נכונות.</div>
         )}
         {s.calibration && (
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); s.applyCalibration(parseFloat(meters)); setMeters('') }}>
             <span className="text-sm">מרחק אמיתי:</span>
             <input autoFocus className={field} type="number" step="0.01" min="0" value={meters} onChange={(e) => setMeters(e.target.value)} placeholder="מטרים" />
-            <button className={`${btn} bg-ink text-white`}>החל</button>
+            <button className={`${btn} bg-ink text-white`}>שמירת המרחק</button>
           </form>
         )}
       </div>

@@ -22,7 +22,7 @@ export function NewProject() {
       setImage(await readPlanFile(f))
       if (!name) setName(f.name.replace(/\.[^.]+$/, ''))
     } catch (e) {
-      setErr((e as Error).message || 'לא ניתן לקרוא את הקובץ')
+      setErr((e as Error).message || 'לא הצלחנו לפתוח את הקובץ. נסו PDF או תמונה (JPG, PNG).')
     } finally {
       setBusy(false)
     }

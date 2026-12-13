@@ -16,8 +16,8 @@ const TABS = [
   { id: 'plan', label: 'תוכנית' },
   { id: 'tour', label: 'סיור תלת-ממד' },
   { id: 'finishes', label: 'גמרים' },
-  { id: 'share', label: 'שיתוף ללקוח' },
-  { id: 'comments', label: 'הערות' },
+  { id: 'share', label: 'קישור ללקוח' },
+  { id: 'comments', label: 'הערות לקוח' },
 ] as const
 
 export type TabId = (typeof TABS)[number]['id']

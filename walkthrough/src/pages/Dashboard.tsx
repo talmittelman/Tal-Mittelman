@@ -29,7 +29,7 @@ function ProjectCard({ p }: { p: Project }) {
       </div>
       <div className="p-4">
         <div className="font-bold underline-offset-4 group-hover:underline">{p.name}</div>
-        <div className="truncate text-sm text-ink/60">{[p.client, p.address].filter(Boolean).join(', ') || 'ללא פרטי לקוח'}</div>
+        <div className="truncate text-sm text-ink/60">{[p.client, p.address].filter(Boolean).join(', ') || 'עוד לא הוזנו לקוח וכתובת'}</div>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <span className={open.length ? 'font-semibold text-crit' : 'text-ink/60'}>{open.length ? `${open.length} ליקויים פתוחים` : 'אין ליקויים פתוחים'}</span>
           <span className="text-ink/60">{last ? `ביקור אחרון ${last.date.split('-').reverse().join('.')}` : 'עוד לא היה ביקור'}</span>

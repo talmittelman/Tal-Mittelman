@@ -46,7 +46,7 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
           <div>
             <div className="text-sm text-ink/55">דוח פיקוח · ביקור {no}</div>
             <h1 className="text-2xl font-bold">{project.name}</h1>
-            <div className="mt-1 text-sm">{[project.address, project.client && `מזמין: ${project.client}`].filter(Boolean).join(' · ')}</div>
+            <div className="mt-1 text-sm">{[project.address, project.client && `מזמין העבודה: ${project.client}`].filter(Boolean).join(' · ')}</div>
             <div className="text-sm">
               תאריך הביקור: {fmtDate(visit.date)} · שלב: {STAGES.find((s) => s.id === visit.stage)?.name}
             </div>
@@ -128,14 +128,14 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
                   ))}
                 </div>
               )}
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-ink/60"><StatusGlyph status={d.status} size={13} />{DEFECT_STATUS[d.status].name}</div>
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-ink/60"><StatusGlyph status={d.status} size={13} />{DEFECT_STATUS[d.status].name}{d.status === 'fixed' ? ', טרם נבדק' : ''}</div>
             </article>
           ))}
         </div>
 
         {carried.length > 0 && (
           <section className="avoid-break mt-8">
-            <h2 className="mb-2 text-lg font-semibold">מעקב ליקויים מביקורים קודמים</h2>
+            <h2 className="mb-2 text-lg font-semibold">ליקויים מביקורים קודמים</h2>
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-ink/20 text-ink/55">
@@ -166,7 +166,7 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
 
         <footer className="avoid-break mt-10 flex items-end justify-between gap-6 border-t border-ink/15 pt-4 text-sm">
           <p className="max-w-md text-xs leading-relaxed text-ink/55">
-            הדוח מתעד את מה שנבדק ונראה בביקור בתאריך הנקוב, בשלב הבנייה שצוין. מיקום הליקויים מסומן על תוכנית הדירה. הפניות לתקנים ולמפרט הן לצורך זיהוי הדרישה.
+            הדוח מתעד את מה שנבדק ונראה בביקור בתאריך הנקוב, בשלב הבנייה שצוין. ליקויים שלא היו גלויים בעת הביקור אינם כלולים בו. מיקום הליקויים מסומן על תוכנית הדירה. הפניות לתקנים ולמפרט הן לצורך זיהוי הדרישה.
           </p>
           <div className="text-center">
             {pro.signature ? <img src={pro.signature} alt="חתימה" className="mx-auto max-h-16" /> : <div className="h-12 w-40 border-b border-ink/40" />}

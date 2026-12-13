@@ -155,11 +155,11 @@ export function DefectSheet({ title, initial, isNew, no, history, standards, roo
               value={d.text}
               onChange={(e) => set({ text: e.target.value })}
               rows={2}
-              placeholder="אפשר גם להקליד או להכתיב"
+              placeholder="בחרו ניסוח למעלה, או הקלידו / הכתיבו"
               className="w-full resize-none rounded-xl bg-sheet p-3 text-sm outline-none ring-1 ring-line focus:ring-2 focus:ring-ink"
             />
             <label className="mt-2 block text-xs text-ink/60">
-              תקן או מפרט שיופיע בדוח
+              דרישה (תקן / מפרט)
               <input value={d.standard} onChange={(e) => set({ standard: e.target.value })} className="mt-1 w-full rounded-lg bg-paper px-2.5 py-2 text-xs text-ink/80 outline-none focus:ring-2 focus:ring-ink" />
             </label>
           </section>
@@ -204,16 +204,16 @@ export function DefectSheet({ title, initial, isNew, no, history, standards, roo
 
         <div className="flex gap-2 border-t border-line px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button onClick={() => onSave(d)} disabled={busy} className="flex-1 rounded-full bg-tag py-3.5 text-base font-bold text-ink transition hover:bg-tag-deep active:scale-[0.98] disabled:opacity-50">
-            {isNew ? 'שמירת ליקוי' : 'שמירת שינויים'}
+            {isNew ? 'שמירת ליקוי' : 'שמירה'}
           </button>
           {onShow3D && (
-            <button onClick={onShow3D} className="flex items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 ring-line" aria-label="הצגה בתלת-ממד">
+            <button onClick={onShow3D} className="flex items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 ring-line" aria-label="הצגה בסיור">
               <Box className="size-4" strokeWidth={1.75} />
-              תלת-ממד
+              הצגה בסיור
             </button>
           )}
           {onDelete && (
-            <button onClick={() => confirm('למחוק את הליקוי?') && onDelete()} className="grid size-12 place-items-center rounded-full text-crit ring-1 ring-line" aria-label="מחיקת הליקוי">
+            <button onClick={() => confirm(`למחוק את ${title}? הוא יימחק גם מהדוחות. אי אפשר לבטל.`) && onDelete()} className="grid size-12 place-items-center rounded-full text-crit ring-1 ring-line" aria-label="מחיקת הליקוי">
               <Trash2 className="size-5" strokeWidth={1.75} />
             </button>
           )}

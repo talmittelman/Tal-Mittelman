@@ -10,7 +10,7 @@ export function ImportReview({ data }: { data: string }) {
   const [r, setR] = useState<ReturnPayload | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    readReturn(data).then(setR, () => setErr('הקישור פגום.'))
+    readReturn(data).then(setR, () => setErr('הקישור לא נפתח, כנראה שהוא נקטע בהעתקה. בקשו מהלקוח לשלוח אותו שוב.'))
   }, [data])
   const project = useProject(r?.projectId ?? '')
   const link = project?.links.find((l) => l.id === r?.linkId)
@@ -21,10 +21,10 @@ export function ImportReview({ data }: { data: string }) {
     if (!project)
       return (
         <p>
-          הפרויקט של ההערות האלה לא נמצא בדפדפן הזה. פתחו את הקישור במחשב שבו יצרתם את הפרויקט. (כשנחבר שרת, זה יעבוד מכל מכשיר.)
+          הפרויקט של ההערות האלה לא שמור במכשיר הזה. פתחו את הקישור במחשב או בטלפון שבו יצרתם את הפרויקט.
         </p>
       )
-    if (link?.revoked) return <p>הקישור של הלקוח בוטל, ולכן ההערות לא יובאו.</p>
+    if (link?.revoked) return <p>הקישור של הלקוח הושבת, ולכן ההערות לא יובאו.</p>
     const fresh = r.comments.filter((c) => !project.comments.some((x) => x.id === c.id))
     return (
       <>
@@ -53,7 +53,7 @@ export function ImportReview({ data }: { data: string }) {
   })()
 
   return (
-    <Shell crumbs="הערות מלקוח">
+    <Shell crumbs="הערות לקוח">
       <div className="mx-auto max-w-xl p-6">
         <div className={`${card} p-6`}>{body}</div>
       </div>
