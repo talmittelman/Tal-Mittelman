@@ -15,6 +15,10 @@ export const input = {
   keys: new Set<string>(),
   /** Virtual joystick, -1..1 on each axis (y up = forward). */
   joy: { x: 0, y: 0 },
+  /** Click-to-walk destination on the floor, or null. */
+  target: null as { x: number; z: number } | null,
+  /** Where a click would send you right now (desktop hover), or null. */
+  hover: null as { x: number; z: number } | null,
 }
 
 export function teleport(tx: number, tz: number, tyaw: number) {
@@ -22,4 +26,5 @@ export function teleport(tx: number, tz: number, tyaw: number) {
   player.z = tz
   player.yaw = tyaw
   player.pitch = 0
+  input.target = null
 }

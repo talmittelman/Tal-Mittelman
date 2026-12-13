@@ -7,7 +7,7 @@ import { MiniMap } from './MiniMap'
 const glass = 'rounded-full border border-white/15 bg-black/45 px-4 py-1.5 backdrop-blur-md'
 
 export function Hud({ plan, built }: { plan: Plan; built: Built }) {
-  const { started, locked, roomId } = useTour()
+  const { started, roomId } = useTour()
   const room = plan.rooms.find((r) => r.id === roomId)
 
   return (
@@ -26,9 +26,6 @@ export function Hud({ plan, built }: { plan: Plan; built: Built }) {
 
       {started && (
         <>
-          {/* Crosshair. */}
-          <div className="absolute left-1/2 top-1/2 size-1.5 -translate-1/2 rounded-full bg-white/70 shadow" />
-
           <div className={`absolute ${isTouch ? 'right-4 top-16' : 'bottom-4 right-4'}`}>
             <MiniMap plan={plan} built={built} />
           </div>
@@ -37,7 +34,7 @@ export function Hud({ plan, built }: { plan: Plan; built: Built }) {
             <Joystick />
           ) : (
             <div className={`${glass} absolute bottom-4 left-4 text-xs opacity-80`}>
-              {locked ? 'WASD / חיצים להליכה · Shift מהר יותר · Esc לשחרור העכבר' : 'לחצו על התמונה כדי להסתכל עם העכבר · או גררו'}
+              לחיצה על הרצפה — הליכה לשם · גרירה — הסתכלות · WASD / חיצים — הליכה חופשית
             </div>
           )}
         </>

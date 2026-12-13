@@ -4,11 +4,7 @@ export function StartOverlay({ title }: { title: string }) {
   const { started, start } = useTour()
   if (started) return null
 
-  const go = () => {
-    start()
-    // Desktop: capture the mouse straight away so the first move already looks around.
-    if (!isTouch) document.querySelector('canvas')?.requestPointerLock?.()?.catch?.(() => {})
-  }
+  const go = () => start()
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-gradient-to-b from-black/30 to-black/70 p-6 backdrop-blur-[2px]">
@@ -21,14 +17,15 @@ export function StartOverlay({ title }: { title: string }) {
         <ul className="mb-6 space-y-1 text-sm opacity-75">
           {isTouch ? (
             <>
-              <li>ג'ויסטיק משמאל — הליכה</li>
-              <li>גרירה על המסך — הסתכלות</li>
+              <li>הקשה על הרצפה — הליכה לשם</li>
+              <li>גרירה על המסך — הסתכלות · ג'ויסטיק — הליכה חופשית</li>
               <li>לחיצה על חדר במפה — קפיצה אליו</li>
             </>
           ) : (
             <>
-              <li>W A S D או חיצים — הליכה · Shift — מהר יותר</li>
-              <li>עכבר — הסתכלות · Esc — שחרור העכבר</li>
+              <li>לחיצה על הרצפה — הליכה לשם</li>
+              <li>גרירה עם העכבר — הסתכלות</li>
+              <li>W A S D או חיצים — הליכה חופשית · Shift — מהר יותר</li>
               <li>לחיצה על חדר במפה — קפיצה אליו</li>
             </>
           )}

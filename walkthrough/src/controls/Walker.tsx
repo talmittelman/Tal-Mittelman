@@ -1,11 +1,10 @@
-// First-person walking.
-//   Desktop: click to capture the mouse, move the mouse to look, WASD / arrows to walk, Shift to
-//            walk faster, Esc to release. If pointer lock is unavailable (e.g. inside an iframe),
-//            drag with the mouse to look.
-//   Touch:   drag anywhere on the view to look; the on-screen joystick walks (see ui/Joystick).
+// First-person walking. No pointer lock: the mouse stays a normal cursor.
+//   Click / tap the floor  → walk there (a ring marks the spot).
+//   Drag (mouse or finger) → look around.
+//   WASD / arrows + Shift  → walk with the keyboard; the on-screen joystick does the same on touch.
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
-import { MathUtils } from 'three'
+import { MathUtils, Raycaster, Vector2 } from 'three'
 import type { Plan } from '../data/plan'
 import type { Built } from '../lib/build'
 import { roomAt } from '../lib/build'
@@ -16,9 +15,12 @@ import { useTour } from '../store/useTour'
 const RADIUS = 0.22 // body radius for collisions
 const WALK = 1.45 // m/s, a relaxed indoor pace
 const RUN = 2.8
-const MOUSE_SENS = 0.0022
+const CLICK_WALK = 2.0 // click-to-walk is a little brisker, it's a "go there" gesture
+const MOUSE_SENS = 0.0035
 const TOUCH_SENS = 0.0055
 const PITCH_LIMIT = MathUtils.degToRad(80)
+const DRAG_PX = 6 // a press that moves less than this is a click, not a drag
+const STOP_AT = 0.12 // m from the target
 
 const KEYMAP: Record<string, [number, number]> = {
   KeyW: [0, 1], ArrowUp: [0, 1],
@@ -28,22 +30,50 @@ const KEYMAP: Record<string, [number, number]> = {
 }
 
 function look(dx: number, dy: number, sens: number) {
-  player.yaw -= dx * sens
-  player.pitch = MathUtils.clamp(player.pitch - dy * sens, -PITCH_LIMIT, PITCH_LIMIT)
+  // Drag the view like Street View: the scene follows your finger or cursor.
+  player.yaw += dx * sens
+  player.pitch = MathUtils.clamp(player.pitch + dy * sens, -PITCH_LIMIT, PITCH_LIMIT)
 }
 
 export function Walker({ plan, built }: { plan: Plan; built: Built }) {
-  const { gl, camera } = useThree()
+  const { gl, camera, scene } = useThree()
 
   useEffect(() => {
     const el = gl.domElement
     const tour = useTour.getState
-    const drags = new Map<number, { x: number; y: number }>()
+    const ray = new Raycaster()
+    const ndc = new Vector2()
+    const drags = new Map<number, { x: number; y: number; sx: number; sy: number; moved: boolean }>()
+
+    /** Floor point under the cursor, pulled back from walls and furniture so you stop in front of them. */
+    const floorAt = (clientX: number, clientY: number): { x: number; z: number } | null => {
+      const r = el.getBoundingClientRect()
+      ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1)
+      ray.setFromCamera(ndc, camera)
+      const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.userData.walk !== false)
+      if (!hit) return null
+      let { x, z } = hit.point
+      if (hit.point.y > 0.05) {
+        // Hit a wall or furniture: aim for the floor just in front of it.
+        const dx = x - camera.position.x
+        const dz = z - camera.position.z
+        const d = Math.hypot(dx, dz)
+        if (d < 0.5) return null
+        x -= (dx / d) * 0.45
+        z -= (dz / d) * 0.45
+      }
+      if (!roomAt(plan, x, z)) return null
+      // A spot inside furniture or a wall → the nearest free spot next to it.
+      ;[x, z] = resolve(x, z, RADIUS, built.blockers)
+      return { x, z }
+    }
 
     const onKey = (down: boolean) => (e: KeyboardEvent) => {
       if (!(e.code in KEYMAP) && !e.code.startsWith('Shift')) return
-      if (down) input.keys.add(e.code)
-      else input.keys.delete(e.code)
+      if (down) {
+        input.keys.add(e.code)
+        input.target = null
+      } else input.keys.delete(e.code)
       if (e.code.startsWith('Arrow')) e.preventDefault()
     }
     const kd = onKey(true)
@@ -52,27 +82,33 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
 
     const onDown = (e: PointerEvent) => {
       if (!tour().started) return
-      if (e.pointerType === 'mouse' && !document.pointerLockElement) {
-        // Ask for pointer lock; drag-to-look keeps working if the browser refuses.
-        el.requestPointerLock?.()?.catch?.(() => {})
-      }
-      drags.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      drags.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false })
       el.setPointerCapture(e.pointerId)
     }
     const onMove = (e: PointerEvent) => {
       if (!tour().started) return
-      if (document.pointerLockElement === el) {
-        look(e.movementX, e.movementY, MOUSE_SENS)
+      const p = drags.get(e.pointerId)
+      if (!p) {
+        if (e.pointerType === 'mouse') input.hover = floorAt(e.clientX, e.clientY)
         return
       }
-      const p = drags.get(e.pointerId)
-      if (!p) return
-      look(e.clientX - p.x, e.clientY - p.y, e.pointerType === 'touch' ? TOUCH_SENS : MOUSE_SENS * 1.6)
+      if (!p.moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < DRAG_PX) return
+      p.moved = true
+      input.hover = null
+      look(e.clientX - p.x, e.clientY - p.y, e.pointerType === 'touch' ? TOUCH_SENS : MOUSE_SENS)
       p.x = e.clientX
       p.y = e.clientY
+      el.style.cursor = 'grabbing'
     }
-    const onUp = (e: PointerEvent) => drags.delete(e.pointerId)
-    const onLock = () => tour().setLocked(document.pointerLockElement === el)
+    const onUp = (e: PointerEvent) => {
+      const p = drags.get(e.pointerId)
+      drags.delete(e.pointerId)
+      el.style.cursor = ''
+      if (!p || p.moved || !tour().started) return
+      const t = floorAt(e.clientX, e.clientY)
+      if (t) input.target = t
+    }
+    const onLeave = () => (input.hover = null)
 
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
@@ -81,7 +117,7 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
     el.addEventListener('pointercancel', onUp)
-    document.addEventListener('pointerlockchange', onLock)
+    el.addEventListener('pointerleave', onLeave)
     return () => {
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
@@ -90,11 +126,13 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
       el.removeEventListener('pointercancel', onUp)
-      document.removeEventListener('pointerlockchange', onLock)
+      el.removeEventListener('pointerleave', onLeave)
     }
-  }, [gl])
+  }, [gl, camera, scene, plan, built])
 
   const bob = useRef(0)
+  const stuck = useRef({ t: 0, d: Infinity })
+
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.05)
 
@@ -108,22 +146,55 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
         my += v[1]
       }
     }
-    const mag = Math.hypot(mx, my)
-    if (mag > 1) {
-      mx /= mag
-      my /= mag
-    }
-    const running = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight') || Math.hypot(input.joy.x, input.joy.y) > 0.95
-    const speed = (running ? RUN : WALK) * dt
+    if (Math.hypot(mx, my) > 0.01) input.target = null
 
-    if (mag > 0.01) {
-      const sin = Math.sin(player.yaw)
-      const cos = Math.cos(player.yaw)
-      // Forward is -z rotated by yaw; right is +x rotated by yaw.
-      const dx = (-sin * my + cos * mx) * speed
-      const dz = (-cos * my - sin * mx) * speed
+    const sin = Math.sin(player.yaw)
+    const cos = Math.cos(player.yaw)
+    let dx = 0
+    let dz = 0
+    let moving = false
+    let running = false
+
+    if (input.target) {
+      // Walk straight toward the clicked spot, turning to face it gently.
+      const tx = input.target.x - player.x
+      const tz = input.target.z - player.z
+      const d = Math.hypot(tx, tz)
+      if (d < STOP_AT) {
+        input.target = null
+      } else {
+        const step = Math.min(d, CLICK_WALK * dt * Math.min(1, d / 0.6 + 0.35)) // ease in the last half meter
+        dx = (tx / d) * step
+        dz = (tz / d) * step
+        const want = Math.atan2(-tx, -tz) // yaw that faces the target
+        let diff = want - player.yaw
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+        if (d > 0.5) player.yaw += diff * Math.min(1, dt * 3)
+        moving = true
+        // Give up if a wall or furniture stops progress (no path finding yet).
+        if (d < stuck.current.d - 0.01) stuck.current = { t: 0, d }
+        else if ((stuck.current.t += dt) > 0.4) input.target = null
+      }
+    } else {
+      stuck.current = { t: 0, d: Infinity }
+      const mag = Math.hypot(mx, my)
+      if (mag > 1) {
+        mx /= mag
+        my /= mag
+      }
+      if (mag > 0.01) {
+        running = input.keys.has('ShiftLeft') || input.keys.has('ShiftRight') || Math.hypot(input.joy.x, input.joy.y) > 0.95
+        const speed = (running ? RUN : WALK) * dt
+        // Forward is -z rotated by yaw; right is +x rotated by yaw.
+        dx = (-sin * my + cos * mx) * speed
+        dz = (-cos * my - sin * mx) * speed
+        moving = true
+      }
+    }
+
+    if (moving) {
       ;[player.x, player.z] = resolve(player.x + dx, player.z + dz, RADIUS, built.blockers)
-      bob.current += Math.min(mag, 1) * dt * (running ? 11 : 8)
+      bob.current += dt * (running ? 11 : 8)
     }
 
     camera.position.set(player.x, plan.eye + Math.sin(bob.current) * 0.018, player.z)

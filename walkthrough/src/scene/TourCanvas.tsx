@@ -5,6 +5,7 @@ import { Walker } from '../controls/Walker'
 import type { Plan } from '../data/plan'
 import type { Built } from '../lib/build'
 import { Apartment } from './Apartment'
+import { WalkMarker } from './WalkMarker'
 
 export function TourCanvas({ plan, built }: { plan: Plan; built: Built }) {
   return (
@@ -21,6 +22,7 @@ export function TourCanvas({ plan, built }: { plan: Plan; built: Built }) {
       <directionalLight position={[-6, 10, -12]} intensity={1.1} color="#fff4e2" />
       <directionalLight position={[10, 6, 14]} intensity={0.35} color="#dfe8ff" />
       <Apartment plan={plan} built={built} />
+      <WalkMarker />
       <Walker plan={plan} built={built} />
     </Canvas>
   )
