@@ -51,7 +51,7 @@ export function drawingToPlan(d: Drawing, name: string): Plan {
     const xs = walls.flatMap((w) => [w.a[0], w.b[0]])
     const zs = walls.flatMap((w) => [w.a[1], w.b[1]])
     const r: [number, number, number, number] = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]
-    rooms = [{ id: 'all', name: 'הנכס', rect: r, floor: 'porcelain', finish: 'porcelain', ceiling: true, spawn: [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0] }]
+    rooms = [{ id: 'all', name: 'The property', rect: r, floor: 'porcelain', finish: 'porcelain', ceiling: true, spawn: [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0] }]
   }
 
   const first = rooms.find((r) => r.ceiling) ?? rooms[0]

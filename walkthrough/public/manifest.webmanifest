@@ -1,8 +1,8 @@
 {
-  "name": "Redwalk · פיקוח ותלת-ממד",
+  "name": "Redwalk: inspection and 3D",
   "short_name": "Redwalk",
-  "lang": "he",
-  "dir": "rtl",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

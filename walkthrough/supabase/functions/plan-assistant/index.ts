@@ -1,4 +1,4 @@
-// Plan assistant: turns a Hebrew request ("דירת 4 חדרים עם מרפסת", "הגדל את הסלון") into plan
+// Plan assistant: turns a request ("4-room apartment with a balcony", "make the living room bigger"; Hebrew works too) into plan
 // operations for the walkthrough app. Runs as a Supabase Edge Function so the Claude API key stays
 // on the server; the browser only ever sees { reply, ops }.
 //
@@ -59,15 +59,15 @@ const TOOLS = [
   { name: 'set_height', ...obj('Set the ceiling height of the whole plan, in meters.', { meters: { type: 'number' } }) },
 ]
 
-const SYSTEM = `You are the plan assistant inside a Hebrew web app for building inspectors and contractors in Israel. Users describe apartments or changes to the current floor plan; you change the plan by calling the tools, and the app redraws walls, doors, windows and furniture automatically.
+const SYSTEM = `You are the plan assistant inside a web app for building inspectors and contractors in Israel. Users describe apartments or changes to the current floor plan; you change the plan by calling the tools, and the app redraws walls, doors, windows and furniture automatically.
 
 How to work:
 - Act on the request with the tools in the same answer. Several tool calls are fine; they run in order.
-- Sizes are in meters (width = east-west, depth = north-south). Typical Israeli sizes: living room 5x4.2, kitchen 3x3, master bedroom 3.6x3.4, kids room 3x3, ממ"ד 3x3, bathroom 2.2x2, balcony 4x2.
-- Name rooms in Hebrew as Israelis do (סלון, מטבח, חדר שינה הורים, חדר ילדים, ממ"ד, חדר רחצה, מרפסת, חדר עבודה).
+- Sizes are in meters (width = east-west, depth = north-south). Typical Israeli sizes: living room 5x4.2, kitchen 3x3, master bedroom 3.6x3.4, kids room 3x3, safe room (ממ"ד) 3x3, bathroom 2.2x2, balcony 4x2.
+- Name rooms in the user's language. In English use plain names: Living room, Kitchen, Main bedroom, Kids room, Safe room, Bathroom, Balcony, Study.
 - Edits on a traced plan (generated=false) are limited to rename, remove and ceiling height. Say so plainly if asked for more.
 - If the request is unclear, make the most likely change and say what you assumed.
-- Reply in Hebrew, one or two short sentences, plain text, no markdown. Say what you changed, not how.`
+- Reply in the user's language (English by default), one or two short sentences, plain text, no markdown. Say what you changed, not how.`
 
 type Turn = { role: 'user' | 'assistant'; text: string }
 
@@ -113,8 +113,8 @@ Deno.serve(async (req) => {
       messages,
     })
 
-    if (res.stop_reason === 'refusal') return json({ reply: 'לא אוכל לעזור בבקשה הזו. נסו לנסח אותה כשינוי בתוכנית.', ops: [] })
-    if (res.stop_reason === 'max_tokens') return json({ reply: 'הבקשה ארוכה מדי. נסו לחלק אותה לכמה הודעות קצרות.', ops: [] })
+    if (res.stop_reason === 'refusal') return json({ reply: 'I can’t help with that request. Try phrasing it as a change to the plan.', ops: [] })
+    if (res.stop_reason === 'max_tokens') return json({ reply: 'That request is too long. Try splitting it into a few short messages.', ops: [] })
 
     const reply = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(' ').trim()
     const ops = res.content.flatMap((b) => (b.type === 'tool_use' ? [{ op: b.name, ...(b.input as Record<string, unknown>) }] : []))

@@ -358,7 +358,7 @@ function findRooms(w: number, h: number, segs: Seg[], mpp: number): { x0: number
 
 export async function detectPlan(base: Drawing): Promise<DetectResult> {
   const img = base.image
-  if (!img) throw new Error('אין תוכנית רקע לזהות.')
+  if (!img) throw new Error('There is no background plan to read.')
   const { g, w, h, s } = await loadGray(img)
   const t = threshold(g)
   const raw: Mask = { w, h, d: Uint8Array.from(g, (v) => (v < t ? 1 : 0)) }
@@ -382,7 +382,7 @@ export async function detectPlan(base: Drawing): Promise<DetectResult> {
   const maxThick = Math.round(Math.max(w, h) / 22)
   let segs = [...bands(walls, 'h', minLen, maxThick), ...bands(walls, 'v', minLen, maxThick)]
   segs = mergeSame(segs, 2)
-  if (!segs.length) throw new Error('לא מצאנו קירות בתמונה. אפשר לשרטט ידנית על גבי התוכנית.')
+  if (!segs.length) throw new Error('No walls found in the image. You can draw them by hand over the plan.')
 
   // Scale guess: the thick outer walls of an Israeli apartment are about 25 cm.
   const byLen = [...segs].sort((p, q) => p.t - q.t)
@@ -424,7 +424,7 @@ export async function detectPlan(base: Drawing): Promise<DetectResult> {
   const found = findRooms(w, h, [...lines, ...bridges(lines, workMpp)], workMpp).sort((p, q) => (q.x1 - q.x0) * (q.y1 - q.y0) - (p.x1 - p.x0) * (p.y1 - p.y0))
   const rooms: RoomRect[] = found.map((r, i) => ({
     id: id(),
-    name: `חדר ${i + 1}`,
+    name: `Room ${i + 1}`,
     a: { x: toImg(r.x0), y: toImg(r.y0) },
     b: { x: toImg(r.x1 + 1), y: toImg(r.y1 + 1) },
     floor: 'porcelain',

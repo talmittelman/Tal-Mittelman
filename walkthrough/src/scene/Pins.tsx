@@ -22,7 +22,7 @@ export function Pins({ pins, portal }: { pins: PinComment[]; portal?: RefObject<
             {/* Zero-size anchor at the pin, so the badge sits centered above it in RTL and LTR alike. */}
             <div style={{ position: 'relative', width: 0, height: 0 }}>
             <button
-              dir="rtl"
+              dir="ltr"
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => useTour.getState().setOpenPin(openPin === c.id ? null : c.id)}
               className="pointer-events-auto absolute bottom-3 left-0 flex w-max -translate-x-1/2 items-start gap-2 rounded-2xl border border-white/30 bg-black/70 px-2.5 py-1.5 text-start text-white shadow-xl backdrop-blur-md"
@@ -34,7 +34,7 @@ export function Pins({ pins, portal }: { pins: PinComment[]; portal?: RefObject<
                 <span className="block w-56 whitespace-pre-wrap text-sm leading-snug">
                   {c.text}
                   <span className="mt-1 block text-[11px] opacity-60">
-                    {c.authorName || (c.author === 'client' ? 'לקוח' : PRO_FALLBACK)} · {new Date(c.createdAt).toLocaleDateString('he-IL')}
+                    {c.authorName || (c.author === 'client' ? 'Client' : PRO_FALLBACK)} · {new Date(c.createdAt).toLocaleDateString('en-GB')}
                   </span>
                 </span>
               )}
@@ -83,10 +83,10 @@ export function MarkerPins({ markers, portal }: { markers: TourMarker[]; portal?
           <Html position={[0, m.y, 0]} occlude zIndexRange={[20, 0]} portal={portal as React.MutableRefObject<HTMLElement>}>
             <div style={{ position: 'relative', width: 0, height: 0 }}>
               <button
-                dir="rtl"
+                dir="ltr"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => useTour.getState().setOpenPin(openPin === m.id ? null : m.id)}
-                className="pointer-events-auto absolute bottom-0 left-0 flex w-max -translate-x-1/2 items-start gap-2 rounded-xl border-2 bg-white/95 px-2 py-1.5 text-start text-graphite shadow-xl"
+                className="pointer-events-auto absolute bottom-0 left-0 flex w-max -translate-x-1/2 items-start gap-2 rounded-xl border-2 bg-white/95 px-2 py-1.5 text-start text-ink shadow-xl"
                 style={{ borderColor: m.color }}
               >
                 <span className="grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold text-white" style={{ background: m.color }}>

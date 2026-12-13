@@ -88,16 +88,16 @@ export function TourView(props: TourViewProps) {
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#101418] text-[#f1f3f5]" dir="rtl">
+    <div className="relative h-full w-full overflow-hidden bg-[#101418] text-[#f1f3f5]" dir="ltr">
       <TourCanvas plan={plan} built={built} look={look} pins={pins} markers={props.markers} />
       <Hud plan={plan} built={built} title={props.title} topLeft={props.corner} />
 
       {started && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-2 px-3">
           {stages.length > 1 && (
-            <div className="pointer-events-auto flex gap-1 rounded-full border border-white/15 bg-black/50 p-1 backdrop-blur-md" role="tablist" aria-label="שלב בנייה">
+            <div className="pointer-events-auto flex gap-1 rounded-full border border-white/15 bg-black/50 p-1 backdrop-blur-md" role="tablist" aria-label="Construction stage">
               {STAGES.filter((s) => stages.includes(s.id)).map((s) => (
-                <button key={s.id} title={s.hint} onClick={() => onStage(s.id)} className={`${chip} ${s.id === stage ? 'bg-survey font-semibold text-black' : 'text-white/80 hover:bg-white/10'}`}>
+                <button key={s.id} title={s.hint} onClick={() => onStage(s.id)} className={`${chip} ${s.id === stage ? 'bg-action font-semibold text-on-action' : 'text-white/80 hover:bg-white/10'}`}>
                   {s.name}
                 </button>
               ))}
@@ -109,7 +109,7 @@ export function TourView(props: TourViewProps) {
                 onClick={() => useTour.getState().setMode(mode === 'comment' ? 'walk' : 'comment')}
                 className={`${chip} border border-white/20 shadow-lg backdrop-blur-md ${mode === 'comment' ? 'bg-orange-500 font-semibold text-white' : 'bg-black/55 text-white hover:bg-black/70'}`}
               >
-                {mode === 'comment' ? (isTouch ? 'הקישו על המקום להערה…' : 'לחצו על המקום להערה…') : '+ הוספת הערה'}
+                {mode === 'comment' ? (isTouch ? 'Tap the spot for your comment…' : 'Click the spot for your comment…') : '+ Add comment'}
               </button>
             )}
             {props.toolbar}
@@ -126,21 +126,21 @@ export function TourView(props: TourViewProps) {
             }}
             className="w-full max-w-md rounded-2xl border border-white/15 bg-[#14181d]/95 p-4 shadow-2xl backdrop-blur-xl"
           >
-            <div className="mb-2 text-sm font-semibold">הערה במקום הזה</div>
+            <div className="mb-2 text-sm font-semibold">Comment on this spot</div>
             <textarea
               autoFocus
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={3}
-              placeholder="למשל: להזיז את השקע לצד השני של המיטה"
-              className="w-full resize-none rounded-xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/10 focus:ring-survey"
+              placeholder="For example: move the socket to the other side of the bed"
+              className="w-full resize-none rounded-xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/10 focus:ring-action"
             />
             <div className="mt-3 flex gap-2">
-              <button disabled={!text.trim()} className="rounded-full bg-survey px-5 py-2 text-sm font-semibold text-black disabled:opacity-40">
-                שמירה
+              <button disabled={!text.trim()} className="rounded-full bg-action px-5 py-2 text-sm font-semibold text-on-action disabled:opacity-40">
+                Save
               </button>
               <button type="button" onClick={() => useTour.getState().setPending(null)} className="rounded-full px-4 py-2 text-sm text-white/70 hover:bg-white/10">
-                ביטול
+                Cancel
               </button>
             </div>
           </form>

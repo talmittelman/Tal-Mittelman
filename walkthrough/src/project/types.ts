@@ -2,15 +2,15 @@ import type { Plan } from '../data/plan'
 import type { Drawing } from '../editor/types'
 
 /** What the app calls its user when no name is set in Settings. v1 audience = building inspectors. */
-export const PRO_FALLBACK = 'המפקח'
+export const PRO_FALLBACK = 'the inspector'
 
 export type StageId = 'structure' | 'plaster' | 'finish' | 'furniture'
 
 export const STAGES: { id: StageId; name: string; hint: string }[] = [
-  { id: 'structure', name: 'שלד', hint: 'בטון וקירות בלוקים, פתחים בלי מסגרות' },
-  { id: 'plaster', name: 'טיח', hint: 'קירות חלקים, מסגרות דלתות וחלונות' },
-  { id: 'finish', name: 'גמר', hint: 'ריצוף, צבע ופרטי גמר מהקטלוג' },
-  { id: 'furniture', name: 'ריהוט', hint: 'ריהוט להמחשת גודל החדרים' },
+  { id: 'structure', name: 'Structure', hint: 'Concrete and block walls, openings without frames' },
+  { id: 'plaster', name: 'Plaster', hint: 'Smooth walls, door and window frames' },
+  { id: 'finish', name: 'Finish', hint: 'Flooring, paint and finish details from the catalog' },
+  { id: 'furniture', name: 'Furniture', hint: 'Furniture to show the size of each room' },
 ]
 
 export type PriceUnit = 'sqm' | 'flat'

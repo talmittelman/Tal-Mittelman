@@ -10,28 +10,28 @@ export function ImportReview({ data }: { data: string }) {
   const [r, setR] = useState<ReturnPayload | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    readReturn(data).then(setR, () => setErr('הקישור לא נפתח, כנראה שהוא נקטע בהעתקה. בקשו מהלקוח לשלוח אותו שוב.'))
+    readReturn(data).then(setR, () => setErr('The link didn’t open, probably because it was cut off when copied. Ask the client to send it again.'))
   }, [data])
   const project = useProject(r?.projectId ?? '')
   const link = project?.links.find((l) => l.id === r?.linkId)
 
   const body = (() => {
     if (err) return <p>{err}</p>
-    if (!r) return <p>קורא את ההערות…</p>
+    if (!r) return <p>Reading the comments…</p>
     if (!project)
       return (
         <p>
-          הפרויקט של ההערות האלה לא שמור במכשיר הזה. פתחו את הקישור במחשב או בטלפון שבו יצרתם את הפרויקט.
+          The project for these comments isn’t saved on this device. Open the link on the computer or phone where you created the project.
         </p>
       )
-    if (link?.revoked) return <p>הקישור של הלקוח הושבת, ולכן ההערות לא יובאו.</p>
+    if (link?.revoked) return <p>The client link was turned off, so the comments weren’t imported.</p>
     const fresh = r.comments.filter((c) => !project.comments.some((x) => x.id === c.id))
     return (
       <>
         <p className="mb-1">
-          <b>{r.clientName || 'הלקוח'}</b> שלח {r.comments.length} הערות על <b>{project.name}</b>, {fresh.length} מהן חדשות.
+          <b>{r.clientName || 'The client'}</b> sent {r.comments.length} comments on <b>{project.name}</b>, {fresh.length} of them new.
         </p>
-        {link && link.expiresAt < r.sentAt && <p className="mb-2 text-sm text-amber-700">שימו לב: ההערות נשלחו אחרי שתוקף הקישור פג.</p>}
+        {link && link.expiresAt < r.sentAt && <p className="mb-2 text-sm text-amber-700">Note: these comments were sent after the link expired.</p>}
         <div className="mt-4 flex gap-2">
           <button
             className={primary}
@@ -44,16 +44,16 @@ export function ImportReview({ data }: { data: string }) {
               go(`/p/${project.id}/comments`)
             }}
           >
-            ייבוא לפרויקט
+            Import into project
           </button>
-          <a className={ghost} href="#/">ביטול</a>
+          <a className={ghost} href="#/">Cancel</a>
         </div>
       </>
     )
   })()
 
   return (
-    <Shell crumbs="הערות לקוח">
+    <Shell crumbs="Client comments">
       <div className="mx-auto max-w-xl p-6">
         <div className={`${card} p-6`}>{body}</div>
       </div>

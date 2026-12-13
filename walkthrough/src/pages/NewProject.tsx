@@ -4,7 +4,7 @@ import { readPlanFile } from '../editor/io'
 import { emptyDrawing, type PlanImage } from '../editor/types'
 import { go } from '../router'
 import { useApp } from '../project/store'
-import { card, ghost, input, primary, Shell } from './Shell'
+import { accent, card, ghost, input, Shell } from './Shell'
 
 export function NewProject() {
   const [name, setName] = useState('')
@@ -25,7 +25,7 @@ export function NewProject() {
       setImage(await readPlanFile(f))
       if (!name) setName(f.name.replace(/\.[^.]+$/, ''))
     } catch (e) {
-      setErr((e as Error).message || 'לא הצלחנו לפתוח את הקובץ. נסו PDF או תמונה (JPG, PNG).')
+      setErr((e as Error).message || 'Couldn’t open the file. Try a PDF or an image (JPG, PNG).')
     } finally {
       setBusy(false)
     }
@@ -35,7 +35,7 @@ export function NewProject() {
     setBusy(true)
     const drawing = path === 'upload' && image ? await traceImage(emptyDrawing(), image) : { ...emptyDrawing(), image: null }
     const p = await useApp.getState().create({
-      name: name.trim() || 'פרויקט חדש',
+      name: name.trim() || 'New project',
       client: client.trim(),
       address: address.trim(),
       drawing,
@@ -45,36 +45,36 @@ export function NewProject() {
   }
 
   return (
-    <Shell crumbs="פרויקט חדש">
+    <Shell crumbs="New project">
       <div className="mx-auto max-w-2xl p-6">
-        <h1 className="mb-6 text-2xl font-semibold">פרויקט חדש</h1>
+        <h1 className="mb-6 text-2xl font-semibold">New project</h1>
         <div className={`${card} space-y-4 p-6`}>
           <label className="block text-sm">
-            <span className="mb-1 block font-medium">שם הפרויקט</span>
-            <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="למשל: דירה 12, בניין B" />
+            <span className="mb-1 block font-medium">Project name</span>
+            <input className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: Apartment 12, Building B" />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm">
-              <span className="mb-1 block font-medium">שם הלקוח</span>
+              <span className="mb-1 block font-medium">Client name</span>
               <input className={input} value={client} onChange={(e) => setClient(e.target.value)} />
             </label>
             <label className="block text-sm">
-              <span className="mb-1 block font-medium">כתובת</span>
+              <span className="mb-1 block font-medium">Address</span>
               <input className={input} value={address} onChange={(e) => setAddress(e.target.value)} />
             </label>
           </div>
 
           <div>
-            <span className="mb-1 block text-sm font-medium">איך יוצרים את התוכנית?</span>
-            <div className="grid grid-cols-3 gap-1 rounded-tool bg-black/[0.05] p-1" role="tablist">
+            <span className="mb-1 block text-sm font-medium">How do you want to make the plan?</span>
+            <div className="grid grid-cols-3 gap-1 rounded-control bg-black/[0.05] p-1" role="tablist">
               {([
-                ['upload', 'מתוכנית קיימת', 'PDF או תמונה'],
-                ['ai', 'בתיאור לעוזר AI', 'במילים, תוך שנייה'],
-                ['draw', 'שרטוט מאפס', 'קיר אחרי קיר'],
+                ['upload', 'From an existing plan', 'PDF or image'],
+                ['ai', 'Describe it to the AI assistant', 'In words, in a second'],
+                ['draw', 'Draw from scratch', 'Wall by wall'],
               ] as const).map(([id, label, sub]) => (
-                <button key={id} role="tab" aria-selected={path === id} onClick={() => setPath(id)} className={`rounded-[4px] px-2 py-2 text-center text-sm leading-tight ${path === id ? 'bg-sheet font-semibold shadow-sm' : 'text-pencil hover:text-graphite'}`}>
+                <button key={id} role="tab" aria-selected={path === id} onClick={() => setPath(id)} className={`rounded-[4px] px-2 py-2 text-center text-sm leading-tight ${path === id ? 'bg-surface font-semibold shadow-sm' : 'text-muted hover:text-ink'}`}>
                   {label}
-                  <span className="block text-xs font-normal text-pencil">{sub}</span>
+                  <span className="block text-xs font-normal text-muted">{sub}</span>
                 </button>
               ))}
             </div>
@@ -88,15 +88,14 @@ export function NewProject() {
                 pick(e.dataTransfer.files[0])
               }}
               onClick={() => file.current?.click()}
-              className="cursor-pointer rounded-tool border-2 border-dashed border-black/15 p-6 text-center transition hover:border-graphite hover:bg-sheet"
+              className="cursor-pointer rounded-control border-2 border-dashed border-black/15 p-6 text-center transition hover:border-ink hover:bg-surface"
             >
               {image ? (
-                <img src={image.src} alt="התוכנית" className="mx-auto max-h-64 rounded-lg" />
+                <img src={image.src} alt="The plan" className="mx-auto max-h-64 rounded-lg" />
               ) : (
                 <>
-                  <div className="text-3xl">📐</div>
-                  <div className="mt-2 font-medium">{busy ? 'טוען את הקובץ…' : 'גררו לכאן תוכנית, או לחצו לבחירה'}</div>
-                  <div className="text-sm text-black/50">PDF (העמוד הראשון) או תמונה: JPG, PNG</div>
+                                    <div className="mt-2 font-medium">{busy ? 'Loading the file…' : 'Drop a plan here, or click to choose'}</div>
+                  <div className="text-sm text-muted">PDF (first page) or image: JPG, PNG</div>
                 </>
               )}
               <input ref={file} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />
@@ -104,18 +103,18 @@ export function NewProject() {
           )}
           {path === 'ai' && (
             <label className="block text-sm">
-              <span className="mb-1 block text-pencil">תארו את הדירה. העוזר משרטט תוכנית עם קירות, דלתות, חלונות וריהוט, ואפשר לשנות אותה אחר כך במילים.</span>
-              <textarea className={`${input} min-h-24`} value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="למשל: דירת 4 חדרים עם מרפסת, סלון 5 על 4 וחדר עבודה" />
+              <span className="mb-1 block text-muted">Describe the apartment. The assistant draws a plan with walls, doors, windows and furniture, and you can change it in words later.</span>
+              <textarea className={`${input} min-h-24`} value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="For example: 4-room apartment with a balcony, a 5 by 4 living room and a study" />
             </label>
           )}
-          {path === 'draw' && <p className="text-sm text-pencil">נפתח דף שרטוט ריק עם רשת של מטר. משרטטים קירות בלחיצות, ומוסיפים דלתות, חלונות וחדרים.</p>}
-          {err && <div className="text-sm text-redpen">{err}</div>}
+          {path === 'draw' && <p className="text-sm text-muted">Opens a blank drawing sheet with a 1 m grid. Click to draw walls, then add doors, windows and rooms.</p>}
+          {err && <div className="text-sm text-critical">{err}</div>}
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <button className={primary} disabled={busy} onClick={create}>
-              {busy && image ? 'קורא את התוכנית…' : path === 'ai' ? 'ליצירת התוכנית' : path === 'draw' ? 'לדף השרטוט' : image ? 'קריאת התוכנית ובניית המודל' : 'לדף השרטוט (אפשר להעלות שם)'}
+            <button className={accent} disabled={busy} onClick={create}>
+              {busy && image ? 'Reading the plan…' : path === 'ai' ? 'Create the plan' : path === 'draw' ? 'Open the drawing sheet' : image ? 'Read the plan and build the model' : 'Open the drawing sheet (you can upload there)'}
             </button>
-            <a href="#/" className={ghost}>ביטול</a>
+            <a href="#/" className={ghost}>Cancel</a>
           </div>
         </div>
       </div>
