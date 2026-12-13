@@ -15,6 +15,9 @@ type State = {
   tool: Tool
   selectedId: string | null
   calibration: { a: Pt; b: Pt } | null
+  /** Show the uploaded plan image under the drawing. */
+  showImage: boolean
+  toggleImage: () => void
 
   open: (projectId: string, d: Drawing) => void
   setTool: (t: Tool) => void
@@ -42,9 +45,11 @@ export const useEditor = create<State>((set, get) => ({
   plan: emptyDrawing(),
   past: [],
   future: [],
-  tool: 'wall',
+  tool: 'select',
   selectedId: null,
   calibration: null,
+  showImage: true,
+  toggleImage: () => set({ showImage: !get().showImage }),
 
   open: (projectId, d) => {
     if (get().projectId === projectId) return
@@ -55,7 +60,9 @@ export const useEditor = create<State>((set, get) => ({
       future: [],
       selectedId: null,
       calibration: null,
-      tool: d.image && !d.calibrated ? 'calibrate' : 'wall',
+      // Always open in Select: a drawing tool waiting under the cursor is a trap.
+      tool: 'select',
+      showImage: true,
     })
   },
   setTool: (tool) => set({ tool, calibration: null, selectedId: tool === 'select' ? get().selectedId : null }),
@@ -97,7 +104,7 @@ export const useEditor = create<State>((set, get) => ({
         openings: p.openings.map((o) => ({ ...o, width: r(o.width) })),
       }
     })
-    set({ calibration: null, tool: 'wall' })
+    set({ calibration: null, tool: 'select' })
   },
 
   addWall: (a, b) => {

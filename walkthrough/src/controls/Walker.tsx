@@ -3,12 +3,13 @@
 //   Drag (mouse or finger) → look around.
 //   WASD / arrows + Shift  → walk with the keyboard; the on-screen joystick does the same on touch.
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { MathUtils, Raycaster, Vector2 } from 'three'
 import type { Plan } from '../data/plan'
 import type { Built } from '../lib/build'
 import { roomAt } from '../lib/build'
 import { resolve } from '../lib/collide'
+import { findPath, navGrid } from '../lib/nav'
 import { input, player } from '../lib/player'
 import { useTour } from '../store/useTour'
 
@@ -37,6 +38,8 @@ function look(dx: number, dy: number, sens: number) {
 
 export function Walker({ plan, built }: { plan: Plan; built: Built }) {
   const { gl, camera, scene } = useThree()
+
+  const grid = useMemo(() => navGrid(plan, built.blockers), [plan, built])
 
   useEffect(() => {
     const el = gl.domElement
@@ -73,6 +76,8 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
       if (down) {
         input.keys.add(e.code)
         input.target = null
+        input.path = []
+        input.goal = null
       } else input.keys.delete(e.code)
       if (e.code.startsWith('Arrow')) e.preventDefault()
     }
@@ -118,7 +123,12 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
       }
       tour().setOpenPin(null)
       const t = floorAt(e.clientX, e.clientY)
-      if (t) input.target = t
+      if (!t) return
+      // Through doorways instead of into the wall in between.
+      const path = findPath(grid, player, t) ?? [t]
+      input.target = path[0]
+      input.path = path.slice(1)
+      input.goal = t
     }
     const onLeave = () => (input.hover = null)
 
@@ -140,7 +150,7 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
       el.removeEventListener('pointercancel', onUp)
       el.removeEventListener('pointerleave', onLeave)
     }
-  }, [gl, camera, scene, plan, built])
+  }, [gl, camera, scene, plan, built, grid])
 
   const bob = useRef(0)
   const stuck = useRef({ t: 0, d: Infinity })
@@ -158,7 +168,11 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
         my += v[1]
       }
     }
-    if (Math.hypot(mx, my) > 0.01) input.target = null
+    if (Math.hypot(mx, my) > 0.01) {
+      input.target = null
+      input.path = []
+      input.goal = null
+    }
 
     const sin = Math.sin(player.yaw)
     const cos = Math.cos(player.yaw)
@@ -172,10 +186,14 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
       const tx = input.target.x - player.x
       const tz = input.target.z - player.z
       const d = Math.hypot(tx, tz)
-      if (d < STOP_AT) {
-        input.target = null
+      const last = !input.path.length
+      if (d < (last ? STOP_AT : 0.3)) {
+        input.target = input.path.shift() ?? null
+        if (!input.target) input.goal = null
+        stuck.current = { t: 0, d: Infinity }
       } else {
-        const step = Math.min(d, CLICK_WALK * dt * Math.min(1, d / 0.6 + 0.35)) // ease in the last half meter
+        // Ease in only over the last half meter of the whole walk, not at each corner.
+        const step = Math.min(d, CLICK_WALK * dt * (last ? Math.min(1, d / 0.6 + 0.35) : 1))
         dx = (tx / d) * step
         dz = (tz / d) * step
         const want = Math.atan2(-tx, -tz) // yaw that faces the target
@@ -185,7 +203,11 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
         moving = true
         // Give up if a wall or furniture stops progress (no path finding yet).
         if (d < stuck.current.d - 0.01) stuck.current = { t: 0, d }
-        else if ((stuck.current.t += dt) > 0.4) input.target = null
+        else if ((stuck.current.t += dt) > 0.4) {
+          input.target = null
+          input.path = []
+          input.goal = null
+        }
       }
     } else {
       stuck.current = { t: 0, d: Infinity }

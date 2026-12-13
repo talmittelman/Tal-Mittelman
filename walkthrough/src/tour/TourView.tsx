@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Plan, Room } from '../data/plan'
 import { buildPlan, roomAt } from '../lib/build'
 import { resolve } from '../lib/collide'
+import { bestYaw } from '../lib/nav'
 import { player, teleport } from '../lib/player'
 import type { FinishOption, PinComment, StageId } from '../project/types'
 import { STAGES } from '../project/types'
@@ -34,7 +35,7 @@ export interface TourViewProps {
   toolbar?: ReactNode
 }
 
-const chip = 'pointer-events-auto rounded-full px-3 py-1.5 text-sm transition'
+const chip = 'rounded-[8px] px-3 py-2 text-sm transition-colors'
 
 export function TourView(props: TourViewProps) {
   const { plan, stage, stages, onStage, floorOf, wallColor, pins, onComment, focus, intro } = props
@@ -75,6 +76,9 @@ export function TourView(props: TourViewProps) {
       const yaw = Math.atan2(-(focus.x - x), -(focus.z - z))
       teleport(x, z, yaw)
       useTour.getState().setOpenPin(focus.id)
+    } else if (plan.autoStart) {
+      const [x, z] = resolve(plan.start[0], plan.start[1], 0.3, built.blockers)
+      teleport(x, z, bestYaw(plan, built.blockers, x, z))
     } else teleport(plan.start[0], plan.start[1], plan.start[2])
     if (!intro) useTour.getState().start()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -93,23 +97,32 @@ export function TourView(props: TourViewProps) {
       <Hud plan={plan} built={built} title={props.title} topLeft={props.corner} />
 
       {started && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-2 px-3">
-          {stages.length > 1 && (
-            <div className="pointer-events-auto flex gap-1 rounded-full border border-white/15 bg-black/50 p-1 backdrop-blur-md" role="tablist" aria-label="Construction stage">
-              {STAGES.filter((s) => stages.includes(s.id)).map((s) => (
-                <button key={s.id} title={s.hint} onClick={() => onStage(s.id)} className={`${chip} ${s.id === stage ? 'bg-action font-semibold text-on-action' : 'text-white/80 hover:bg-white/10'}`}>
-                  {s.name}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap justify-center gap-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] flex justify-center px-2">
+          <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-button border border-line bg-surface/95 p-1 text-ink shadow-[0_6px_24px_-10px_rgb(26_28_30/0.45)] backdrop-blur">
+            {stages.length > 1 && (
+              <div className="flex gap-0.5" role="tablist" aria-label="Construction stage">
+                {STAGES.filter((s) => stages.includes(s.id)).map((s) => (
+                  <button
+                    key={s.id}
+                    role="tab"
+                    aria-selected={s.id === stage}
+                    title={s.hint}
+                    onClick={() => onStage(s.id)}
+                    className={`${chip} ${s.id === stage ? 'bg-action-soft font-bold text-on-action-soft' : 'text-muted hover:bg-panel hover:text-ink'}`}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {(onComment || props.toolbar) && <span className="mx-1 hidden h-6 w-px bg-line sm:block" />}
             {onComment && (
               <button
                 onClick={() => useTour.getState().setMode(mode === 'comment' ? 'walk' : 'comment')}
-                className={`${chip} border border-white/20 shadow-lg backdrop-blur-md ${mode === 'comment' ? 'bg-orange-500 font-semibold text-white' : 'bg-black/55 text-white hover:bg-black/70'}`}
+                aria-pressed={mode === 'comment'}
+                className={`${chip} font-bold ${mode === 'comment' ? 'bg-ink text-surface' : 'hover:bg-panel'}`}
               >
-                {mode === 'comment' ? (isTouch ? 'Tap the spot for your comment…' : 'Click the spot for your comment…') : '+ Add comment'}
+                {mode === 'comment' ? (isTouch ? 'Tap a spot… (cancel)' : 'Click a spot… (cancel)') : '+ Comment'}
               </button>
             )}
             {props.toolbar}
@@ -124,22 +137,22 @@ export function TourView(props: TourViewProps) {
               e.preventDefault()
               save()
             }}
-            className="w-full max-w-md rounded-2xl border border-white/15 bg-[#14181d]/95 p-4 shadow-2xl backdrop-blur-xl"
+            className="w-full max-w-md rounded-sheet border border-line bg-surface p-4 text-ink shadow-2xl"
           >
-            <div className="mb-2 text-sm font-semibold">Comment on this spot</div>
+            <div className="mb-2 text-base font-bold">Comment on this spot</div>
             <textarea
               autoFocus
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={3}
               placeholder="For example: move the socket to the other side of the bed"
-              className="w-full resize-none rounded-xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/10 focus:ring-action"
+              className="w-full resize-none rounded-control bg-surface p-3 text-base outline-none ring-1 ring-line-strong focus:ring-2 focus:ring-focus"
             />
             <div className="mt-3 flex gap-2">
-              <button disabled={!text.trim()} className="rounded-full bg-action px-5 py-2 text-sm font-semibold text-on-action disabled:opacity-40">
-                Save
+              <button disabled={!text.trim()} className="rounded-button bg-action px-5 py-2.5 text-sm font-bold text-on-action hover:bg-action-hover disabled:opacity-40">
+                Save comment
               </button>
-              <button type="button" onClick={() => useTour.getState().setPending(null)} className="rounded-full px-4 py-2 text-sm text-white/70 hover:bg-white/10">
+              <button type="button" onClick={() => useTour.getState().setPending(null)} className="rounded-button px-4 py-2.5 text-sm font-bold text-muted hover:bg-panel">
                 Cancel
               </button>
             </div>

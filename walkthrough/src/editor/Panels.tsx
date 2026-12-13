@@ -1,173 +1,347 @@
-import { useRef, useState } from 'react'
-import { wallLengthM } from './geometry'
+// Around the plan sheet: the tool dock (with a one-line "what to do now" under it) and the
+// inspector for whatever is picked, or for the plan as a whole when nothing is.
+import { useRef, useState, type ReactNode } from 'react'
 import { retraceOpen, uploadImage } from './autotrace'
+import { wallLengthM } from './geometry'
 import { readPlanFile } from './io'
 import { useEditor } from './store'
 import type { Tool } from './types'
 
-const btn = 'rounded-lg px-2.5 py-1.5 text-sm transition-colors disabled:opacity-40'
-const field = 'w-24 rounded-md bg-surface px-2 py-1 text-sm outline-none ring-1 ring-line focus:ring-focus'
+// Tool icons are the plan symbols themselves, so the dock reads like the drawing.
+const ICON: Record<Tool | 'undo' | 'redo', ReactNode> = {
+  select: <path d="M6 3l12 9-5.5 1.2L16 20l-2.6 1.2-2.9-6.6L6 18z" fill="currentColor" stroke="none" />,
+  wall: <rect x="3" y="9.5" width="18" height="5" fill="currentColor" stroke="none" />,
+  door: (
+    <>
+      <path d="M4 20h4M16 20h4" strokeWidth="3" />
+      <path d="M8 20V8" strokeWidth="2" />
+      <path d="M8 8a12 12 0 0 1 8 12" strokeWidth="1.4" strokeDasharray="2 2" />
+    </>
+  ),
+  window: (
+    <>
+      <path d="M2 12h3M19 12h3" strokeWidth="5" />
+      <path d="M5 9.5h14M5 12h14M5 14.5h14" strokeWidth="1.4" />
+    </>
+  ),
+  room: (
+    <>
+      <rect x="4" y="5" width="16" height="14" strokeDasharray="3 2.2" strokeWidth="1.8" />
+      <path d="M9 12h6" strokeWidth="1.8" />
+    </>
+  ),
+  calibrate: (
+    <>
+      <path d="M4 12h16" strokeWidth="1.8" />
+      <path d="M4 8v8M20 8v8" strokeWidth="1.8" />
+      <path d="M8 10v4M12 10v4M16 10v4" strokeWidth="1.2" />
+    </>
+  ),
+  undo: <path d="M9 7L4 12l5 5M4.5 12H14a6 6 0 0 1 0 12" strokeWidth="2" transform="translate(0 -3)" />,
+  redo: <path d="M15 7l5 5-5 5M19.5 12H10a6 6 0 0 0 0 12" strokeWidth="2" transform="translate(0 -3)" />,
+}
 
-const TOOLS: { id: Tool; label: string; key: string }[] = [
-  { id: 'calibrate', label: 'Calibrate scale', key: 'C' },
+const Icon = ({ name }: { name: keyof typeof ICON }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    {ICON[name]}
+  </svg>
+)
+
+export const TOOLS: { id: Tool; label: string; key: string }[] = [
+  { id: 'select', label: 'Select', key: 'V' },
   { id: 'wall', label: 'Wall', key: 'W' },
   { id: 'door', label: 'Door', key: 'D' },
   { id: 'window', label: 'Window', key: 'N' },
   { id: 'room', label: 'Room', key: 'R' },
-  { id: 'select', label: 'Select and edit', key: 'V' },
+  { id: 'calibrate', label: 'Scale', key: 'C' },
 ]
 
-export function ToolRail() {
+const HINT: Record<Tool, string> = {
+  select: 'Pick a wall, door or room to edit it. Drag the paper to move.',
+  wall: 'Drag to draw a wall, or click its two ends. Ends snap to other walls.',
+  door: 'Click a wall to place a door.',
+  window: 'Click a wall to place a window.',
+  room: 'Drag across a room, from corner to corner.',
+  calibrate: 'Drag along a length you know, such as a door or a dimension line.',
+}
+
+/** The dock: tools, undo and redo, and the assistant. Under it, what the chosen tool expects. */
+export function ToolDock({ onAssistant }: { onAssistant: () => void }) {
   const tool = useEditor((s) => s.tool)
-  const setTool = useEditor((s) => s.setTool)
-  const { undo, redo, past, future } = useEditor()
+  const calibrating = useEditor((s) => !!s.calibration)
+  const past = useEditor((s) => s.past.length)
+  const future = useEditor((s) => s.future.length)
+  const { setTool, undo, redo } = useEditor.getState()
+  // The Select hint is for the first minute; once something has been picked it only adds noise.
+  const [learned, setLearned] = useState(false)
+  const picked = useEditor((s) => !!s.selectedId)
+  if (picked && !learned) setLearned(true)
+  const hint = tool !== 'select' || !learned
+  const item = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1.5 text-[10px] font-bold leading-none transition-colors md:min-w-14 md:flex-none md:px-2 md:text-[11px]'
   return (
-    <nav className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-line bg-surface p-2 md:w-44 md:flex-col md:border-b-0 md:border-e">
-      {TOOLS.map((t) => (
-        <button key={t.id} onClick={() => setTool(t.id)} className={`${btn} flex shrink-0 items-center justify-between gap-3 text-start ${tool === t.id ? 'bg-action-soft font-bold text-on-action-soft' : 'bg-black/[0.04] hover:bg-black/[0.08]'}`}>
-          <span>{t.label}</span>
-          <kbd className="hidden text-[10px] opacity-50 md:inline">{t.key}</kbd>
+    <div
+      className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col-reverse items-center gap-2 px-2 md:bottom-auto md:top-3 md:flex-col"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <nav aria-label="Drawing tools" className="pointer-events-auto flex w-full max-w-full items-stretch md:w-auto gap-0.5 rounded-button border border-line bg-surface p-1 shadow-[0_6px_24px_-10px_rgb(26_28_30/0.35)]">
+        {TOOLS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTool(t.id)}
+            aria-pressed={tool === t.id}
+            title={`${t.label} (${t.key})`}
+            className={`${item} ${tool === t.id ? 'bg-action-soft text-on-action-soft' : 'text-ink hover:bg-panel'}`}
+          >
+            <Icon name={t.id} />
+            {t.label}
+          </button>
+        ))}
+        <span className="mx-0.5 w-px shrink-0 self-stretch bg-line md:mx-1" />
+        <button className={`${item} text-ink hover:bg-panel disabled:opacity-30`} onClick={undo} disabled={!past} title="Undo (Ctrl+Z)">
+          <Icon name="undo" />
+          Undo
         </button>
-      ))}
-      <div className="flex gap-1 md:mt-2">
-        <button className={`${btn} bg-black/[0.04] hover:bg-black/[0.08]`} onClick={undo} disabled={!past.length} title="Ctrl+Z">↶ Undo</button>
-        <button className={`${btn} bg-black/[0.04] hover:bg-black/[0.08]`} onClick={redo} disabled={!future.length} title="Ctrl+Shift+Z">↷</button>
-      </div>
-    </nav>
+        <button className={`${item} hidden text-ink hover:bg-panel disabled:opacity-30 sm:flex`} onClick={redo} disabled={!future} title="Redo (Ctrl+Shift+Z)">
+          <Icon name="redo" />
+          Redo
+        </button>
+        <span className="mx-0.5 w-px shrink-0 self-stretch bg-line md:mx-1" />
+        <button className={`${item} bg-action text-on-action hover:bg-action-hover`} onClick={onAssistant} title="Change the plan in words">
+          <span className="grid h-[22px] place-items-center text-[13px] font-bold tracking-wide">AI</span>
+          <span className="md:hidden">Ask</span>
+          <span className="hidden md:inline">Assistant</span>
+        </button>
+      </nav>
+      {!calibrating && hint && (
+        <div className="pointer-events-auto flex max-w-[min(36rem,calc(100vw-1rem))] items-center gap-3 rounded-pill bg-ink/90 py-1.5 pl-4 pr-1.5 text-[13px] text-surface shadow-md" role="status">
+          <span className="py-1">{HINT[tool]}</span>
+          {tool !== 'select' && (
+            <button onClick={() => setTool('select')} className="shrink-0 rounded-pill bg-surface px-3 py-1 font-bold text-ink hover:bg-panel">
+              {tool === 'wall' ? 'Done' : 'Cancel'}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
-const HINTS: Record<Tool, string> = {
-  select: 'Click a wall, opening or room to select it. Drag a wall’s end points, or slide a door or window along its wall. Delete removes it.',
-  calibrate: 'Click two points whose distance you know (a dimension line on the drawing, say), then type the real distance.',
-  wall: 'Click to start a wall, click again to end it and start the next. Esc, right-click or double-click ends the run.',
-  door: 'Click a wall to add a door.',
-  window: 'Click a wall to add a window.',
-  room: 'Drag a rectangle from corner to corner of a room. Each room gets a floor, a ceiling and a name on the map.',
-}
+const field = 'w-24 rounded-[6px] bg-surface px-2 py-1.5 text-base tabular-nums outline-none ring-1 ring-line-strong focus:ring-2 focus:ring-focus md:text-sm'
+const quiet = 'w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-sm font-bold hover:bg-panel disabled:opacity-40'
 
 function Num({ label, value, onChange, step = 0.05 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
   return (
     <label className="flex items-center justify-between gap-2 text-sm">
       <span className="text-muted">{label}</span>
-      <input type="number" className={field} step={step} min={0} value={+value.toFixed(3)} onChange={(e) => {
-        const v = parseFloat(e.target.value)
-        if (Number.isFinite(v) && v >= 0) onChange(v)
-      }} />
+      <span className="flex items-center gap-1.5">
+        <input
+          type="number"
+          className={field}
+          step={step}
+          min={0}
+          value={+value.toFixed(3)}
+          onChange={(e) => {
+            const v = parseFloat(e.target.value)
+            if (Number.isFinite(v) && v >= 0) onChange(v)
+          }}
+        />
+        <span className="w-3 text-muted">m</span>
+      </span>
     </label>
   )
 }
 
-export function SidePanel() {
+/** What is picked: its sizes and a delete button. Null when nothing is picked. */
+function Selection() {
   const s = useEditor()
   const { plan } = s
-  const [meters, setMeters] = useState('')
-  const [err, setErr] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const file = useRef<HTMLInputElement>(null)
   const wall = plan.walls.find((w) => w.id === s.selectedId)
   const opening = plan.openings.find((o) => o.id === s.selectedId)
   const room = plan.rooms.find((r) => r.id === s.selectedId)
-  const totalLen = plan.walls.reduce((sum, w) => sum + wallLengthM(w, plan.metersPerPx), 0)
-  const section = 'space-y-2 border-b border-line p-4'
-  const h = 'text-xs font-semibold text-muted'
-  const del = `${btn} w-full bg-rose-50 text-critical hover:bg-rose-100`
+  const picked = wall || opening || room
+  const del = 'w-full rounded-control px-3 py-2 text-sm font-bold text-critical ring-1 ring-inset ring-line hover:bg-critical/5'
+  const head = (title: string, sub?: string) => (
+    <div className="mb-3 flex items-baseline justify-between gap-2">
+      <h3 className="text-base font-bold">{title}</h3>
+      {sub && <span className="text-sm tabular-nums text-muted">{sub}</span>}
+    </div>
+  )
 
+  const selection = picked && (
+    <div className="space-y-3">
+      {wall && (
+        <>
+          {head('Wall', `${wallLengthM(wall, plan.metersPerPx).toFixed(2)} m long`)}
+          <Num label="Thickness" value={wall.thickness} step={0.01} onChange={(v) => s.updateWall(wall.id, { thickness: v })} />
+          <Num label="Height" value={wall.height} onChange={(v) => s.updateWall(wall.id, { height: v })} />
+          <p className="text-xs text-muted">Drag the round ends on the plan to change its length.</p>
+          <button className={del} onClick={s.deleteSelected}>Delete wall</button>
+        </>
+      )}
+      {opening && (
+        <>
+          {head(opening.kind === 'door' ? 'Door' : 'Window')}
+          <Num label="Width" value={opening.width} onChange={(v) => s.updateOpening(opening.id, { width: v })} />
+          <Num label="Height" value={opening.height} onChange={(v) => s.updateOpening(opening.id, { height: v })} />
+          {opening.kind === 'window' && <Num label="Sill height" value={opening.sill} onChange={(v) => s.updateOpening(opening.id, { sill: v })} />}
+          <p className="text-xs text-muted">Drag it along its wall on the plan to move it.</p>
+          <button className={del} onClick={s.deleteSelected}>Delete {opening.kind}</button>
+        </>
+      )}
+      {room && (
+        <>
+          {head('Room', `${(Math.abs(room.b.x - room.a.x) * Math.abs(room.b.y - room.a.y) * plan.metersPerPx ** 2).toFixed(1)} m²`)}
+          <label className="block text-sm">
+            <span className="mb-1 block text-muted">Name</span>
+            <input className={`${field} w-full`} value={room.name} onChange={(e) => s.updateRoom(room.id, { name: e.target.value })} />
+          </label>
+          <p className="text-xs text-muted">Pick the flooring in Finishes.</p>
+          <button className={del} onClick={s.deleteSelected}>Delete room</button>
+        </>
+      )}
+    </div>
+  )
+
+  return selection || null
+}
+
+const usePicked = () => useEditor((s) => !!s.selectedId && [...s.plan.walls, ...s.plan.openings, ...s.plan.rooms].some((x) => x.id === s.selectedId))
+
+/** Phone: a sheet from the bottom when something is picked, or when "Plan details" is tapped. */
+export function Inspector() {
+  const picked = usePicked()
+  const [open, setOpen] = useState(false)
+  const select = useEditor((s) => s.select)
   return (
-    <aside className="max-h-72 shrink-0 overflow-y-auto border-t border-line bg-surface md:max-h-none md:w-80 md:border-s md:border-t-0">
-      <div className={section}>
-        <div className="text-sm leading-relaxed text-ink">{HINTS[s.tool]}</div>
-      </div>
+    <>
+      {!picked && (
+        <button onClick={() => setOpen(true)} className="absolute left-3 top-3 z-10 rounded-control border border-line bg-surface px-3 py-2 text-sm font-bold shadow-sm md:hidden">
+          Plan details
+        </button>
+      )}
+      {(picked || open) && (
+        <div className="absolute inset-x-0 bottom-0 z-30 max-h-[60%] overflow-y-auto rounded-t-sheet border-t border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_-12px_rgb(26_28_30/0.3)] md:hidden" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="mb-2 flex justify-end">
+            <button onClick={() => (setOpen(false), select(null))} className="rounded-pill bg-panel px-3 py-1 text-sm font-bold">
+              Close
+            </button>
+          </div>
+          {picked ? <Selection /> : <PlanDetails />}
+        </div>
+      )}
+    </>
+  )
+}
 
-      <div className={section}>
-        <div className={h}>Background plan</div>
-        <button className={`${btn} w-full bg-black/[0.04] hover:bg-black/[0.08]`} disabled={busy} onClick={() => file.current?.click()}>
-          {busy ? 'Loading…' : plan.image ? 'Replace the plan (PDF or image)' : 'Upload a plan (PDF or image)'}
+/** Desktop: a column to the right of the sheet, the picked item on top of the plan's details. */
+export function InspectorColumn() {
+  const picked = usePicked()
+  return (
+    <aside className="hidden w-80 shrink-0 overflow-y-auto border-s border-line bg-surface md:block">
+      {picked && (
+        <div className="border-b border-line p-4">
+          <Selection />
+        </div>
+      )}
+      <div className="p-4">
+        <PlanDetails />
+      </div>
+    </aside>
+  )
+}
+
+function PlanDetails() {
+  const s = useEditor()
+  const { plan } = s
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const totalLen = plan.walls.reduce((sum, w) => sum + wallLengthM(w, plan.metersPerPx), 0)
+  const doors = plan.openings.filter((o) => o.kind === 'door').length
+  const stat = (n: string | number, label: string) => (
+    <div className="rounded-control bg-canvas px-3 py-2">
+      <div className="text-lg font-bold tabular-nums leading-tight">{n}</div>
+      <div className="text-xs text-muted">{label}</div>
+    </div>
+  )
+  return (
+    <div className="space-y-5">
+      <section>
+        <h3 className="mb-2 text-base font-bold">This plan</h3>
+        <div className="grid grid-cols-2 gap-2">
+          {stat(`${totalLen.toFixed(1)} m`, `of wall, ${plan.walls.length} pieces`)}
+          {stat(plan.rooms.length, 'rooms')}
+          {stat(doors, 'doors')}
+          {stat(plan.openings.length - doors, 'windows')}
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-base font-bold">Scale</h3>
+        {plan.calibrated ? (
+          <p className="text-sm">
+            <span className="font-bold text-verified">Set.</span> <span className="text-muted">1 m is {(1 / plan.metersPerPx).toFixed(1)} px on the image.</span>
+          </p>
+        ) : (
+          <p className="text-sm text-medium">Sizes are estimates until you set the scale from one length you know.</p>
+        )}
+        <button className={quiet} onClick={() => s.setTool('calibrate')}>
+          {plan.calibrated ? 'Set the scale again' : 'Set the scale'}
+        </button>
+      </section>
+
+      <section className="space-y-2">
+        <h3 className="text-base font-bold">Uploaded plan</h3>
+        {plan.image && (
+          <label className="flex items-center justify-between gap-2 text-sm">
+            <span className="text-muted">Show it under the drawing</span>
+            <input type="checkbox" className="h-5 w-5 accent-[var(--color-action)]" checked={s.showImage} onChange={s.toggleImage} />
+          </label>
+        )}
+        <button className={quiet} disabled={busy} onClick={() => file.current?.click()}>
+          {busy ? 'Reading…' : plan.image ? 'Replace the plan' : 'Upload a plan (PDF or image)'}
         </button>
         {plan.image && (
           <button
-            className={`${btn} w-full bg-black/[0.04] hover:bg-black/[0.08]`}
+            className={quiet}
             disabled={busy}
             onClick={async () => {
-              if (plan.walls.length && !confirm('Detection will replace the walls already drawn. You can undo it. Continue?')) return
+              if (plan.walls.length && !confirm('Reading the plan again replaces the walls drawn now. You can undo it. Go ahead?')) return
               setBusy(true)
               await retraceOpen()
               setBusy(false)
             }}
           >
-            {busy ? 'Reading the plan…' : 'Detect walls from the plan'}
+            Read walls from the plan again
           </button>
         )}
-        {err && <div className="text-sm text-critical">{err}</div>}
-        <input ref={file} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
-          const f = e.target.files?.[0]
-          e.target.value = ''
-          if (!f) return
-          setBusy(true)
-          setErr(null)
-          try {
-            await uploadImage(await readPlanFile(f))
-          } catch (x) {
-            setErr((x as Error).message || 'Couldn’t open the file. Try a PDF or an image (JPG, PNG).')
-          } finally {
-            setBusy(false)
-          }
-        }} />
-      </div>
+        {err && <p className="text-sm text-critical">{err}</p>}
+        <input
+          ref={file}
+          type="file"
+          accept="application/pdf,image/png,image/jpeg,image/webp"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0]
+            e.target.value = ''
+            if (!f) return
+            setBusy(true)
+            setErr(null)
+            try {
+              await uploadImage(await readPlanFile(f))
+            } catch (x) {
+              setErr((x as Error).message || 'Couldn’t open the file. Try a PDF or an image (JPG, PNG).')
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      </section>
 
-      <div className={section}>
-        <div className={h}>Scale</div>
-        {plan.calibrated ? (
-          <div className="text-sm text-emerald-700">Calibrated: 1 m = {(1 / plan.metersPerPx).toFixed(1)} pixels</div>
-        ) : (
-          <div className="text-sm text-amber-700">Sizes are still estimates. Calibrate the scale to make them exact.</div>
-        )}
-        {s.calibration && (
-          <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); s.applyCalibration(parseFloat(meters)); setMeters('') }}>
-            <span className="text-sm">Real distance:</span>
-            <input autoFocus className={field} type="number" step="0.01" min="0" value={meters} onChange={(e) => setMeters(e.target.value)} placeholder="meters" />
-            <button className={`${btn} bg-ink text-surface`}>Save distance</button>
-          </form>
-        )}
-      </div>
-
-      {wall && (
-        <div className={section}>
-          <div className={h}>Wall</div>
-          <div className="text-sm">Length: {wallLengthM(wall, plan.metersPerPx).toFixed(2)} m</div>
-          <Num label="Thickness (m)" value={wall.thickness} step={0.01} onChange={(v) => s.updateWall(wall.id, { thickness: v })} />
-          <Num label="Height (m)" value={wall.height} onChange={(v) => s.updateWall(wall.id, { height: v })} />
-          <button className={del} onClick={s.deleteSelected}>Delete wall</button>
-        </div>
-      )}
-      {opening && (
-        <div className={section}>
-          <div className={h}>{opening.kind === 'door' ? 'Door' : 'Window'}</div>
-          <Num label="Width (m)" value={opening.width} onChange={(v) => s.updateOpening(opening.id, { width: v })} />
-          <Num label="Height (m)" value={opening.height} onChange={(v) => s.updateOpening(opening.id, { height: v })} />
-          {opening.kind === 'window' && <Num label="Sill height (m)" value={opening.sill} onChange={(v) => s.updateOpening(opening.id, { sill: v })} />}
-          <label className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-muted">Position on wall</span>
-            <input type="range" min={0} max={1} step={0.005} value={opening.t} onChange={(e) => s.updateOpening(opening.id, { t: parseFloat(e.target.value) })} />
-          </label>
-          <button className={del} onClick={s.deleteSelected}>Delete</button>
-        </div>
-      )}
-      {room && (
-        <div className={section}>
-          <div className={h}>Room</div>
-          <label className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-muted">Name</span>
-            <input className={`${field} w-40`} value={room.name} onChange={(e) => s.updateRoom(room.id, { name: e.target.value })} />
-          </label>
-          <div className="text-xs text-muted">Choose the flooring in the "Finishes" tab.</div>
-          <button className={del} onClick={s.deleteSelected}>Delete room</button>
-        </div>
-      )}
-
-      <div className="p-4 text-xs text-muted">
-        {plan.walls.length} walls · {totalLen.toFixed(1)} m · {plan.openings.filter((o) => o.kind === 'door').length} doors · {plan.openings.filter((o) => o.kind === 'window').length} windows · {plan.rooms.length} rooms
-      </div>
-    </aside>
+      <section className="hidden text-xs leading-relaxed text-muted md:block">
+        <h3 className="mb-1 text-sm font-bold text-ink">Keys</h3>
+        Letters V, W, D, N, R and C pick the tools. Esc steps back. Delete removes what is picked. F fits the plan to the screen. Hold Space and drag to move around. Hold Shift to draw without snapping.
+      </section>
+    </div>
   )
 }

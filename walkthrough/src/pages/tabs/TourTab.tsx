@@ -89,11 +89,9 @@ export function TourTab({
             <button
               onClick={ask}
               title={editable ? undefined : "Opens a copy of the demo apartment so the demo itself stays clean"}
-              className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-action px-3 py-1.5 text-sm font-semibold text-on-action shadow-lg hover:bg-action-hover"
+              className="flex items-center gap-1.5 rounded-[8px] bg-action px-3 py-2 text-sm font-bold text-on-action hover:bg-action-hover"
             >
-              <span className="rounded-[4px] bg-on-action px-1 text-[10px] font-bold leading-4 text-action">
-                AI
-              </span>
+              <span className="text-[11px] tracking-wide">AI</span>
               Change in words
             </button>
           )
