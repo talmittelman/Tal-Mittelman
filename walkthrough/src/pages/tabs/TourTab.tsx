@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Plan, Room } from '../../data/plan'
 import { uid, useApp } from '../../project/store'
-import type { FinishOption, Project, StageId } from '../../project/types'
+import { PRO_FALLBACK, type FinishOption, type Project, type StageId } from '../../project/types'
 import { query } from '../../router'
 import { TourView } from '../../tour/TourView'
 import { defectMarkers } from '../../project/inspection'
@@ -39,7 +39,7 @@ export function TourTab({ project, plan, floorOf, wallColor }: { project: Projec
       onComment={(c) =>
         useApp.getState().update(project.id, (p) => ({
           ...p,
-          comments: [...p.comments, { ...c, id: uid(), stage, author: 'pro', authorName: useApp.getState().settings.pro.name || 'בעל המקצוע', createdAt: Date.now(), status: 'open' }],
+          comments: [...p.comments, { ...c, id: uid(), stage, author: 'pro', authorName: useApp.getState().settings.pro.name || PRO_FALLBACK, createdAt: Date.now(), status: 'open' }],
         }))
       }
     />

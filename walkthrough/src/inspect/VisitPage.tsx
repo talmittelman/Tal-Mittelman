@@ -25,7 +25,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
   if (!project || !plan || !visit) {
     return (
       <div className="grid h-full place-items-center p-8 text-center text-black/60" dir="rtl">
-        <a className="underline" href={`#/p/${id}/visits`}>הביקור לא נמצא. חזרה לפרויקט</a>
+        <a className="underline" href={`#/p/${id}/visits`}>הביקור הזה נמחק או לא קיים במכשיר הזה. חזרה לביקורים</a>
       </div>
     )
   }
@@ -84,7 +84,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
           </div>
         </div>
         <a href={`#/p/${id}/v/${visitId}/report`} className="rounded-full bg-[#1f2a37] px-4 py-2 text-sm text-white">
-          דוח
+          דוח ביקור
         </a>
       </header>
 
@@ -111,7 +111,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
 
       <button onClick={() => setList(true)} className="flex shrink-0 items-center justify-between border-t border-black/10 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm">
         <span>
-          <b>{counts.found}</b> חדשים בביקור · <b>{counts.open}</b> פתוחים · <b>{counts.closed}</b> נסגרו
+          <b>{counts.found}</b> חדשים · <b>{counts.open}</b> פתוחים · <b>{counts.closed}</b> נסגרו
         </span>
         <span className="text-black/50">רשימה ↑</span>
       </button>
@@ -155,7 +155,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
                 </div>
               ) : null,
             )}
-            {!all.length && <div className="py-6 text-center text-sm text-black/50">עוד אין ליקויים. הקישו על התוכנית כדי להוסיף.</div>}
+            {!all.length && <div className="py-6 text-center text-sm text-black/50">בלי ליקויים בביקור הזה. כדי לסמן ליקוי, הקישו על המקום בתוכנית.</div>}
           </div>
         </div>
       )}

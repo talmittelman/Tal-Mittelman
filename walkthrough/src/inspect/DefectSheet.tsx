@@ -130,11 +130,11 @@ export function DefectSheet({ title, initial, isNew, standards, roomName, onSave
               value={d.text}
               onChange={(e) => set({ text: e.target.value })}
               rows={2}
-              placeholder="אפשר גם להקליד או להכתיב"
+              placeholder="בחרו ניסוח למעלה, או הקלידו / הכתיבו"
               className="w-full resize-none rounded-xl p-3 text-sm outline-none ring-1 ring-black/15 focus:ring-2 focus:ring-[#c8832b]"
             />
             <label className="mt-2 block text-xs text-black/55">
-              תקן / מפרט בדוח
+              דרישה (תקן / מפרט)
               <input value={d.standard} onChange={(e) => set({ standard: e.target.value })} className="mt-1 w-full rounded-lg bg-black/[0.03] px-2 py-1.5 text-xs text-black/80 outline-none ring-1 ring-black/10" />
             </label>
           </section>
@@ -160,15 +160,15 @@ export function DefectSheet({ title, initial, isNew, standards, roomName, onSave
 
         <div className="flex flex-wrap gap-2 border-t border-black/10 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button onClick={() => onSave(d)} disabled={busy} className="flex-1 rounded-full bg-[#ffcf8a] py-3 font-semibold text-black disabled:opacity-50">
-            {isNew ? 'שמירת ליקוי' : 'עדכון'}
+            {isNew ? 'שמירת ליקוי' : 'שמירה'}
           </button>
           {onShow3D && (
             <button onClick={onShow3D} className="rounded-full bg-black/5 px-4 py-3 text-sm">
-              בתלת-ממד
+              הצגה בסיור
             </button>
           )}
           {onDelete && (
-            <button onClick={() => confirm('למחוק את הליקוי?') && onDelete()} className="rounded-full px-4 py-3 text-sm text-rose-700">
+            <button onClick={() => confirm(`למחוק את ${title}? הוא יימחק גם מהדוחות. אי אפשר לבטל.`) && onDelete()} className="rounded-full px-4 py-3 text-sm text-rose-700">
               מחיקה
             </button>
           )}

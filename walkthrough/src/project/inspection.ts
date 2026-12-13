@@ -39,8 +39,8 @@ export const SEVERITY: Record<Severity, { name: string; color: string }> = {
 
 export const DEFECT_STATUS: Record<DefectStatus, { name: string; short: string; color: string }> = {
   open: { name: 'פתוח', short: 'פתוח', color: '#dc2626' },
-  contractor: { name: 'הועבר לקבלן', short: 'אצל הקבלן', color: '#f59e0b' },
-  fixed: { name: 'הקבלן דיווח שתוקן', short: 'תוקן', color: '#0ea5e9' },
+  contractor: { name: 'אצל הקבלן', short: 'אצל הקבלן', color: '#f59e0b' },
+  fixed: { name: 'הקבלן דיווח שתוקן', short: 'דווח כתוקן', color: '#0ea5e9' },
   verified: { name: 'נבדק ונסגר', short: 'נסגר', color: '#16a34a' },
 }
 export const STATUS_ORDER: DefectStatus[] = ['open', 'contractor', 'fixed', 'verified']

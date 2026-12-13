@@ -7,7 +7,7 @@ export function Dashboard() {
     <Shell actions={<a href="#/new" className={primary}>+ פרויקט חדש</a>}>
       <div className="mx-auto max-w-5xl p-6">
         <h1 className="mb-1 text-2xl font-semibold">הפרויקטים שלי</h1>
-        <p className="mb-6 text-sm text-black/55">תוכנית אחת לכל הפרויקט: ליקויים מהטלפון בכל ביקור, דוח ממותג בלחיצה, וסיור תלת-ממד שהלקוח מבין.</p>
+        <p className="mb-6 text-sm text-black/55">ליקויים מהטלפון, דוח ביקור ממותג בלחיצה, וסיור תלת-ממד שהלקוח מבין.</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => {
             const open = p.comments.filter((c) => c.status !== 'done').length
@@ -24,11 +24,11 @@ export function Dashboard() {
                 </div>
                 <div className="p-4">
                   <div className="font-semibold group-hover:underline">{p.name}</div>
-                  <div className="truncate text-sm text-black/55">{[p.client, p.address].filter(Boolean).join(' · ') || 'ללא פרטי לקוח'}</div>
+                  <div className="truncate text-sm text-black/55">{[p.client, p.address].filter(Boolean).join(' · ') || 'עוד לא הוזנו לקוח וכתובת'}</div>
                   <div className="mt-3 flex gap-3 text-xs text-black/55">
                     <span className={defects ? 'font-semibold text-rose-600' : ''}>{defects} ליקויים פתוחים</span>
                     <span>{p.visits?.length ?? 0} ביקורים</span>
-                    <span className={open ? 'font-semibold text-orange-600' : ''}>{open} הערות</span>
+                    <span className={open ? 'font-semibold text-orange-600' : ''}>{open} הערות לקוח</span>
                   </div>
                 </div>
               </a>

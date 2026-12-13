@@ -1,7 +1,7 @@
 // Comment pins in the 3D view: a dot on the surface plus a numbered badge that opens the text.
 import { Html } from '@react-three/drei'
 import type { RefObject } from 'react'
-import type { PinComment } from '../project/types'
+import { PRO_FALLBACK, type PinComment } from '../project/types'
 import { useTour } from '../store/useTour'
 
 const noRaycast = () => {}
@@ -34,7 +34,7 @@ export function Pins({ pins, portal }: { pins: PinComment[]; portal?: RefObject<
                 <span className="block w-56 whitespace-pre-wrap text-sm leading-snug">
                   {c.text}
                   <span className="mt-1 block text-[11px] opacity-60">
-                    {c.authorName || (c.author === 'client' ? 'לקוח' : 'בעל המקצוע')} · {new Date(c.createdAt).toLocaleDateString('he-IL')}
+                    {c.authorName || (c.author === 'client' ? 'לקוח' : PRO_FALLBACK)} · {new Date(c.createdAt).toLocaleDateString('he-IL')}
                   </span>
                 </span>
               )}

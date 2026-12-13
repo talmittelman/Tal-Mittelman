@@ -34,7 +34,7 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
     return (
       <div className="grid h-full place-items-center p-8 text-center text-black/60">
         <div>
-          כדי לסמן ליקויים צריך קודם תוכנית עם קירות. <a className="underline" href={`#/p/${project.id}/plan`}>לשרטוט התוכנית</a> (כ-10 דקות לדירה)
+          כדי לסמן ליקויים צריך תוכנית. <a className="underline" href={`#/p/${project.id}/plan`}>שרטוט התוכנית</a> (כ-10 דקות לדירה)
         </div>
       </div>
     )
@@ -83,10 +83,10 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
                     פתיחה
                   </a>
                   <a className={ghost} href={`#/p/${project.id}/v/${v.id}/report`}>
-                    דוח
+                    דוח ביקור
                   </a>
                   {!found.length && (
-                    <button className={`${ghost} text-rose-700`} onClick={() => confirm('למחוק את הביקור?') && update((p) => ({ ...p, visits: (p.visits ?? []).filter((x) => x.id !== v.id) }))}>
+                    <button className={`${ghost} text-rose-700`} onClick={() => confirm(`למחוק את ${v.title}? אי אפשר לבטל.`) && update((p) => ({ ...p, visits: (p.visits ?? []).filter((x) => x.id !== v.id) }))}>
                       מחיקה
                     </button>
                   )}
@@ -140,12 +140,12 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
                 </select>
                 {plan.walls.length > 0 && (
                   <a className="hidden shrink-0 text-xs text-black/50 underline sm:block" href={`#/p/${project.id}/tour?defect=${d.id}`}>
-                    בתלת-ממד
+                    הצגה בסיור
                   </a>
                 )}
               </div>
             ))}
-            {!shown.length && <div className="p-4 text-center text-sm text-black/50">אין ליקויים בסינון הזה.</div>}
+            {!shown.length && <div className="p-4 text-center text-sm text-black/50">אין כאן ליקויים. נסו סינון אחר.</div>}
           </div>
         </section>
       )}

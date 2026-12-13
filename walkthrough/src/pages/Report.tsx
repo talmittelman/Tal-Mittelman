@@ -3,7 +3,7 @@ import { ils } from '../project/catalog'
 import { projectPlan } from '../project/convert'
 import { upgradeCost } from '../project/pricing'
 import { catalogOf, useApp, useProject } from '../project/store'
-import { STAGES } from '../project/types'
+import { PRO_FALLBACK, STAGES } from '../project/types'
 import { STATUS } from './tabs/CommentsTab'
 
 /** Printable review report. "Save as PDF" from the browser's print dialog. */
@@ -12,7 +12,7 @@ export function Report({ id }: { id: string }) {
   const settings = useApp((s) => s.settings)
   const plan = useMemo(() => (project ? projectPlan(project) : null), [project])
   useEffect(() => {
-    document.title = project ? `דוח הערות · ${project.name}` : 'דוח'
+    document.title = project ? `דוח הערות לקוח · ${project.name}` : 'דוח הערות לקוח'
   }, [project])
   if (!project || !plan) return null
   const catalog = catalogOf(settings)
@@ -54,7 +54,7 @@ export function Report({ id }: { id: string }) {
                 <td className="p-2">{roomName(c.roomId)}</td>
                 <td className="p-2">{STAGES.find((s) => s.id === c.stage)?.name}</td>
                 <td className="whitespace-pre-wrap p-2">{c.text}</td>
-                <td className="p-2">{c.authorName || (c.author === 'client' ? 'לקוח' : 'בעל המקצוע')}</td>
+                <td className="p-2">{c.authorName || (c.author === 'client' ? 'לקוח' : PRO_FALLBACK)}</td>
                 <td className="p-2">{STATUS[c.status].label}</td>
               </tr>
             ))}
@@ -81,7 +81,7 @@ export function Report({ id }: { id: string }) {
             </section>
           )
         })}
-        <p className="mt-10 text-xs text-black/45">המודל התלת-ממדי ממחיש את התכנון ואינו מחליף תוכניות עבודה. מחירי השדרוגים לפי הקטלוג של בעל המקצוע.</p>
+        <p className="mt-10 text-xs text-black/45">המודל התלת-ממדי ממחיש את התכנון ואינו מחליף תוכניות עבודה. מחירי השדרוגים לפי הקטלוג של {settings.pro.name || PRO_FALLBACK}.</p>
       </div>
     </div>
   )
