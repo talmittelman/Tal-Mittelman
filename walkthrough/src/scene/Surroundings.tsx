@@ -11,7 +11,7 @@ function rng(seed: number) {
   }
 }
 
-export function Surroundings() {
+export function Surroundings({ cx, cz, sx, sz }: { cx: number; cz: number; sx: number; sz: number }) {
   const blocks = useMemo(() => {
     const rand = rng(42)
     return Array.from({ length: 46 }, () => {
@@ -21,19 +21,19 @@ export function Surroundings() {
       const w = 14 + rand() * 18
       const d = 12 + rand() * 14
       const tone = 0.78 + rand() * 0.16
-      return { x: 6 + Math.cos(a) * r, z: 3.5 + Math.sin(a) * r, h, w, d, rot: rand() * Math.PI, tone }
+      return { x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, h, w, d, rot: rand() * Math.PI, tone }
     })
-  }, [])
+  }, [cx, cz])
 
   return (
     <group>
-      <mesh position={[6, GROUND_Y, 3.5]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[cx, GROUND_Y, cz]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[900, 900]} />
         <meshStandardMaterial color="#9a9d8c" roughness={1} />
       </mesh>
       {/* Our own building below the apartment. */}
-      <mesh position={[6, GROUND_Y / 2 - 0.2, 3.5]}>
-        <boxGeometry args={[14, -GROUND_Y - 0.4, 12]} />
+      <mesh position={[cx, GROUND_Y / 2 - 0.2, cz]}>
+        <boxGeometry args={[sx + 2, -GROUND_Y - 0.4, sz + 2]} />
         <meshStandardMaterial color="#d8d2c8" roughness={1} />
       </mesh>
       {blocks.map((b, i) => (

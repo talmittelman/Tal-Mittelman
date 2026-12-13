@@ -1,0 +1,136 @@
+// The walkable 3D view with its HUD, used by the professional (preview) and the client (shared link).
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Plan, Room } from '../data/plan'
+import { buildPlan, roomAt } from '../lib/build'
+import { resolve } from '../lib/collide'
+import { teleport } from '../lib/player'
+import type { FinishOption, PinComment, StageId } from '../project/types'
+import { STAGES } from '../project/types'
+import { TourCanvas } from '../scene/TourCanvas'
+import { isTouch, useTour } from '../store/useTour'
+import { Hud } from '../ui/Hud'
+
+export interface TourViewProps {
+  plan: Plan
+  title?: string
+  stage: StageId
+  stages: StageId[]
+  onStage: (s: StageId) => void
+  floorOf: (r: Room) => FinishOption | undefined
+  wallColor: string
+  pins: PinComment[]
+  /** Present = the visitor may drop comment pins. */
+  onComment?: (c: { x: number; y: number; z: number; roomId: string | null; text: string }) => void
+  /** Open with the camera looking at this comment. */
+  focus?: PinComment | null
+  /** Card shown before the tour starts; omit to start right away. */
+  intro?: ReactNode
+  /** Extra controls under the room name (top corner). */
+  corner?: ReactNode
+  /** Extra buttons in the bottom toolbar. */
+  toolbar?: ReactNode
+}
+
+const chip = 'pointer-events-auto rounded-full px-3 py-1.5 text-sm transition'
+
+export function TourView(props: TourViewProps) {
+  const { plan, stage, stages, onStage, floorOf, wallColor, pins, onComment, focus, intro } = props
+  const built = useMemo(() => buildPlan(plan), [plan])
+  const look = useMemo(() => ({ stage, floorOf, wallColor }), [stage, floorOf, wallColor])
+  const started = useTour((s) => s.started)
+  const mode = useTour((s) => s.mode)
+  const pending = useTour((s) => s.pending)
+  const [text, setText] = useState('')
+
+  // New plan (or first mount): reset the HUD state and stand at the start, or in front of a comment.
+  useEffect(() => {
+    useTour.getState().reset()
+    if (focus) {
+      const room = roomAt(plan, focus.x, focus.z)
+      const [cx, cz] = room ? [(room.rect[0] + room.rect[2]) / 2, (room.rect[1] + room.rect[3]) / 2] : plan.start
+      let dx = focus.x - cx
+      let dz = focus.z - cz
+      const d = Math.hypot(dx, dz) || 1
+      dx /= d
+      dz /= d
+      const back = Math.min(1.8, Math.max(0.6, d - 0.3))
+      const [x, z] = resolve(focus.x - dx * back, focus.z - dz * back, 0.22, built.blockers)
+      const yaw = Math.atan2(-(focus.x - x), -(focus.z - z))
+      teleport(x, z, yaw)
+      useTour.getState().setOpenPin(focus.id)
+    } else teleport(plan.start[0], plan.start[1], plan.start[2])
+    if (!intro) useTour.getState().start()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan, focus?.id])
+
+  const save = () => {
+    if (!pending || !text.trim() || !onComment) return
+    onComment({ ...pending, roomId: roomAt(plan, pending.x, pending.z)?.id ?? null, text: text.trim() })
+    setText('')
+    useTour.getState().setPending(null)
+  }
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#101418] text-[#f1f3f5]" dir="rtl">
+      <TourCanvas plan={plan} built={built} look={look} pins={pins} />
+      <Hud plan={plan} built={built} title={props.title} topLeft={props.corner} />
+
+      {started && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-2 px-3">
+          {stages.length > 1 && (
+            <div className="pointer-events-auto flex gap-1 rounded-full border border-white/15 bg-black/50 p-1 backdrop-blur-md" role="tablist" aria-label="שלב בנייה">
+              {STAGES.filter((s) => stages.includes(s.id)).map((s) => (
+                <button key={s.id} title={s.hint} onClick={() => onStage(s.id)} className={`${chip} ${s.id === stage ? 'bg-[#ffcf8a] font-semibold text-black' : 'text-white/80 hover:bg-white/10'}`}>
+                  {s.name}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap justify-center gap-2">
+            {onComment && (
+              <button
+                onClick={() => useTour.getState().setMode(mode === 'comment' ? 'walk' : 'comment')}
+                className={`${chip} border border-white/20 shadow-lg backdrop-blur-md ${mode === 'comment' ? 'bg-orange-500 font-semibold text-white' : 'bg-black/55 text-white hover:bg-black/70'}`}
+              >
+                {mode === 'comment' ? (isTouch ? 'הקישו על המקום להערה…' : 'לחצו על המקום להערה…') : '+ הוספת הערה'}
+              </button>
+            )}
+            {props.toolbar}
+          </div>
+        </div>
+      )}
+
+      {pending && onComment && (
+        <div className="absolute inset-x-0 bottom-0 z-10 flex justify-center p-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              save()
+            }}
+            className="w-full max-w-md rounded-2xl border border-white/15 bg-[#14181d]/95 p-4 shadow-2xl backdrop-blur-xl"
+          >
+            <div className="mb-2 text-sm font-semibold">הערה במקום הזה</div>
+            <textarea
+              autoFocus
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={3}
+              placeholder="למשל: להזיז את השקע לצד השני של המיטה"
+              className="w-full resize-none rounded-xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/10 focus:ring-[#ffcf8a]"
+            />
+            <div className="mt-3 flex gap-2">
+              <button disabled={!text.trim()} className="rounded-full bg-[#ffcf8a] px-5 py-2 text-sm font-semibold text-black disabled:opacity-40">
+                שמירה
+              </button>
+              <button type="button" onClick={() => useTour.getState().setPending(null)} className="rounded-full px-4 py-2 text-sm text-white/70 hover:bg-white/10">
+                ביטול
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {!started && intro}
+    </div>
+  )
+}
