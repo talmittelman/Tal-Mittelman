@@ -37,7 +37,7 @@ export function PlanTab({ project }: { project: Project }) {
           <div className="text-4xl">🏠</div>
           <h2 className="mt-2 text-lg font-semibold">זה פרויקט לדוגמה</h2>
           <p className="mt-1 text-sm text-black/60">הדירה הזו בנויה מראש, ולכן אין לה תוכנית לעריכה. אפשר לסייר בה, לבחור גמרים ולשלוח קישור ללקוח. כדי לשרטט על תוכנית אמיתית, צרו פרויקט חדש.</p>
-          <a href="#/new" className="mt-4 inline-block rounded-full bg-[#1f2a37] px-4 py-2 text-sm text-white">+ פרויקט חדש</a>
+          <a href="#/new" className="mt-4 inline-block rounded-tool bg-graphite px-4 py-2 text-sm text-white">+ פרויקט חדש</a>
         </div>
       </div>
     )

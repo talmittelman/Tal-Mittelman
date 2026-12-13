@@ -6,7 +6,8 @@ import { uid, useApp } from '../../project/store'
 import type { DefectStatus, Project, StageId } from '../../project/types'
 import { STAGES } from '../../project/types'
 import { go } from '../../router'
-import { card, ghost, input, primary } from '../Shell'
+import { PenNo } from '../../inspect/PlanView'
+import { accent, card, ghost, input, primary } from '../Shell'
 
 export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
   const visits = visitsOf(project)
@@ -32,7 +33,7 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
 
   if (!plan.walls.length && project.source !== 'demo') {
     return (
-      <div className="grid h-full place-items-center p-8 text-center text-black/60">
+      <div className="grid h-full place-items-center p-8 text-center text-pencil">
         <div>
           כדי לסמן ליקויים צריך תוכנית. <a className="underline" href={`#/p/${project.id}/plan`}>שרטוט התוכנית</a> (כ-10 דקות לדירה)
         </div>
@@ -42,54 +43,65 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-6">
-      <section className={`${card} p-4 sm:p-5`}>
-        <h2 className="mb-3 font-semibold">ביקור חדש באתר</h2>
+      <section className={`${card} border-graphite/80 p-4 sm:p-5`}>
+        <h2 className="mb-3 font-display text-4xl leading-none">ביקור חדש באתר</h2>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">
-            <span className="mb-1 block text-black/60">תאריך</span>
+            <span className="mb-1 block text-pencil">תאריך</span>
             <input type="date" className={input} value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <div className="text-sm">
-            <span className="mb-1 block text-black/60">שלב</span>
-            <div className="flex flex-wrap gap-1.5">
+            <span className="mb-1 block text-pencil">שלב הבנייה</span>
+            {/* Build stages are a real sequence, so they read as one connected control. */}
+            <div className="flex overflow-hidden rounded-tool ring-1 ring-rule" role="radiogroup" aria-label="שלב הבנייה">
               {STAGES.filter((s) => s.id !== 'furniture').map((s) => (
-                <button key={s.id} onClick={() => setStage(s.id)} className={`rounded-full px-3 py-2 ring-1 ${stage === s.id ? 'bg-[#1f2a37] text-white ring-[#1f2a37]' : 'ring-black/15'}`}>
+                <button
+                  key={s.id}
+                  role="radio"
+                  aria-checked={stage === s.id}
+                  onClick={() => setStage(s.id)}
+                  className={`border-e border-rule px-4 py-2 last:border-e-0 ${stage === s.id ? 'bg-graphite font-semibold text-sheet' : 'bg-sheet hover:bg-film'}`}
+                >
                   {s.name}
                 </button>
               ))}
             </div>
           </div>
-          <button className={`${primary} !py-2.5`} onClick={start}>
-            התחלת ביקור ←
+          <button className={`${accent} !py-2.5`} onClick={start}>
+            התחלת ביקור
           </button>
         </div>
       </section>
 
       {visits.length > 0 && (
         <section>
-          <h2 className="mb-2 font-semibold">ביקורים</h2>
-          <div className="space-y-2">
+          <h2 className="mb-2 font-display text-4xl leading-none">יומן ביקורים</h2>
+          <div className={`${card} divide-y divide-rule`}>
             {[...visits].reverse().map((v) => {
               const { found, carried } = visitScope(project, v)
               return (
-                <div key={v.id} className={`${card} flex flex-wrap items-center gap-3 p-3 sm:p-4`}>
+                <div key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 sm:px-4">
+                  <div className="w-24 shrink-0 tabular-nums text-pencil">{fmtDate(v.date)}</div>
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">{v.title}</div>
-                    <div className="text-sm text-black/55">
-                      {fmtDate(v.date)} · {found.length} ליקויים חדשים{carried.length ? ` · ${carried.length} מביקורים קודמים` : ''}
+                    <div className="text-sm text-pencil">
+                      <span className={found.length ? 'font-semibold text-redpen' : ''}>{found.length} ליקויים חדשים</span>
+                      {carried.length ? `, ${carried.length} מביקורים קודמים` : ''}
                     </div>
                   </div>
-                  <a className={primary} href={`#/p/${project.id}/v/${v.id}`}>
-                    פתיחה
-                  </a>
-                  <a className={ghost} href={`#/p/${project.id}/v/${v.id}/report`}>
-                    דוח ביקור
-                  </a>
-                  {!found.length && (
-                    <button className={`${ghost} text-rose-700`} onClick={() => confirm(`למחוק את ${v.title}? אי אפשר לבטל.`) && update((p) => ({ ...p, visits: (p.visits ?? []).filter((x) => x.id !== v.id) }))}>
-                      מחיקה
-                    </button>
-                  )}
+                  <div className="flex gap-2">
+                    <a className={primary} href={`#/p/${project.id}/v/${v.id}`}>
+                      פתיחה
+                    </a>
+                    <a className={ghost} href={`#/p/${project.id}/v/${v.id}/report`}>
+                      דוח ביקור
+                    </a>
+                    {!found.length && (
+                      <button className={`${ghost} text-redpen`} onClick={() => confirm(`למחוק את ${v.title}? אי אפשר לבטל.`) && update((p) => ({ ...p, visits: (p.visits ?? []).filter((x) => x.id !== v.id) }))}>
+                        מחיקה
+                      </button>
+                    )}
+                  </div>
                 </div>
               )
             })}
@@ -100,7 +112,7 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
       {defects.length > 0 && (
         <section>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">כל הליקויים</h2>
+            <h2 className="font-display text-4xl leading-none">כל הליקויים</h2>
             <div className="flex flex-wrap gap-1.5 text-sm">
               {(
                 [
@@ -109,29 +121,27 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
                   ['all', 'הכל'],
                 ] as [DefectStatus | 'active' | 'all', string][]
               ).map(([k, l]) => (
-                <button key={k} onClick={() => setFilter(k)} className={`rounded-full px-3 py-1 ring-1 ${filter === k ? 'bg-[#1f2a37] text-white ring-[#1f2a37]' : 'ring-black/15'}`}>
+                <button key={k} onClick={() => setFilter(k)} className={`rounded-tool px-3 py-1 ring-1 ring-inset tabular-nums ${filter === k ? 'bg-graphite text-sheet ring-graphite' : 'bg-sheet ring-rule hover:bg-film'}`}>
                   {l} ({k === 'all' ? defects.length : k === 'active' ? defects.filter((d) => d.status !== 'verified').length : defects.filter((d) => d.status === k).length})
                 </button>
               ))}
             </div>
           </div>
-          <div className={`${card} divide-y divide-black/5`}>
+          <div className={`${card} divide-y divide-rule`}>
             {shown.map((d) => (
               <div key={d.id} className="flex items-center gap-3 p-3">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white" style={{ background: SEVERITY[d.severity].color }}>
-                  {d.no}
-                </span>
-                {d.photos[0] && <img src={d.photos[0]} alt="" className="size-12 shrink-0 rounded-lg object-cover" />}
+                <PenNo no={d.no} color={SEVERITY[d.severity].color} />
+                {d.photos[0] && <img src={d.photos[0]} alt="" className="size-12 shrink-0 rounded-tool object-cover" />}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">
                     {categoryOf(d.category).name}
                     {d.text ? ` · ${d.text}` : ''}
                   </div>
-                  <div className="text-xs text-black/50">
-                    {room(d.roomId)} · {SEVERITY[d.severity].name}
+                  <div className="text-xs text-pencil">
+                    {room(d.roomId)}, <span style={{ color: SEVERITY[d.severity].color }}>{SEVERITY[d.severity].name}</span>
                   </div>
                 </div>
-                <select value={d.status} onChange={(e) => setStatus(d.id, e.target.value as DefectStatus)} className="shrink-0 rounded-full px-2 py-1 text-xs text-white outline-none" style={{ background: DEFECT_STATUS[d.status].color }}>
+                <select value={d.status} onChange={(e) => setStatus(d.id, e.target.value as DefectStatus)} aria-label={`סטטוס ליקוי ${d.no}`} className="shrink-0 rounded-tool bg-sheet px-2 py-1 text-xs font-semibold outline-none ring-1 ring-current" style={{ color: DEFECT_STATUS[d.status].color }}>
                   {STATUS_ORDER.map((s) => (
                     <option key={s} value={s} className="text-black">
                       {DEFECT_STATUS[s].short}
@@ -139,13 +149,13 @@ export function VisitsTab({ project, plan }: { project: Project; plan: Plan }) {
                   ))}
                 </select>
                 {plan.walls.length > 0 && (
-                  <a className="hidden shrink-0 text-xs text-black/50 underline sm:block" href={`#/p/${project.id}/tour?defect=${d.id}`}>
+                  <a className="hidden shrink-0 text-xs text-pencil underline sm:block" href={`#/p/${project.id}/tour?defect=${d.id}`}>
                     הצגה בסיור
                   </a>
                 )}
               </div>
             ))}
-            {!shown.length && <div className="p-4 text-center text-sm text-black/50">אין כאן ליקויים. נסו סינון אחר.</div>}
+            {!shown.length && <div className="p-4 text-center text-sm text-pencil">אין כאן ליקויים. נסו סינון אחר.</div>}
           </div>
         </section>
       )}
