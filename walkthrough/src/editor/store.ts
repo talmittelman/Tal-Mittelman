@@ -83,7 +83,20 @@ export const useEditor = create<State>((set, get) => ({
     if (!c || !(meters > 0)) return
     const px = Math.hypot(c.b.x - c.a.x, c.b.y - c.a.y)
     if (px < 1) return
-    get().commit((p) => ({ ...p, metersPerPx: meters / px, calibrated: true }))
+    get().commit((p) => {
+      const mpp = meters / px
+      if (!p.auto) return { ...p, metersPerPx: mpp, calibrated: true }
+      // Read automatically: thicknesses and opening widths were measured in pixels, so they scale too.
+      const k = mpp / p.metersPerPx
+      const r = (v: number) => Math.round(v * k * 100) / 100
+      return {
+        ...p,
+        metersPerPx: mpp,
+        calibrated: true,
+        walls: p.walls.map((w) => ({ ...w, thickness: r(w.thickness) })),
+        openings: p.openings.map((o) => ({ ...o, width: r(o.width) })),
+      }
+    })
     set({ calibration: null, tool: 'wall' })
   },
 
