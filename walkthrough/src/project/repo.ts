@@ -7,6 +7,8 @@ import type { FinishOption, Professional, Project } from './types'
 export interface Settings {
   pro: Professional
   catalog: FinishOption[] | null // null = use the default catalog
+  /** Inspector's own standard references per defect category; missing = the built-in default. */
+  standards?: Record<string, string>
 }
 
 export interface Repo {

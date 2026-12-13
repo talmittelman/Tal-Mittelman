@@ -7,11 +7,11 @@ export function Dashboard() {
     <Shell actions={<a href="#/new" className={primary}>+ פרויקט חדש</a>}>
       <div className="mx-auto max-w-5xl p-6">
         <h1 className="mb-1 text-2xl font-semibold">הפרויקטים שלי</h1>
-        <p className="mb-6 text-sm text-black/55">מעלים תוכנית, משרטטים עליה, ושולחים ללקוח קישור לסיור שבו הוא משאיר הערות לפני הביצוע.</p>
+        <p className="mb-6 text-sm text-black/55">תוכנית אחת לכל הפרויקט: ליקויים מהטלפון בכל ביקור, דוח ממותג בלחיצה, וסיור תלת-ממד שהלקוח מבין.</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => {
             const open = p.comments.filter((c) => c.status !== 'done').length
-            const live = p.links.filter((l) => !l.revoked && l.expiresAt > Date.now()).length
+            const defects = (p.defects ?? []).filter((d) => d.status !== 'verified').length
             return (
               <a key={p.id} href={`#/p/${p.id}`} className={`${card} group block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md`}>
                 <div className="relative h-32 bg-[#e9e5dd]">
@@ -26,8 +26,9 @@ export function Dashboard() {
                   <div className="font-semibold group-hover:underline">{p.name}</div>
                   <div className="truncate text-sm text-black/55">{[p.client, p.address].filter(Boolean).join(' · ') || 'ללא פרטי לקוח'}</div>
                   <div className="mt-3 flex gap-3 text-xs text-black/55">
-                    <span className={open ? 'font-semibold text-orange-600' : ''}>{open} הערות פתוחות</span>
-                    <span>{live} קישורים פעילים</span>
+                    <span className={defects ? 'font-semibold text-rose-600' : ''}>{defects} ליקויים פתוחים</span>
+                    <span>{p.visits?.length ?? 0} ביקורים</span>
+                    <span className={open ? 'font-semibold text-orange-600' : ''}>{open} הערות</span>
                   </div>
                 </div>
               </a>

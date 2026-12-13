@@ -6,6 +6,7 @@ import { resolve } from '../lib/collide'
 import { teleport } from '../lib/player'
 import type { FinishOption, PinComment, StageId } from '../project/types'
 import { STAGES } from '../project/types'
+import type { TourMarker } from '../scene/Pins'
 import { TourCanvas } from '../scene/TourCanvas'
 import { isTouch, useTour } from '../store/useTour'
 import { Hud } from '../ui/Hud'
@@ -19,10 +20,12 @@ export interface TourViewProps {
   floorOf: (r: Room) => FinishOption | undefined
   wallColor: string
   pins: PinComment[]
+  /** Defects from site visits, standing on the floor. */
+  markers?: TourMarker[]
   /** Present = the visitor may drop comment pins. */
   onComment?: (c: { x: number; y: number; z: number; roomId: string | null; text: string }) => void
-  /** Open with the camera looking at this comment. */
-  focus?: PinComment | null
+  /** Open with the camera looking at this comment or defect. */
+  focus?: { id: string; x: number; z: number } | null
   /** Card shown before the tour starts; omit to start right away. */
   intro?: ReactNode
   /** Extra controls under the room name (top corner). */
@@ -53,8 +56,11 @@ export function TourView(props: TourViewProps) {
       const d = Math.hypot(dx, dz) || 1
       dx /= d
       dz /= d
-      const back = Math.min(1.8, Math.max(0.6, d - 0.3))
-      const [x, z] = resolve(focus.x - dx * back, focus.z - dz * back, 0.22, built.blockers)
+      // Stand ~2 m back so the whole spot is in view, but stay inside the same room.
+      const back = 2
+      const [rx0, rz0, rx1, rz1] = room?.rect ?? [-1e9, -1e9, 1e9, 1e9]
+      const clamp = (v: number, a: number, b: number) => Math.min(b - 0.35, Math.max(a + 0.35, v))
+      const [x, z] = resolve(clamp(focus.x - dx * back, rx0, rx1), clamp(focus.z - dz * back, rz0, rz1), 0.22, built.blockers)
       const yaw = Math.atan2(-(focus.x - x), -(focus.z - z))
       teleport(x, z, yaw)
       useTour.getState().setOpenPin(focus.id)
@@ -72,7 +78,7 @@ export function TourView(props: TourViewProps) {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#101418] text-[#f1f3f5]" dir="rtl">
-      <TourCanvas plan={plan} built={built} look={look} pins={pins} />
+      <TourCanvas plan={plan} built={built} look={look} pins={pins} markers={props.markers} />
       <Hud plan={plan} built={built} title={props.title} topLeft={props.corner} />
 
       {started && (
