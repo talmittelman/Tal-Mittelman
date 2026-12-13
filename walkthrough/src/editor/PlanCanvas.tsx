@@ -61,7 +61,7 @@ export function PlanCanvas() {
     const s = Math.min((el.clientWidth - 60) / w, (el.clientHeight - 60) / h)
     setView({ s, tx: (el.clientWidth - w * s) / 2 - b.minX * s, ty: (el.clientHeight - h * s) / 2 - b.minY * s })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.image?.src, plan.walls.length === 0])
+  }, [plan.image?.src, plan.walls.length === 0, plan.stamp])
   useLayoutEffect(fit, [fit])
 
   // Tool switches abandon any half-finished gesture.
