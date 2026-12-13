@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
-export const BRAND = 'סיור' // GUESS: working product name, easy to change here
+/** Product name: the red pen of the inspector + walking the model. Chosen 2026-12-13. */
+export const BRAND = 'Redwalk'
 
 export function Shell({ children, crumbs, actions }: { children: ReactNode; crumbs?: ReactNode; actions?: ReactNode }) {
   return (
@@ -8,7 +9,9 @@ export function Shell({ children, crumbs, actions }: { children: ReactNode; crum
       <header className="flex shrink-0 items-center gap-3 bg-graphite px-4 py-2 text-sheet">
         <a href="#/" className="flex items-center gap-2" aria-label={`${BRAND}, לכל הפרויקטים`}>
           <Mark />
-          <span className="font-display text-[1.9rem] leading-none tracking-wide">{BRAND}</span>
+          <span dir="ltr" className="font-display text-[1.9rem] leading-none tracking-wide">
+            <span className="text-[#ff4d63]">Red</span>walk
+          </span>
         </a>
         {crumbs && <span className="text-white/35">/</span>}
         <div className="min-w-0 flex-1 truncate text-sm">{crumbs}</div>
