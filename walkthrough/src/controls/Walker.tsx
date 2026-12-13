@@ -89,7 +89,8 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
       if (!tour().started) return
       const p = drags.get(e.pointerId)
       if (!p) {
-        if (e.pointerType === 'mouse') input.hover = floorAt(e.clientX, e.clientY)
+        if (e.pointerType === 'mouse') input.hover = tour().mode === 'walk' ? floorAt(e.clientX, e.clientY) : null
+        el.style.cursor = tour().mode === 'comment' ? 'crosshair' : ''
         return
       }
       if (!p.moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < DRAG_PX) return
@@ -105,6 +106,17 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
       drags.delete(e.pointerId)
       el.style.cursor = ''
       if (!p || p.moved || !tour().started) return
+      if (tour().mode === 'comment') {
+        // Drop a pin on whatever surface is under the cursor (wall, floor, furniture…).
+        const r = el.getBoundingClientRect()
+        ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
+        ray.setFromCamera(ndc, camera)
+        const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.userData.walk !== false && h.distance < 40)
+        if (hit) tour().setPending({ x: hit.point.x, y: hit.point.y, z: hit.point.z })
+        tour().setMode('walk')
+        return
+      }
+      tour().setOpenPin(null)
       const t = floorAt(e.clientX, e.clientY)
       if (t) input.target = t
     }

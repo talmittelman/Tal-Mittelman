@@ -1,0 +1,66 @@
+import { useMemo } from 'react'
+import type { Room } from '../data/plan'
+import { projectPlan } from '../project/convert'
+import { findOption, baseFloorId } from '../project/pricing'
+import { catalogOf, useApp, useProject } from '../project/store'
+import { CommentsTab } from './tabs/CommentsTab'
+import { FinishesTab } from './tabs/FinishesTab'
+import { PlanTab } from './tabs/PlanTab'
+import { ShareTab } from './tabs/ShareTab'
+import { TourTab } from './tabs/TourTab'
+import { Shell } from './Shell'
+
+const TABS = [
+  { id: 'plan', label: 'תוכנית' },
+  { id: 'tour', label: 'סיור תלת-ממד' },
+  { id: 'finishes', label: 'גמרים' },
+  { id: 'share', label: 'שיתוף ללקוח' },
+  { id: 'comments', label: 'הערות' },
+] as const
+
+export type TabId = (typeof TABS)[number]['id']
+
+export function ProjectPage({ id, tab }: { id: string; tab: TabId }) {
+  const project = useProject(id)
+  const settings = useApp((s) => s.settings)
+  const catalog = catalogOf(settings)
+  const drawing = project?.drawing
+  const plan = useMemo(() => (project ? projectPlan(project) : null), [project?.source, project?.name, drawing]) // eslint-disable-line react-hooks/exhaustive-deps
+  const floors = project?.floors
+  const floorOf = useMemo(() => (r: Room) => findOption(catalog, baseFloorId({ floors: floors ?? {} }, r)), [catalog, floors])
+
+  if (!project || !plan) {
+    return (
+      <Shell>
+        <div className="p-10 text-center text-black/60">
+          הפרויקט לא נמצא בדפדפן הזה. <a className="underline" href="#/">לרשימת הפרויקטים</a>
+        </div>
+      </Shell>
+    )
+  }
+
+  const open = project.comments.filter((c) => c.status !== 'done').length
+  const wallColor = findOption(catalog, project.wallFinish)?.color ?? '#efebe4'
+
+  return (
+    <Shell crumbs={<span className="font-medium">{project.name}</span>}>
+      <div className="flex h-full flex-col">
+        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-black/10 bg-white px-3">
+          {TABS.map((t) => (
+            <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id ? 'border-[#c8832b] font-semibold' : 'border-transparent text-black/60 hover:text-black'}`}>
+              {t.label}
+              {t.id === 'comments' && open > 0 && <span className="ms-1.5 rounded-full bg-orange-500 px-1.5 text-xs text-white">{open}</span>}
+            </a>
+          ))}
+        </nav>
+        <div className="min-h-0 flex-1">
+          {tab === 'plan' && <PlanTab project={project} />}
+          {tab === 'tour' && <TourTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}
+          {tab === 'finishes' && <FinishesTab project={project} plan={plan} catalog={catalog} />}
+          {tab === 'share' && <ShareTab project={project} plan={plan} catalog={catalog} pro={settings.pro} />}
+          {tab === 'comments' && <CommentsTab project={project} plan={plan} catalog={catalog} />}
+        </div>
+      </div>
+    </Shell>
+  )
+}

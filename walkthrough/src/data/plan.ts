@@ -38,6 +38,8 @@ export interface Room {
   /** Axis-aligned room rectangle [x0, z0, x1, z1]. Polygons can come later. */
   rect: [number, number, number, number]
   floor: FloorFinish
+  /** Catalog option id of the floor finish (defaults to `floor`). */
+  finish?: string
   /** Rooms without a ceiling are outdoors (balcony). */
   ceiling: boolean
   /** Where "jump to room" drops you, and which way you face (radians, 0 = looking north / -z). */

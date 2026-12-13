@@ -1,8 +1,8 @@
-// On-screen thumb stick for phones and tablets. Writes to input.joy; Walker reads it every frame.
+// On-screen thumb stick for phones and tablets (sits above the bottom toolbar; tapping the floor also walks). Writes to input.joy; Walker reads it every frame.
 import { useRef, useState } from 'react'
 import { input } from '../lib/player'
 
-const R = 52 // px, travel radius of the knob
+const R = 40 // px, travel radius of the knob
 
 export function Joystick() {
   const base = useRef<HTMLDivElement>(null)
@@ -32,7 +32,7 @@ export function Joystick() {
   return (
     <div
       ref={base}
-      className="pointer-events-auto absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-6 size-36 rounded-full border border-white/25 bg-black/25 backdrop-blur-sm"
+      className="pointer-events-auto absolute bottom-[calc(max(1rem,env(safe-area-inset-bottom))+8.5rem)] left-4 size-28 rounded-full border border-white/25 bg-black/25 backdrop-blur-sm"
       onPointerDown={(e) => {
         active.current = e.pointerId
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -43,7 +43,7 @@ export function Joystick() {
       onPointerCancel={end}
     >
       <div
-        className="absolute left-1/2 top-1/2 size-14 rounded-full bg-white/80 shadow-lg"
+        className="absolute left-1/2 top-1/2 size-11 rounded-full bg-white/80 shadow-lg"
         style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }}
       />
     </div>
