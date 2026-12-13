@@ -23,6 +23,7 @@ export function PlanTab({ project }: { project: Project }) {
 
   useEffect(() => {
     useEditor.getState().open(project.id, project.drawing)
+    setAssistant(query().get('ai') != null)
   }, [project.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -143,7 +144,7 @@ function PlanStart({ onAssistant, onManual }: { onAssistant: () => void; onManua
 function DemoPlan({ project }: { project: Project }) {
   const copy = async () => {
     const p = await useApp.getState().create({ name: `${project.name} (עותק לעריכה)`, client: project.client, address: project.address, drawing: planToDrawing(project) })
-    go(`/p/${p.id}/plan`)
+    go(`/p/${p.id}/plan?ai=`)
   }
   return (
     <div className="grid h-full place-items-center p-8 text-center">
@@ -152,7 +153,7 @@ function DemoPlan({ project }: { project: Project }) {
         <p className="mt-2 text-sm text-pencil">דירת הדמו נעולה לעריכה כדי שתמיד תהיה דוגמה נקייה. אפשר ליצור ממנה עותק ולשנות בו הכל: קירות, חדרים, ובמילים דרך העוזר.</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <button onClick={copy} className="rounded-tool bg-survey px-4 py-2 text-sm font-semibold text-graphite hover:bg-survey-deep">
-            עותק לעריכה
+            עותק לעריכה עם עוזר AI
           </button>
           <a href="#/new" className="rounded-tool px-4 py-2 text-sm ring-1 ring-inset ring-rule hover:bg-black/[0.04]">
             פרויקט חדש

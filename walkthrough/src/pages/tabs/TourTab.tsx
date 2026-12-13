@@ -9,7 +9,8 @@ import {
   type Project,
   type StageId,
 } from "../../project/types";
-import { query } from "../../router";
+import { go, query } from "../../router";
+import { planToDrawing } from "../../project/convert";
 import { TourView } from "../../tour/TourView";
 import { defectMarkers } from "../../project/inspection";
 
@@ -36,7 +37,19 @@ export function TourTab({
   const [assistant, setAssistant] = useState(false);
   useEffect(() => {
     if (editable) useEditor.getState().open(project.id, project.drawing);
+    setAssistant(editable && query().get("ai") != null);
   }, [project.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The demo apartment stays clean: asking the assistant there makes an editable copy first.
+  const ask = async () => {
+    if (editable) return setAssistant(true);
+    const copy = await useApp.getState().create({
+      name: `${project.name} (עותק לעריכה)`,
+      client: project.client,
+      address: project.address,
+      drawing: planToDrawing(project),
+    });
+    go(`/p/${copy.id}/tour?ai=1`);
+  };
   const focus =
     project.comments.find((c) => c.id === pinId) ??
     project.defects?.find((d) => d.id === defectId) ??
@@ -72,10 +85,10 @@ export function TourTab({
         pins={project.comments}
         markers={defectMarkers(project.defects ?? [])}
         toolbar={
-          editable &&
           !assistant && (
             <button
-              onClick={() => setAssistant(true)}
+              onClick={ask}
+              title={editable ? undefined : "נפתח עותק של דירת הדמו, כדי שהדמו עצמה תישאר נקייה"}
               className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-survey px-3 py-1.5 text-sm font-semibold text-graphite shadow-lg hover:bg-survey-deep"
             >
               <span className="rounded-[3px] bg-graphite px-1 text-[10px] font-bold leading-4 text-survey">
