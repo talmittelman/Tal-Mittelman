@@ -3,7 +3,7 @@
 A web app for building inspectors first (then contractors, architects and designers).
 On site, the inspector taps the plan on a phone to log a defect with photos, category and severity, and gets a branded visit report.
 The same plan becomes a 3D walkthrough the inspector's client can actually understand.
-They upload a plan (PDF or image), trace it, and send the client a time-limited link.
+They upload a plan (PDF, scan, or a phone photo of a hand sketch), the app reads walls, doors and rooms from it (`src/editor/detect.ts`), and they send the client a time-limited link.
 The client walks through the property in 3D at eye height, across the build stages, picks finishes, and pins comments to the exact spot, all before anything is built.
 
 Same stack as `cosmos-atlas/`: Vite + React 19 + three + @react-three/fiber + drei + zustand + Tailwind. English, left to right. Design tokens in `design/` (see design/README.md).
