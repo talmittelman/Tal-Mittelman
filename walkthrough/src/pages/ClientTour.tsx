@@ -89,7 +89,7 @@ function Tour({ p }: { p: ClientPayload }) {
                 גמרים{cost.total > 0 ? ` · ${ils(cost.total)}` : ''}
               </button>
             )}
-            <button className={`${pill} !bg-[#ffcf8a] font-semibold !text-black`} onClick={() => setPanel('send')}>
+            <button className={`${pill} !bg-survey font-semibold !text-black`} onClick={() => setPanel('send')}>
               שליחה ל{p.pro.name || PRO_FALLBACK} ({draft.comments.length})
             </button>
           </>
@@ -184,9 +184,9 @@ function SendSheet({ p, draft, setDraft, onClose, total }: { p: ClientPayload; d
           </p>
           <label className="mb-4 block text-sm">
             <span className="mb-1 block">השם שלכם</span>
-            <input required value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15 focus:ring-[#ffcf8a]" />
+            <input required value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15 focus:ring-survey" />
           </label>
-          <button className="w-full rounded-full bg-[#ffcf8a] py-3 font-semibold text-black">המשך לשליחה</button>
+          <button className="w-full rounded-full bg-survey py-3 font-semibold text-black">המשך לשליחה</button>
         </form>
       ) : (
         <div className="space-y-2">

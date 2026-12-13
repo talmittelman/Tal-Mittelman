@@ -43,7 +43,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
         <div className="space-y-3">
           {shown.map(({ c, n }) => (
             <div key={c.id} className={`${card} flex gap-4 p-4`}>
-              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1f2a37] text-sm font-bold text-white">{n}</div>
+              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-graphite text-sm font-bold text-white">{n}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-black/55">
                   <span className="font-semibold text-black/80">{roomName(c.roomId)}</span>
@@ -54,14 +54,14 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
                 <p className="mt-1 whitespace-pre-wrap">{c.text}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <select
-                    className={`rounded-full px-3 py-1 text-xs font-medium outline-none ${STATUS[c.status].cls}`}
+                    className={`rounded-tool px-3 py-1 text-xs font-medium outline-none ${STATUS[c.status].cls}`}
                     value={c.status}
                     onChange={(e) => update((p) => ({ ...p, comments: p.comments.map((x) => (x.id === c.id ? { ...x, status: e.target.value as CommentStatus } : x)) }))}
                   >
                     {(Object.keys(STATUS) as CommentStatus[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
                   </select>
                   <button className={`${ghost} py-1 text-xs`} onClick={() => go(`/p/${project.id}/tour?pin=${c.id}`)}>הצגה בסיור</button>
-                  <button className={`${ghost} py-1 text-xs text-rose-700`} onClick={() => confirm('למחוק את ההערה? אי אפשר לבטל.') && update((p) => ({ ...p, comments: p.comments.filter((x) => x.id !== c.id) }))}>מחיקה</button>
+                  <button className={`${ghost} py-1 text-xs text-redpen`} onClick={() => confirm('למחוק את ההערה? אי אפשר לבטל.') && update((p) => ({ ...p, comments: p.comments.filter((x) => x.id !== c.id) }))}>מחיקה</button>
                 </div>
               </div>
             </div>
@@ -86,7 +86,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
                       {cost.lines.map((x, i) => (
                         <li key={i} className="flex justify-between gap-3"><span>{x.label}</span><span className="tabular-nums">{ils(x.amount)}</span></li>
                       ))}
-                      <li className="flex justify-between gap-3 border-t border-black/10 pt-1 font-semibold"><span>סה"כ תוספת</span><span>{ils(cost.total)}</span></li>
+                      <li className="flex justify-between gap-3 border-t border-rule pt-1 font-semibold"><span>סה"כ תוספת</span><span>{ils(cost.total)}</span></li>
                     </ul>
                   ) : (
                     <div className="text-black/55">הלקוח נשאר עם הגמרים הבסיסיים.</div>

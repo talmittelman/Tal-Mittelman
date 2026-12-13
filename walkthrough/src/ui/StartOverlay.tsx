@@ -18,7 +18,7 @@ export function StartOverlay({ kicker = 'סיור וירטואלי', title, chil
           <li>{isTouch ? "ג'ויסטיק" : 'W A S D או חיצים'} — הליכה חופשית</li>
           <li>לחיצה על חדר במפה — קפיצה אליו</li>
         </ul>
-        <button onClick={start} className="rounded-full bg-[#ffcf8a] px-8 py-3 text-base font-semibold text-black shadow-lg transition hover:bg-white active:scale-95">
+        <button onClick={start} className="rounded-full bg-survey px-8 py-3 text-base font-semibold text-black shadow-lg transition hover:bg-white active:scale-95">
           כניסה לנכס
         </button>
       </div>

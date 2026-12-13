@@ -48,12 +48,12 @@ export function ProjectPage({ id, tab }: { id: string; tab: TabId }) {
   return (
     <Shell crumbs={<span className="font-medium">{project.name}</span>}>
       <div className="flex h-full flex-col">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-black/10 bg-white px-3">
+        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-rule bg-sheet px-3">
           {TABS.map((t) => (
-            <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id ? 'border-[#c8832b] font-semibold' : 'border-transparent text-black/60 hover:text-black'}`}>
+            <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id ? 'border-graphite font-semibold' : 'border-transparent text-pencil hover:text-graphite'}`}>
               {t.label}
-              {t.id === 'comments' && open > 0 && <span className="ms-1.5 rounded-full bg-orange-500 px-1.5 text-xs text-white">{open}</span>}
-              {t.id === 'visits' && openDefects > 0 && <span className="ms-1.5 rounded-full bg-rose-600 px-1.5 text-xs text-white">{openDefects}</span>}
+              {t.id === 'comments' && open > 0 && <span className="ms-1.5 rounded-tool bg-ochre px-1.5 text-xs tabular-nums text-white">{open}</span>}
+              {t.id === 'visits' && openDefects > 0 && <span className="ms-1.5 rounded-tool bg-redpen px-1.5 text-xs tabular-nums text-white">{openDefects}</span>}
             </a>
           ))}
         </nav>

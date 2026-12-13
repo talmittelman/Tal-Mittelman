@@ -1,7 +1,52 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-hebrew/hebrew-400.css";
+@import "@fontsource/ibm-plex-sans-hebrew/hebrew-500.css";
+@import "@fontsource/ibm-plex-sans-hebrew/hebrew-600.css";
+@import "@fontsource/ibm-plex-sans-hebrew/hebrew-700.css";
+@import "@fontsource/ibm-plex-sans-hebrew/latin-400.css";
+@import "@fontsource/ibm-plex-sans-hebrew/latin-600.css";
+@import "@fontsource/karantina/hebrew-700.css";
+@import "@fontsource/karantina/latin-700.css";
 
+/* "Drafting film and red pen": the inspector's world is a printed plan marked up on site.
+   Everything is quiet graphite on cool film; the red pen (defects) is the one loud thing,
+   survey-stake yellow is kept for the single main action on a screen. */
 @theme {
-  --font-sans: "Assistant", "Heebo", "Rubik", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Hebrew", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Karantina", "IBM Plex Sans Hebrew", system-ui, sans-serif;
+
+  --color-film: #eef0ec;      /* page: cool drafting film */
+  --color-sheet: #fafbf8;     /* surfaces */
+  --color-graphite: #262a2e;  /* text, walls, primary controls */
+  --color-pencil: #5e6461;    /* secondary text (4.5:1+ on film) */
+  --color-rule: #c9cdc8;      /* hairlines, grid */
+  --color-redpen: #c8102e;    /* defects, critical */
+  --color-ochre: #9a5b00;     /* medium, with contractor */
+  --color-ink: #2d5b8c;       /* minor, reported fixed, focus */
+  --color-stamp: #1f7a4d;     /* verified and closed */
+  --color-survey: #f4c21b;    /* the one main action */
+  --color-survey-deep: #e2ae00;
+
+  --radius-tool: 6px;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* One orchestrated moment: a new defect is circled in red pen. */
+@keyframes pen {
+  from { stroke-dashoffset: var(--len); }
+  to { stroke-dashoffset: 0; }
+}
+.pen-draw {
+  stroke-dasharray: var(--len);
+  animation: pen 420ms cubic-bezier(.3,.7,.4,1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pen-draw { animation: none; }
+  *, *::before, *::after { transition-duration: 0ms !important; }
 }
 
 @keyframes fade {
@@ -14,8 +59,8 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  background: #101418;
-  color: #f1f3f5;
+  background: var(--color-film);
+  color: var(--color-graphite);
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none; /* all gestures belong to the 3D view */

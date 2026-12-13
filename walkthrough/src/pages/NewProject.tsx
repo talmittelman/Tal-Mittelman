@@ -65,7 +65,7 @@ export function NewProject() {
               pick(e.dataTransfer.files[0])
             }}
             onClick={() => file.current?.click()}
-            className="cursor-pointer rounded-2xl border-2 border-dashed border-black/15 p-6 text-center transition hover:border-[#c8832b] hover:bg-[#fffaf2]"
+            className="cursor-pointer rounded-tool border-2 border-dashed border-black/15 p-6 text-center transition hover:border-graphite hover:bg-sheet"
           >
             {image ? (
               <img src={image.src} alt="התוכנית" className="mx-auto max-h-64 rounded-lg" />
@@ -78,7 +78,7 @@ export function NewProject() {
             )}
             <input ref={file} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />
           </div>
-          {err && <div className="text-sm text-rose-600">{err}</div>}
+          {err && <div className="text-sm text-redpen">{err}</div>}
 
           <div className="flex flex-wrap gap-2 pt-2">
             <button className={primary} disabled={busy} onClick={create}>

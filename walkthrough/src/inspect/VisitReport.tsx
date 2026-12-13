@@ -5,7 +5,7 @@ import { projectPlan } from '../project/convert'
 import { useApp, useProject } from '../project/store'
 import type { Defect } from '../project/types'
 import { STAGES } from '../project/types'
-import { PlanView } from './PlanView'
+import { PlanView, PenNo } from './PlanView'
 
 export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
   const project = useProject(id)
@@ -25,23 +25,23 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
   const bySeverity = (['critical', 'major', 'minor'] as const).map((s) => [s, found.filter((d) => d.severity === s).length] as const)
 
   return (
-    <div className="print-root bg-white text-[#1f2a37]" dir="rtl">
+    <div className="print-root bg-sheet text-graphite" dir="rtl">
       <div className="mx-auto max-w-3xl p-6 print:max-w-none print:p-0">
         <div className="mb-6 flex flex-wrap gap-2 print:hidden">
-          <button className="rounded-full bg-[#1f2a37] px-5 py-2.5 text-sm text-white" onClick={() => window.print()}>
+          <button className="rounded-tool bg-graphite px-5 py-2.5 text-sm text-white" onClick={() => window.print()}>
             הדפסה / שמירה כ-PDF
           </button>
-          <a className="rounded-full bg-black/5 px-4 py-2.5 text-sm" href={`#/p/${id}/v/${visitId}`}>
+          <a className="rounded-tool bg-black/5 px-4 py-2.5 text-sm" href={`#/p/${id}/v/${visitId}`}>
             חזרה לביקור
           </a>
           {!pro.name && (
-            <a className="rounded-full bg-amber-50 px-4 py-2.5 text-sm text-amber-800" href="#/settings">
+            <a className="rounded-tool bg-amber-50 px-4 py-2.5 text-sm text-amber-800" href="#/settings">
               הוסיפו לוגו, שם ומספר רישיון בהגדרות
             </a>
           )}
         </div>
 
-        <header className="flex items-start justify-between gap-6 border-b-2 border-[#1f2a37] pb-4">
+        <header className="flex items-start justify-between gap-6 border-b-2 border-graphite pb-4">
           <div>
             <div className="text-sm text-black/55">דוח פיקוח · ביקור {no}</div>
             <h1 className="text-2xl font-bold">{project.name}</h1>
@@ -66,7 +66,7 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
             ['נסגרו בביקור', carried.filter((d) => changedHere(d)?.status === 'verified').length],
             ['חמורים חדשים', bySeverity[0][1]],
           ].map(([l, n]) => (
-            <div key={l as string} className="rounded-xl border border-black/10 p-3">
+            <div key={l as string} className="rounded-tool border border-rule p-3">
               <div className="text-2xl font-bold">{n}</div>
               <div className="text-xs text-black/55">{l}</div>
             </div>
@@ -87,7 +87,7 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
               print
               plan={plan}
               markers={[...carried, ...found].map((d) => ({ id: d.id, no: d.no, x: d.x, z: d.z, color: d.status === 'verified' ? DEFECT_STATUS.verified.color : SEVERITY[d.severity].color, faded: d.status === 'verified' }))}
-              className="h-[360px] rounded-xl border border-black/10"
+              className="h-[360px] rounded-tool border border-rule"
             />
             <div className="mt-2 flex flex-wrap gap-4 text-xs text-black/60">
               {(['critical', 'major', 'minor'] as const).map((s) => (
@@ -107,14 +107,12 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
         {found.length > 0 && <h2 className="mb-3 text-lg font-semibold">ליקויים שנמצאו בביקור</h2>}
         <div className="space-y-4">
           {found.map((d) => (
-            <article key={d.id} className="avoid-break rounded-xl border border-black/10 p-4">
+            <article key={d.id} className="avoid-break rounded-tool border border-rule p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-full text-sm font-bold text-white" style={{ background: SEVERITY[d.severity].color }}>
-                  {d.no}
-                </span>
+                <PenNo no={d.no} color={SEVERITY[d.severity].color} />
                 <span className="font-semibold">{categoryOf(d.category).name}</span>
                 <span className="text-sm text-black/55">· {room(d.roomId)}</span>
-                <span className="ms-auto rounded-full px-2 py-0.5 text-xs" style={{ background: SEVERITY[d.severity].color + '22', color: SEVERITY[d.severity].color }}>
+                <span className="ms-auto rounded-tool px-2 py-0.5 text-xs" style={{ background: SEVERITY[d.severity].color + '22', color: SEVERITY[d.severity].color }}>
                   חומרה: {SEVERITY[d.severity].name}
                 </span>
               </div>
@@ -146,7 +144,7 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
               </thead>
               <tbody>
                 {carried.map((d) => (
-                  <tr key={d.id} className="border-b border-black/10">
+                  <tr key={d.id} className="border-b border-rule">
                     <td className="p-2">{d.no}</td>
                     <td className="p-2">
                       {categoryOf(d.category).name}

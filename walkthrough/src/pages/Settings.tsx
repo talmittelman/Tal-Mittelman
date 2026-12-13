@@ -51,7 +51,7 @@ export function Settings() {
               <div key={k} className="text-sm">
                 <span className="mb-1 block font-medium">{label}</span>
                 <div className="flex items-center gap-3">
-                  {pro[k] ? <img src={pro[k]} alt="" className="h-14 max-w-40 rounded border border-black/10 bg-white object-contain p-1" /> : <span className="grid h-14 w-32 place-items-center rounded border border-dashed border-black/20 text-xs text-black/40">אין</span>}
+                  {pro[k] ? <img src={pro[k]} alt="" className="h-14 max-w-40 rounded border border-rule bg-sheet object-contain p-1" /> : <span className="grid h-14 w-32 place-items-center rounded border border-dashed border-black/20 text-xs text-black/40">אין</span>}
                   <label className={`${ghost} cursor-pointer`}>
                     העלאה
                     <input type="file" accept="image/*" hidden onChange={async (e) => {
@@ -59,7 +59,7 @@ export function Settings() {
                       if (f) setPro({ ...pro, [k]: await shrink(f) })
                     }} />
                   </label>
-                  {pro[k] && <button className="text-rose-600" onClick={() => setPro({ ...pro, [k]: undefined })}>הסרה</button>}
+                  {pro[k] && <button className="text-redpen" onClick={() => setPro({ ...pro, [k]: undefined })}>הסרה</button>}
                 </div>
               </div>
             ))}
@@ -116,7 +116,7 @@ export function Settings() {
                         <option value="flat">קבוע</option>
                       </select>
                     </td>
-                    <td className="p-2"><button className="text-rose-600" onClick={() => setCatalog((c) => c.filter((x) => x.id !== o.id))} aria-label="מחיקה">✕</button></td>
+                    <td className="p-2"><button className="text-redpen" onClick={() => setCatalog((c) => c.filter((x) => x.id !== o.id))} aria-label="מחיקה">✕</button></td>
                   </tr>
                 ))}
               </tbody>

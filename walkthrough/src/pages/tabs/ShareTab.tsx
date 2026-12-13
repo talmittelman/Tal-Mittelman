@@ -62,7 +62,7 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
         </div>
 
         {!pro.name && (
-          <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+          <div className="rounded-tool bg-amber-50 p-3 text-sm text-amber-800">
             כדאי להוסיף את השם והטלפון שלכם ב<a className="underline" href="#/settings">הגדרות</a>, כדי שהלקוח יראה ממי הקישור.
           </div>
         )}
@@ -84,7 +84,7 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
             <span className="mb-1 block font-medium">שלבים שהלקוח יראה</span>
             <div className="flex flex-wrap gap-2">
               {available.map((s) => (
-                <label key={s.id} className={`cursor-pointer rounded-full px-3 py-1.5 ring-1 ${stages.includes(s.id) ? 'bg-[#1f2a37] text-white ring-[#1f2a37]' : 'ring-black/15'}`}>
+                <label key={s.id} className={`cursor-pointer rounded-tool px-3 py-1.5 ring-1 ${stages.includes(s.id) ? 'bg-graphite text-white ring-graphite' : 'ring-rule'}`}>
                   <input type="checkbox" className="hidden" checked={stages.includes(s.id)} onChange={(e) => setStages(e.target.checked ? [...stages, s.id] : stages.filter((x) => x !== s.id))} />
                   {s.name}
                 </label>
@@ -118,7 +118,7 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
                   <span className="text-xs text-black/50">{state}</span>
                   <span className="text-xs text-black/50">· {l.stages.map((s) => STAGES.find((x) => x.id === s)?.name).join(', ')}</span>
                   {l.received && (
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
+                    <span className="rounded-tool bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
                       התקבלו {l.received.count} הערות · {new Date(l.received.at).toLocaleDateString('he-IL')}
                     </span>
                   )}
@@ -128,7 +128,7 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
                     <button className={ghost} onClick={() => copy(l)}>{copied === l.id ? 'הועתק ✓' : 'העתקת קישור'}</button>
                     <a className={ghost} href={whatsapp(l)} target="_blank" rel="noreferrer">שליחה בוואטסאפ</a>
                     <a className={ghost} href={l.url} target="_blank" rel="noreferrer">תצוגה כמו אצל הלקוח</a>
-                    <button className={`${ghost} text-rose-700`} onClick={() => revoke(l)}>השבתת הקישור</button>
+                    <button className={`${ghost} text-redpen`} onClick={() => revoke(l)}>השבתת הקישור</button>
                   </div>
                 )}
               </div>
