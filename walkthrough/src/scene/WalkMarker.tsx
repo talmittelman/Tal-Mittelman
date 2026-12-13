@@ -32,7 +32,7 @@ export function WalkMarker() {
       </mesh>
       <mesh ref={target} rotation={[-Math.PI / 2, 0, 0]} raycast={noRaycast} userData={{ walk: false }} renderOrder={2}>
         <ringGeometry args={[0.14, 0.24, 40]} />
-        <meshBasicMaterial color="#ffcf8a" transparent opacity={0.9} depthWrite={false} />
+        <meshBasicMaterial color="#ff5b14" transparent opacity={0.9} depthWrite={false} />
       </mesh>
     </>
   )

@@ -1,7 +1,56 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-hebrew/400.css";
+@import "@fontsource/ibm-plex-sans-hebrew/500.css";
+@import "@fontsource/ibm-plex-sans-hebrew/600.css";
+@import "@fontsource/ibm-plex-sans-hebrew/700.css";
 
+/* "Blueprint and tag": the app looks like the inspector's own tools. Plan paper and blueprint ink
+   for everything quiet; one fluorescent site-marking orange for the act of tagging a defect. */
 @theme {
-  --font-sans: "Assistant", "Heebo", "Rubik", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Hebrew", "Segoe UI", system-ui, sans-serif;
+  --color-paper: #eef2f3; /* plotter paper, cool so it reads in sunlight */
+  --color-sheet: #ffffff;
+  --color-ink: #13294b; /* blueprint navy: text, walls, primary buttons */
+  --color-line: #cbd5df;
+  --color-grid: #dbe3ea;
+  --color-tag: #ff5b14; /* spray-paint marking orange: tagging, current place, the one loud thing */
+  --color-tag-deep: #e84a05;
+  --color-crit: #d7263d;
+  --color-major: #e3a008;
+  --color-minor: #4f7cac;
+  --color-ok: #1f8a4c;
+  --radius-sheet: 1.25rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-tag);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.sheet-up {
+  animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Plan paper: 1 m squares, as on a site drawing. Used behind lists and empty states. */
+.grid-paper {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 @keyframes fade {
@@ -14,8 +63,8 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  background: #101418;
-  color: #f1f3f5;
+  background: var(--color-paper);
+  color: var(--color-ink);
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none; /* all gestures belong to the 3D view */

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TradeIcon } from '../ui/icons'
 import { DEFAULT_CATALOG } from '../project/catalog'
 import { CATEGORIES } from '../project/inspection'
 import { catalogOf, uid, useApp } from '../project/store'
@@ -24,7 +25,7 @@ export function Settings() {
       <div className="mx-auto max-w-4xl space-y-8 p-6">
         <section className={`${card} space-y-4 p-5`}>
           <h2 className="font-semibold">הפרטים שלכם</h2>
-          <p className="text-sm text-black/55">מופיעים בדוח הפיקוח ובקישור ללקוח. הטלפון משמש לשליחת ההערות אליכם בוואטסאפ.</p>
+          <p className="text-sm text-ink/55">מופיעים בדוח הפיקוח ובקישור ללקוח. הטלפון משמש לשליחת ההערות אליכם בוואטסאפ.</p>
           <div className="grid gap-4 sm:grid-cols-3">
             {(
               [
@@ -51,7 +52,7 @@ export function Settings() {
               <div key={k} className="text-sm">
                 <span className="mb-1 block font-medium">{label}</span>
                 <div className="flex items-center gap-3">
-                  {pro[k] ? <img src={pro[k]} alt="" className="h-14 max-w-40 rounded border border-black/10 bg-white object-contain p-1" /> : <span className="grid h-14 w-32 place-items-center rounded border border-dashed border-black/20 text-xs text-black/40">אין</span>}
+                  {pro[k] ? <img src={pro[k]} alt="" className="h-14 max-w-40 rounded border border-ink/10 bg-white object-contain p-1" /> : <span className="grid h-14 w-32 place-items-center rounded border border-dashed border-ink/20 text-xs text-ink/40">אין</span>}
                   <label className={`${ghost} cursor-pointer`}>
                     העלאה
                     <input type="file" accept="image/*" hidden onChange={async (e) => {
@@ -70,7 +71,7 @@ export function Settings() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold">קטלוג גמרים</h2>
-              <p className="text-sm text-black/55">"סטנדרט" כלול במחיר. לשדרוג מגדירים תוספת למ"ר או סכום קבוע.</p>
+              <p className="text-sm text-ink/55">"סטנדרט" כלול במחיר. לשדרוג מגדירים תוספת למ"ר או סכום קבוע.</p>
             </div>
             <div className="flex gap-2">
               <button className={ghost} onClick={() => setCatalog((c) => [...c, { id: uid(), category: 'floor', name: 'ריצוף חדש', texture: 'porcelain', color: '#ffffff', standard: false, price: 0, unit: 'sqm' }])}>+ ריצוף</button>
@@ -80,7 +81,7 @@ export function Settings() {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="text-black/50">
+              <thead className="text-ink/50">
                 <tr>
                   <th className="p-2 text-start font-medium">סוג</th>
                   <th className="p-2 text-start font-medium">שם</th>
@@ -94,8 +95,8 @@ export function Settings() {
               </thead>
               <tbody>
                 {catalog.map((o) => (
-                  <tr key={o.id} className="border-t border-black/5">
-                    <td className="p-2 text-black/60">{o.category === 'floor' ? 'ריצוף' : 'צבע'}</td>
+                  <tr key={o.id} className="border-t border-ink/5">
+                    <td className="p-2 text-ink/60">{o.category === 'floor' ? 'ריצוף' : 'צבע'}</td>
                     <td className="p-2"><input className={input} value={o.name} onChange={(e) => set(o.id, { name: e.target.value })} /></td>
                     <td className="p-2">
                       {o.category === 'floor' ? (
@@ -126,13 +127,13 @@ export function Settings() {
 
         <section className={`${card} p-5`}>
           <h2 className="font-semibold">ספריית תקנים לליקויים</h2>
-          <p className="mb-3 text-sm text-black/55">
+          <p className="mb-3 text-sm text-ink/55">
             מה שכתוב כאן מתווסף אוטומטית לכל ליקוי בתחום, ומודפס בדוח. הנוסח ההתחלתי הוא נקודת פתיחה: כדאי לבדוק אותו מול הנוסח העדכני של התקנים ולהתאים לסגנון שלכם.
           </p>
           <div className="space-y-2">
             {CATEGORIES.map((c) => (
               <label key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="w-36 shrink-0">{c.icon} {c.name}</span>
+                <span className="flex w-36 shrink-0 items-center gap-1.5"><TradeIcon id={c.id} className="size-4 text-ink/60" />{c.name}</span>
                 <input className={`${input} min-w-0 flex-1`} value={standards[c.id] ?? c.standard} onChange={(e) => setStandards({ ...standards, [c.id]: e.target.value })} />
               </label>
             ))}

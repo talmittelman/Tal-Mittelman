@@ -1,5 +1,6 @@
 // Branded visit report: what the inspector actually sells. Print → Save as PDF.
 import { useEffect, useMemo } from 'react'
+import { StatusGlyph } from '../ui/icons'
 import { categoryOf, DEFECT_STATUS, fmtDate, SEVERITY, visitScope, visitsOf } from '../project/inspection'
 import { projectPlan } from '../project/convert'
 import { useApp, useProject } from '../project/store'
@@ -25,25 +26,25 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
   const bySeverity = (['critical', 'major', 'minor'] as const).map((s) => [s, found.filter((d) => d.severity === s).length] as const)
 
   return (
-    <div className="print-root bg-white text-[#1f2a37]" dir="rtl">
+    <div className="print-root bg-white text-ink" dir="rtl">
       <div className="mx-auto max-w-3xl p-6 print:max-w-none print:p-0">
         <div className="mb-6 flex flex-wrap gap-2 print:hidden">
-          <button className="rounded-full bg-[#1f2a37] px-5 py-2.5 text-sm text-white" onClick={() => window.print()}>
+          <button className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white" onClick={() => window.print()}>
             הדפסה / שמירה כ-PDF
           </button>
-          <a className="rounded-full bg-black/5 px-4 py-2.5 text-sm" href={`#/p/${id}/v/${visitId}`}>
+          <a className="rounded-full px-4 py-2.5 text-sm font-semibold ring-1 ring-line" href={`#/p/${id}/v/${visitId}`}>
             חזרה לביקור
           </a>
           {!pro.name && (
-            <a className="rounded-full bg-amber-50 px-4 py-2.5 text-sm text-amber-800" href="#/settings">
+            <a className="rounded-full bg-tag/15 px-4 py-2.5 text-sm font-medium text-ink" href="#/settings">
               הוסיפו לוגו, שם ומספר רישיון בהגדרות
             </a>
           )}
         </div>
 
-        <header className="flex items-start justify-between gap-6 border-b-2 border-[#1f2a37] pb-4">
+        <header className="flex items-start justify-between gap-6 border-b-2 border-ink pb-4">
           <div>
-            <div className="text-sm text-black/55">דוח פיקוח · ביקור {no}</div>
+            <div className="text-sm text-ink/55">דוח פיקוח · ביקור {no}</div>
             <h1 className="text-2xl font-bold">{project.name}</h1>
             <div className="mt-1 text-sm">{[project.address, project.client && `מזמין: ${project.client}`].filter(Boolean).join(' · ')}</div>
             <div className="text-sm">
@@ -66,9 +67,9 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
             ['נסגרו בביקור', carried.filter((d) => changedHere(d)?.status === 'verified').length],
             ['חמורים חדשים', bySeverity[0][1]],
           ].map(([l, n]) => (
-            <div key={l as string} className="rounded-xl border border-black/10 p-3">
+            <div key={l as string} className="rounded-xl border border-line p-3">
               <div className="text-2xl font-bold">{n}</div>
-              <div className="text-xs text-black/55">{l}</div>
+              <div className="text-xs text-ink/55">{l}</div>
             </div>
           ))}
         </section>
@@ -87,9 +88,9 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
               print
               plan={plan}
               markers={[...carried, ...found].map((d) => ({ id: d.id, no: d.no, x: d.x, z: d.z, color: d.status === 'verified' ? DEFECT_STATUS.verified.color : SEVERITY[d.severity].color, faded: d.status === 'verified' }))}
-              className="h-[360px] rounded-xl border border-black/10"
+              className="h-[360px] rounded-xl border border-line"
             />
-            <div className="mt-2 flex flex-wrap gap-4 text-xs text-black/60">
+            <div className="mt-2 flex flex-wrap gap-4 text-xs text-ink/60">
               {(['critical', 'major', 'minor'] as const).map((s) => (
                 <span key={s} className="flex items-center gap-1">
                   <span className="size-3 rounded-full" style={{ background: SEVERITY[s].color }} />
@@ -107,19 +108,19 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
         {found.length > 0 && <h2 className="mb-3 text-lg font-semibold">ליקויים שנמצאו בביקור</h2>}
         <div className="space-y-4">
           {found.map((d) => (
-            <article key={d.id} className="avoid-break rounded-xl border border-black/10 p-4">
+            <article key={d.id} className="avoid-break rounded-xl border border-line p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="grid size-8 place-items-center rounded-full text-sm font-bold text-white" style={{ background: SEVERITY[d.severity].color }}>
+                <span className="grid h-8 min-w-8 place-items-center rounded-md px-1 text-sm font-bold text-white" style={{ background: SEVERITY[d.severity].color }}>
                   {d.no}
                 </span>
                 <span className="font-semibold">{categoryOf(d.category).name}</span>
-                <span className="text-sm text-black/55">· {room(d.roomId)}</span>
+                <span className="text-sm text-ink/55">· {room(d.roomId)}</span>
                 <span className="ms-auto rounded-full px-2 py-0.5 text-xs" style={{ background: SEVERITY[d.severity].color + '22', color: SEVERITY[d.severity].color }}>
                   חומרה: {SEVERITY[d.severity].name}
                 </span>
               </div>
               {d.text && <p className="mt-2 text-sm leading-relaxed">{d.text}</p>}
-              {d.standard && <p className="mt-1 text-xs text-black/60">דרישה: {d.standard}</p>}
+              {d.standard && <p className="mt-1 text-xs text-ink/60">דרישה: {d.standard}</p>}
               {d.photos.length > 0 && (
                 <div className={`mt-3 grid gap-2 ${d.photos.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
                   {d.photos.slice(0, 4).map((src, i) => (
@@ -127,7 +128,7 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
                   ))}
                 </div>
               )}
-              <div className="mt-2 text-xs text-black/50">סטטוס: {DEFECT_STATUS[d.status].name}</div>
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-ink/60"><StatusGlyph status={d.status} size={13} />{DEFECT_STATUS[d.status].name}</div>
             </article>
           ))}
         </div>
@@ -137,7 +138,7 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
             <h2 className="mb-2 text-lg font-semibold">מעקב ליקויים מביקורים קודמים</h2>
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b border-black/20 text-black/55">
+                <tr className="border-b border-ink/20 text-ink/55">
                   <th className="p-2 text-start font-medium">#</th>
                   <th className="p-2 text-start font-medium">ליקוי</th>
                   <th className="p-2 text-start font-medium">מיקום</th>
@@ -146,7 +147,7 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
               </thead>
               <tbody>
                 {carried.map((d) => (
-                  <tr key={d.id} className="border-b border-black/10">
+                  <tr key={d.id} className="border-b border-ink/10">
                     <td className="p-2">{d.no}</td>
                     <td className="p-2">
                       {categoryOf(d.category).name}
@@ -163,12 +164,12 @@ export function VisitReport({ id, visitId }: { id: string; visitId: string }) {
           </section>
         )}
 
-        <footer className="avoid-break mt-10 flex items-end justify-between gap-6 border-t border-black/15 pt-4 text-sm">
-          <p className="max-w-md text-xs leading-relaxed text-black/55">
+        <footer className="avoid-break mt-10 flex items-end justify-between gap-6 border-t border-ink/15 pt-4 text-sm">
+          <p className="max-w-md text-xs leading-relaxed text-ink/55">
             הדוח מתעד את מה שנבדק ונראה בביקור בתאריך הנקוב, בשלב הבנייה שצוין. מיקום הליקויים מסומן על תוכנית הדירה. הפניות לתקנים ולמפרט הן לצורך זיהוי הדרישה.
           </p>
           <div className="text-center">
-            {pro.signature ? <img src={pro.signature} alt="חתימה" className="mx-auto max-h-16" /> : <div className="h-12 w-40 border-b border-black/40" />}
+            {pro.signature ? <img src={pro.signature} alt="חתימה" className="mx-auto max-h-16" /> : <div className="h-12 w-40 border-b border-ink/40" />}
             <div className="mt-1">{pro.name || 'חתימת המפקח'}</div>
           </div>
         </footer>

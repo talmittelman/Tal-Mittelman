@@ -16,7 +16,7 @@ export function TourTab({ project, plan, floorOf, wallColor }: { project: Projec
 
   if (!plan.walls.length) {
     return (
-      <div className="grid h-full place-items-center p-8 text-center text-black/60">
+      <div className="grid h-full place-items-center p-8 text-center text-ink/60">
         <div>
           עוד אין קירות בתוכנית. <a className="underline" href={`#/p/${project.id}/plan`}>לשרטוט התוכנית</a>
         </div>

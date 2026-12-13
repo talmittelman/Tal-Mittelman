@@ -75,3 +75,14 @@ npm run build
 - Generating a plan from requirements (rooms and sizes), the "from scratch" path in the spec.
 - English UI (texts are in Hebrew in the components; extract to a dictionary when English is needed).
 - Non-rectangular rooms, multiple floors, real furniture models.
+
+## Design: "blueprint and tag"
+
+The look comes from the inspector's own tools, not from a UI kit.
+
+- Plan paper (`paper` #eef2f3, a 1 m grid) and blueprint navy (`ink` #13294b) for everything quiet. Walls on the plan are drawn in the same ink as the text.
+- One loud colour, site-marking orange (`tag` #ff5b14). It is used for the act of tagging (the crosshair where a defect will be pinned, the save button, the brand mark, the latest visit) and nowhere else.
+- Severity colours: `crit`, `major`, `minor`. Lifecycle is shown by a ring that fills a quarter at a time (`StatusGlyph` in `src/ui/icons.tsx`), so state reads without colour alone.
+- Type: IBM Plex Sans Hebrew (400–700), bundled through @fontsource so it works offline.
+- Visit screen: the plan is the screen. The defect sheet covers only the lower part, and the plan slides so that the spot being marked stays above it (`PlanView` `reveal`/`cover`).
+- Tokens live in `src/index.css` `@theme`; shared button and card classes in `src/pages/Shell.tsx`.

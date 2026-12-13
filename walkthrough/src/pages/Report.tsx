@@ -20,25 +20,25 @@ export function Report({ id }: { id: string }) {
   const received = project.links.filter((l) => l.received)
 
   return (
-    <div className="print-root bg-white p-8 text-[#1f2a37] print:p-0" dir="rtl">
+    <div className="print-root bg-white p-8 text-ink print:p-0" dir="rtl">
       <div className="mx-auto max-w-3xl">
         <div className="mb-6 flex gap-2 print:hidden">
-          <button className="rounded-full bg-[#1f2a37] px-4 py-2 text-sm text-white" onClick={() => window.print()}>הדפסה / שמירה כ-PDF</button>
-          <a className="rounded-full bg-black/5 px-4 py-2 text-sm" href={`#/p/${id}/comments`}>חזרה</a>
+          <button className="rounded-full bg-ink px-4 py-2 text-sm text-white" onClick={() => window.print()}>הדפסה / שמירה כ-PDF</button>
+          <a className="rounded-full bg-ink/5 px-4 py-2 text-sm" href={`#/p/${id}/comments`}>חזרה</a>
         </div>
-        <header className="mb-6 border-b-2 border-[#1f2a37] pb-4">
-          <div className="text-sm text-black/55">דוח הערות לקוח לפני ביצוע</div>
+        <header className="mb-6 border-b-2 border-ink pb-4">
+          <div className="text-sm text-ink/55">דוח הערות לקוח לפני ביצוע</div>
           <h1 className="text-2xl font-bold">{project.name}</h1>
           <div className="mt-1 text-sm">
             {[project.client && `לקוח: ${project.client}`, project.address, settings.pro.name && `הוכן על ידי ${settings.pro.name}${settings.pro.company ? `, ${settings.pro.company}` : ''}`].filter(Boolean).join(' · ')}
           </div>
-          <div className="text-sm text-black/55">תאריך: {new Date().toLocaleDateString('he-IL')}</div>
+          <div className="text-sm text-ink/55">תאריך: {new Date().toLocaleDateString('he-IL')}</div>
         </header>
 
         <h2 className="mb-2 text-lg font-semibold">הערות ({project.comments.length})</h2>
         <table className="mb-8 w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-black/20 text-start">
+            <tr className="border-b border-ink/20 text-start">
               <th className="p-2 text-start">#</th>
               <th className="p-2 text-start">חדר</th>
               <th className="p-2 text-start">שלב</th>
@@ -49,7 +49,7 @@ export function Report({ id }: { id: string }) {
           </thead>
           <tbody>
             {project.comments.map((c, i) => (
-              <tr key={c.id} className="break-inside-avoid border-b border-black/10 align-top">
+              <tr key={c.id} className="break-inside-avoid border-b border-ink/10 align-top">
                 <td className="p-2 font-bold">{i + 1}</td>
                 <td className="p-2">{roomName(c.roomId)}</td>
                 <td className="p-2">{STAGES.find((s) => s.id === c.stage)?.name}</td>
@@ -70,7 +70,7 @@ export function Report({ id }: { id: string }) {
                 <table className="w-full text-sm">
                   <tbody>
                     {cost.lines.map((x, i) => (
-                      <tr key={i} className="border-b border-black/10"><td className="p-2">{x.label}</td><td className="p-2 text-end tabular-nums">{ils(x.amount)}</td></tr>
+                      <tr key={i} className="border-b border-ink/10"><td className="p-2">{x.label}</td><td className="p-2 text-end tabular-nums">{ils(x.amount)}</td></tr>
                     ))}
                     <tr className="font-bold"><td className="p-2">סה"כ תוספת</td><td className="p-2 text-end">{ils(cost.total)}</td></tr>
                   </tbody>
@@ -81,7 +81,7 @@ export function Report({ id }: { id: string }) {
             </section>
           )
         })}
-        <p className="mt-10 text-xs text-black/45">המודל התלת-ממדי ממחיש את התכנון ואינו מחליף תוכניות עבודה. מחירי השדרוגים לפי הקטלוג של בעל המקצוע.</p>
+        <p className="mt-10 text-xs text-ink/45">המודל התלת-ממדי ממחיש את התכנון ואינו מחליף תוכניות עבודה. מחירי השדרוגים לפי הקטלוג של בעל המקצוע.</p>
       </div>
     </div>
   )

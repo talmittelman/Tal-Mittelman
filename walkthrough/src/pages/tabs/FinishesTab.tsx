@@ -18,14 +18,14 @@ export function FinishesTab({ project, plan, catalog }: { project: Project; plan
       <div className="mx-auto max-w-3xl space-y-6 p-6">
         <div>
           <h2 className="text-xl font-semibold">גמרים בסיסיים</h2>
-          <p className="text-sm text-black/55">
+          <p className="text-sm text-ink/55">
             מה שנבחר כאן מופיע בשלב "גמר" בסיור. בקישור ללקוח הוא יוכל לבחור שדרוגים מהקטלוג, ויראה את תוספת המחיר. את הקטלוג והמחירים עורכים ב<a className="underline" href="#/settings">הגדרות</a>.
           </p>
         </div>
 
         <div className={`${card} overflow-hidden`}>
           <table className="w-full text-sm">
-            <thead className="bg-black/[0.03] text-black/55">
+            <thead className="bg-ink/[0.03] text-ink/55">
               <tr>
                 <th className="p-3 text-start font-medium">חדר</th>
                 <th className="p-3 text-start font-medium">שטח</th>
@@ -34,9 +34,9 @@ export function FinishesTab({ project, plan, catalog }: { project: Project; plan
             </thead>
             <tbody>
               {plan.rooms.map((r) => (
-                <tr key={r.id} className="border-t border-black/5">
+                <tr key={r.id} className="border-t border-ink/5">
                   <td className="p-3 font-medium">{r.name}</td>
-                  <td className="p-3 text-black/60">{roomArea(r).toFixed(1)} מ"ר</td>
+                  <td className="p-3 text-ink/60">{roomArea(r).toFixed(1)} מ"ר</td>
                   <td className="p-3">
                     <select className={input} value={baseFloorId(project, r)} onChange={(e) => update((p) => ({ ...p, floors: { ...p.floors, [r.id]: e.target.value } }))}>
                       {floors.map((o) => (
@@ -48,7 +48,7 @@ export function FinishesTab({ project, plan, catalog }: { project: Project; plan
               ))}
               {!plan.rooms.length && (
                 <tr>
-                  <td colSpan={3} className="p-6 text-center text-black/50">עוד אין חדרים. סמנו חדרים בלשונית "תוכנית" עם הכלי "חדר".</td>
+                  <td colSpan={3} className="p-6 text-center text-ink/50">עוד אין חדרים. סמנו חדרים בלשונית "תוכנית" עם הכלי "חדר".</td>
                 </tr>
               )}
             </tbody>

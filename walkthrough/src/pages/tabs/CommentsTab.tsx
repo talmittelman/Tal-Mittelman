@@ -27,7 +27,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold">הערות</h2>
-            <p className="text-sm text-black/55">כל הערה מוצמדת לנקודה במודל. "הצגה במודל" פותח את הסיור מול הנקודה.</p>
+            <p className="text-sm text-ink/55">כל הערה מוצמדת לנקודה במודל. "הצגה במודל" פותח את הסיור מול הנקודה.</p>
           </div>
           <div className="flex gap-2">
             <select className={`${input} w-auto`} value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
@@ -43,10 +43,10 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
         <div className="space-y-3">
           {shown.map(({ c, n }) => (
             <div key={c.id} className={`${card} flex gap-4 p-4`}>
-              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1f2a37] text-sm font-bold text-white">{n}</div>
+              <div className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-white">{n}</div>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-black/55">
-                  <span className="font-semibold text-black/80">{roomName(c.roomId)}</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-ink/55">
+                  <span className="font-semibold text-ink/80">{roomName(c.roomId)}</span>
                   <span>· שלב {STAGES.find((s) => s.id === c.stage)?.name}</span>
                   <span>· {c.authorName || (c.author === 'client' ? 'לקוח' : 'בעל המקצוע')}</span>
                   <span>· {new Date(c.createdAt).toLocaleString('he-IL', { dateStyle: 'short', timeStyle: 'short' })}</span>
@@ -67,7 +67,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
             </div>
           ))}
           {!shown.length && (
-            <div className={`${card} p-8 text-center text-sm text-black/50`}>
+            <div className={`${card} p-8 text-center text-sm text-ink/50`}>
               אין הערות עדיין. שלחו קישור ללקוח בלשונית "שיתוף ללקוח", או הוסיפו הערה בעצמכם בסיור.
             </div>
           )}
@@ -86,10 +86,10 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
                       {cost.lines.map((x, i) => (
                         <li key={i} className="flex justify-between gap-3"><span>{x.label}</span><span className="tabular-nums">{ils(x.amount)}</span></li>
                       ))}
-                      <li className="flex justify-between gap-3 border-t border-black/10 pt-1 font-semibold"><span>סה"כ תוספת</span><span>{ils(cost.total)}</span></li>
+                      <li className="flex justify-between gap-3 border-t border-ink/10 pt-1 font-semibold"><span>סה"כ תוספת</span><span>{ils(cost.total)}</span></li>
                     </ul>
                   ) : (
-                    <div className="text-black/55">הלקוח נשאר עם הגמרים הבסיסיים.</div>
+                    <div className="text-ink/55">הלקוח נשאר עם הגמרים הבסיסיים.</div>
                   )}
                 </div>
               )
@@ -106,7 +106,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
           }}
         >
           <div className="text-sm font-medium">קיבלתם הערות מלקוח בקישור?</div>
-          <div className="text-xs text-black/50">לוחצים על הקישור שהלקוח שלח, או מדביקים אותו כאן.</div>
+          <div className="text-xs text-ink/50">לוחצים על הקישור שהלקוח שלח, או מדביקים אותו כאן.</div>
           <div className="flex gap-2">
             <input className={input} dir="ltr" value={importUrl} onChange={(e) => setImportUrl(e.target.value)} placeholder="https://…#/r/…" />
             <button className={ghost} disabled={!importUrl.includes('#/r/')}>ייבוא</button>

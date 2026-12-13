@@ -1,15 +1,16 @@
 // On-site screen for one visit, phone first: the plan fills the screen, tap where the defect is,
 // snap a photo, two taps for category and severity, save. Earlier open defects show up for
 // re-checking on the same plan.
+import { ArrowRight, ChevronUp, FileText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { roomAt } from '../lib/build'
 import { categoryOf, DEFECT_STATUS, fmtDate, SEVERITY, standardFor, visitScope } from '../project/inspection'
 import { projectPlan } from '../project/convert'
 import { uid, useApp, useProject } from '../project/store'
 import type { Defect } from '../project/types'
-import { STAGES } from '../project/types'
 import { go } from '../router'
-import { DefectSheet, type DefectDraft } from './DefectSheet'
+import { StatusGlyph, TradeIcon } from '../ui/icons'
+import { DefectSheet, SHEET_COVER, type DefectDraft } from './DefectSheet'
 import { PlanView, type Marker } from './PlanView'
 
 export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
@@ -24,7 +25,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
   const visit = project?.visits?.find((v) => v.id === visitId)
   if (!project || !plan || !visit) {
     return (
-      <div className="grid h-full place-items-center p-8 text-center text-black/60" dir="rtl">
+      <div className="grid-paper grid h-full place-items-center p-8 text-center text-ink/70" dir="rtl">
         <a className="underline" href={`#/p/${id}/visits`}>הביקור לא נמצא. חזרה לפרויקט</a>
       </div>
     )
@@ -42,7 +43,6 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
   }))
   const open = all.find((d) => d.id === openId)
   const update = (fn: (ds: Defect[]) => Defect[]) => useApp.getState().update(id, (p) => ({ ...p, defects: fn(p.defects ?? []) }))
-  const stageName = STAGES.find((s) => s.id === visit.stage)?.name
 
   const saveNew = (d: DefectDraft) => {
     if (!pending) return
@@ -71,61 +71,96 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
     closed: all.filter((d) => d.status === 'verified').length,
   }
 
+  const focus = pending ?? (open ? { x: open.x, z: open.z } : null)
+  const room = (rid: string | null) => plan.rooms.find((r) => r.id === rid)?.name
+
   return (
-    <div className="flex h-full flex-col bg-[#f6f4f0] text-[#1f2a37]" dir="rtl">
-      <header className="flex shrink-0 items-center gap-2 border-b border-black/10 bg-white px-3 py-2">
-        <a href={`#/p/${id}/visits`} className="rounded-full px-2 py-1 text-xl text-black/60" aria-label="חזרה">
-          →
+    <div className="relative h-full overflow-hidden bg-paper text-ink" dir="rtl">
+      {/* The plan is the screen. Everything else floats over it or rises from the bottom. */}
+      <PlanView
+        plan={plan}
+        markers={markers}
+        selected={openId}
+        pending={pending}
+        reveal={focus}
+        cover={pending ? SHEET_COVER.new : open ? SHEET_COVER.existing : 0}
+        onTap={(x, z) => {
+          if (!roomAt(plan, x, z)) return
+          setOpenId(null)
+          setPending({ x, z })
+        }}
+        onMarker={(mid) => setOpenId(mid)}
+        className="absolute inset-0 pb-16 pt-[max(5rem,calc(env(safe-area-inset-top)+4.5rem))]"
+      />
+
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <a href={`#/p/${id}/visits`} className="pointer-events-auto grid size-11 shrink-0 place-items-center rounded-full bg-sheet ring-1 ring-line" aria-label="חזרה לפרויקט">
+          <ArrowRight className="size-5" strokeWidth={1.75} />
         </a>
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold">{visit.title}</div>
-          <div className="truncate text-xs text-black/50">
-            {project.name} · {fmtDate(visit.date)} · שלב {stageName}
+        <div className="pointer-events-auto min-w-0 flex-1 rounded-2xl bg-sheet/95 px-3.5 py-2 ring-1 ring-line backdrop-blur">
+          <div className="truncate font-bold leading-tight">{visit.title}</div>
+          <div className="truncate text-xs text-ink/60">
+            {fmtDate(visit.date)}, {project.name}
           </div>
         </div>
-        <a href={`#/p/${id}/v/${visitId}/report`} className="rounded-full bg-[#1f2a37] px-4 py-2 text-sm text-white">
+        <a href={`#/p/${id}/v/${visitId}/report`} className="pointer-events-auto flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-semibold text-white">
+          <FileText className="size-4" strokeWidth={1.75} />
           דוח
         </a>
       </header>
 
-      <div className="relative min-h-0 flex-1">
-        <PlanView
-          plan={plan}
-          markers={markers}
-          selected={openId}
-          pending={pending}
-          onTap={(x, z) => {
-            if (!roomAt(plan, x, z)) return
-            setOpenId(null)
-            setPending({ x, z })
-          }}
-          onMarker={(mid) => setOpenId(mid)}
-          className="h-full"
-        />
-        {!all.length && !pending && (
-          <div className="pointer-events-none absolute inset-x-0 top-4 mx-auto w-fit rounded-full bg-[#1f2a37] px-4 py-2 text-sm text-white shadow-lg">
-            הקישו על המקום בתוכנית כדי לסמן ליקוי
-          </div>
-        )}
-      </div>
+      {!all.length && !pending && (
+        <div className="pointer-events-none absolute inset-x-0 top-24 mx-auto flex w-fit items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-white">
+          <span className="size-2.5 rounded-full bg-tag" />
+          הקישו על המקום בתוכנית כדי לסמן ליקוי
+        </div>
+      )}
 
-      <button onClick={() => setList(true)} className="flex shrink-0 items-center justify-between border-t border-black/10 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm">
-        <span>
-          <b>{counts.found}</b> חדשים בביקור · <b>{counts.open}</b> פתוחים · <b>{counts.closed}</b> נסגרו
+      {/* Peek bar: the visit at a glance; tap to open the full list. */}
+      <button
+        onClick={() => setList(true)}
+        className="absolute inset-x-0 bottom-0 rounded-t-[var(--radius-sheet)] bg-sheet px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-start shadow-[0_-8px_24px_-12px_#13294b55] ring-1 ring-line"
+      >
+        <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-line" />
+        <span className="flex items-center gap-4 text-sm">
+          <span className="flex items-baseline gap-1.5">
+            <b className="text-xl leading-none">{counts.found}</b>
+            <span className="text-ink/65">חדשים</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <StatusGlyph status="open" />
+            <b>{counts.open}</b>
+            <span className="text-ink/65">פתוחים</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <StatusGlyph status="verified" />
+            <b>{counts.closed}</b>
+            <span className="text-ink/65">נסגרו</span>
+          </span>
+          <span className="ms-auto flex items-center gap-1 text-ink/60">
+            רשימה
+            <ChevronUp className="size-4" strokeWidth={2} />
+          </span>
         </span>
-        <span className="text-black/50">רשימה ↑</span>
       </button>
 
       {list && (
-        <div className="fixed inset-0 z-30 flex items-end bg-black/30" onClick={() => setList(false)}>
-          <div className="max-h-[80dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
-            <label className="mb-4 block text-sm">
-              <span className="mb-1 block font-medium">הערות כלליות לביקור (יופיעו בראש הדוח)</span>
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink/25" onClick={() => setList(false)}>
+          <div
+            className="sheet-up max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-[var(--radius-sheet)] bg-sheet px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label="ליקויים בביקור"
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
+            <label className="mb-5 block text-sm">
+              <span className="mb-1.5 block font-semibold">הערות כלליות לביקור</span>
+              <span className="mb-2 block text-xs text-ink/60">יופיעו בראש הדוח</span>
               <textarea
                 defaultValue={visit.notes}
                 rows={2}
                 onBlur={(e) => useApp.getState().update(id, (p) => ({ ...p, visits: (p.visits ?? []).map((v) => (v.id === visitId ? { ...v, notes: e.target.value } : v)) }))}
-                className="w-full resize-none rounded-xl p-3 text-sm outline-none ring-1 ring-black/15"
+                className="w-full resize-none rounded-xl bg-paper p-3 text-sm outline-none focus:ring-2 focus:ring-ink"
               />
             </label>
             {[
@@ -133,20 +168,32 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
               ['מביקורים קודמים', carried],
             ].map(([label, items]) =>
               (items as Defect[]).length ? (
-                <div key={label as string} className="mb-4">
-                  <div className="mb-2 text-xs font-medium text-black/50">{label as string}</div>
-                  <div className="space-y-2">
+                <div key={label as string} className="mb-5">
+                  <div className="mb-1 flex items-baseline justify-between text-sm">
+                    <span className="font-semibold">{label as string}</span>
+                    <span className="text-ink/55">{(items as Defect[]).length}</span>
+                  </div>
+                  <div className="divide-y divide-line">
                     {(items as Defect[]).map((d) => (
-                      <button key={d.id} onClick={() => (setList(false), setOpenId(d.id))} className="flex w-full items-center gap-3 rounded-2xl p-2 text-start ring-1 ring-black/10">
-                        {d.photos[0] ? <img src={d.photos[0]} alt="" className="size-14 shrink-0 rounded-xl object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-black/5 text-xl">{categoryOf(d.category).icon}</span>}
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">
-                            {d.no}. {categoryOf(d.category).name}
-                            {d.text ? ` · ${d.text}` : ''}
+                      <button key={d.id} onClick={() => (setList(false), setOpenId(d.id))} className="flex w-full items-center gap-3 py-2.5 text-start">
+                        <span className="relative shrink-0">
+                          {d.photos[0] ? (
+                            <img src={d.photos[0]} alt="" className="size-14 rounded-xl object-cover" />
+                          ) : (
+                            <span className="grid size-14 place-items-center rounded-xl bg-paper text-ink/70">
+                              <TradeIcon id={d.category} className="size-6" />
+                            </span>
+                          )}
+                          <span className="absolute -end-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-md px-1 text-xs font-bold text-white ring-2 ring-sheet" style={{ background: SEVERITY[d.severity].color }}>
+                            {d.no}
                           </span>
-                          <span className="text-xs text-black/50">{plan.rooms.find((r) => r.id === d.roomId)?.name}</span>
                         </span>
-                        <span className="shrink-0 rounded-full px-2 py-0.5 text-xs text-white" style={{ background: DEFECT_STATUS[d.status].color }}>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold">{categoryOf(d.category).name}</span>
+                          <span className="block truncate text-sm text-ink/65">{d.text || room(d.roomId)}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5 text-xs text-ink/75">
+                          <StatusGlyph status={d.status} />
                           {DEFECT_STATUS[d.status].short}
                         </span>
                       </button>
@@ -155,7 +202,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
                 </div>
               ) : null,
             )}
-            {!all.length && <div className="py-6 text-center text-sm text-black/50">עוד אין ליקויים. הקישו על התוכנית כדי להוסיף.</div>}
+            {!all.length && <div className="py-6 text-center text-sm text-ink/60">עוד אין ליקויים בביקור. סגרו את הרשימה והקישו על התוכנית.</div>}
           </div>
         </div>
       )}
@@ -174,7 +221,9 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
       {open && (
         <DefectSheet
           key={open.id}
-          title={`ליקוי ${open.no}`}
+          title={categoryOf(open.category).name}
+          no={open.no}
+          history={open.history}
           isNew={false}
           roomName={plan.rooms.find((r) => r.id === open.roomId)?.name}
           standards={standards}

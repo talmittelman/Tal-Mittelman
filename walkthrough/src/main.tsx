@@ -25,11 +25,16 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {})
     // The first visit loads the bundle before the worker exists, so cache what this page already
-    // loaded; otherwise the app would only work offline from the second visit on.
-    const own = performance
-      .getEntriesByType('resource')
-      .map((e) => e.name)
-      .filter((u) => u.startsWith(location.origin) && u.includes('/assets/'))
-    caches.open('walkthrough-v2').then((c) => c.addAll(own)).catch(() => {})
+    // loaded; otherwise the app would only work offline from the second visit on. Fonts arrive
+    // later (only once text in that weight shows), so look again when they are ready.
+    const keep = () => {
+      const own = performance
+        .getEntriesByType('resource')
+        .map((e) => e.name)
+        .filter((u) => u.startsWith(location.origin) && u.includes('/assets/'))
+      caches.open('walkthrough-v2').then((c) => Promise.all(own.map((u) => c.match(u).then((hit) => (hit ? undefined : c.add(u)))))).catch(() => {})
+    }
+    keep()
+    document.fonts.ready.then(() => setTimeout(keep, 1500))
   })
 }

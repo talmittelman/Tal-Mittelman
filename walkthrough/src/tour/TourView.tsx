@@ -77,7 +77,7 @@ export function TourView(props: TourViewProps) {
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#101418] text-[#f1f3f5]" dir="rtl">
+    <div className="relative h-full w-full overflow-hidden bg-[#0c1a2e] text-[#f1f3f5]" dir="rtl">
       <TourCanvas plan={plan} built={built} look={look} pins={pins} markers={props.markers} />
       <Hud plan={plan} built={built} title={props.title} topLeft={props.corner} />
 
@@ -86,7 +86,7 @@ export function TourView(props: TourViewProps) {
           {stages.length > 1 && (
             <div className="pointer-events-auto flex gap-1 rounded-full border border-white/15 bg-black/50 p-1 backdrop-blur-md" role="tablist" aria-label="שלב בנייה">
               {STAGES.filter((s) => stages.includes(s.id)).map((s) => (
-                <button key={s.id} title={s.hint} onClick={() => onStage(s.id)} className={`${chip} ${s.id === stage ? 'bg-[#ffcf8a] font-semibold text-black' : 'text-white/80 hover:bg-white/10'}`}>
+                <button key={s.id} title={s.hint} onClick={() => onStage(s.id)} className={`${chip} ${s.id === stage ? 'bg-tag font-semibold text-black' : 'text-white/80 hover:bg-white/10'}`}>
                   {s.name}
                 </button>
               ))}
@@ -122,10 +122,10 @@ export function TourView(props: TourViewProps) {
               onChange={(e) => setText(e.target.value)}
               rows={3}
               placeholder="למשל: להזיז את השקע לצד השני של המיטה"
-              className="w-full resize-none rounded-xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/10 focus:ring-[#ffcf8a]"
+              className="w-full resize-none rounded-xl bg-white/10 p-3 text-sm outline-none ring-1 ring-white/10 focus:ring-tag"
             />
             <div className="mt-3 flex gap-2">
-              <button disabled={!text.trim()} className="rounded-full bg-[#ffcf8a] px-5 py-2 text-sm font-semibold text-black disabled:opacity-40">
+              <button disabled={!text.trim()} className="rounded-full bg-tag px-5 py-2 text-sm font-semibold text-black disabled:opacity-40">
                 שמירה
               </button>
               <button type="button" onClick={() => useTour.getState().setPending(null)} className="rounded-full px-4 py-2 text-sm text-white/70 hover:bg-white/10">

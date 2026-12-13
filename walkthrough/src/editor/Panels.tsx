@@ -5,7 +5,7 @@ import { useEditor } from './store'
 import type { Tool } from './types'
 
 const btn = 'rounded-lg px-2.5 py-1.5 text-sm transition-colors disabled:opacity-40'
-const field = 'w-24 rounded-md bg-white px-2 py-1 text-sm outline-none ring-1 ring-black/15 focus:ring-[#c8832b]'
+const field = 'w-24 rounded-md bg-white px-2 py-1 text-sm outline-none ring-1 ring-ink/15 focus:ring-tag'
 
 const TOOLS: { id: Tool; label: string; key: string }[] = [
   { id: 'calibrate', label: 'כיול קנה מידה', key: 'C' },
@@ -21,16 +21,16 @@ export function ToolRail() {
   const setTool = useEditor((s) => s.setTool)
   const { undo, redo, past, future } = useEditor()
   return (
-    <nav className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-black/10 bg-white p-2 md:w-44 md:flex-col md:border-b-0 md:border-e">
+    <nav className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-ink/10 bg-white p-2 md:w-44 md:flex-col md:border-b-0 md:border-e">
       {TOOLS.map((t) => (
-        <button key={t.id} onClick={() => setTool(t.id)} className={`${btn} flex shrink-0 items-center justify-between gap-3 text-start ${tool === t.id ? 'bg-[#1f2a37] text-white' : 'bg-black/[0.04] hover:bg-black/[0.08]'}`}>
+        <button key={t.id} onClick={() => setTool(t.id)} className={`${btn} flex shrink-0 items-center justify-between gap-3 text-start ${tool === t.id ? 'bg-ink text-white' : 'bg-ink/[0.04] hover:bg-ink/[0.08]'}`}>
           <span>{t.label}</span>
           <kbd className="hidden text-[10px] opacity-50 md:inline">{t.key}</kbd>
         </button>
       ))}
       <div className="flex gap-1 md:mt-2">
-        <button className={`${btn} bg-black/[0.04] hover:bg-black/[0.08]`} onClick={undo} disabled={!past.length} title="Ctrl+Z">↶ בטל</button>
-        <button className={`${btn} bg-black/[0.04] hover:bg-black/[0.08]`} onClick={redo} disabled={!future.length} title="Ctrl+Shift+Z">↷</button>
+        <button className={`${btn} bg-ink/[0.04] hover:bg-ink/[0.08]`} onClick={undo} disabled={!past.length} title="Ctrl+Z">↶ בטל</button>
+        <button className={`${btn} bg-ink/[0.04] hover:bg-ink/[0.08]`} onClick={redo} disabled={!future.length} title="Ctrl+Shift+Z">↷</button>
       </div>
     </nav>
   )
@@ -48,7 +48,7 @@ const HINTS: Record<Tool, string> = {
 function Num({ label, value, onChange, step = 0.05 }: { label: string; value: number; onChange: (v: number) => void; step?: number }) {
   return (
     <label className="flex items-center justify-between gap-2 text-sm">
-      <span className="text-black/60">{label}</span>
+      <span className="text-ink/60">{label}</span>
       <input type="number" className={field} step={step} min={0} value={+value.toFixed(3)} onChange={(e) => {
         const v = parseFloat(e.target.value)
         if (Number.isFinite(v) && v >= 0) onChange(v)
@@ -68,19 +68,19 @@ export function SidePanel() {
   const opening = plan.openings.find((o) => o.id === s.selectedId)
   const room = plan.rooms.find((r) => r.id === s.selectedId)
   const totalLen = plan.walls.reduce((sum, w) => sum + wallLengthM(w, plan.metersPerPx), 0)
-  const section = 'space-y-2 border-b border-black/10 p-4'
-  const h = 'text-xs font-semibold text-black/45'
+  const section = 'space-y-2 border-b border-ink/10 p-4'
+  const h = 'text-xs font-semibold text-ink/45'
   const del = `${btn} w-full bg-rose-50 text-rose-700 hover:bg-rose-100`
 
   return (
-    <aside className="max-h-72 shrink-0 overflow-y-auto border-t border-black/10 bg-white md:max-h-none md:w-80 md:border-s md:border-t-0">
+    <aside className="max-h-72 shrink-0 overflow-y-auto border-t border-ink/10 bg-white md:max-h-none md:w-80 md:border-s md:border-t-0">
       <div className={section}>
-        <div className="text-sm leading-relaxed text-black/75">{HINTS[s.tool]}</div>
+        <div className="text-sm leading-relaxed text-ink/75">{HINTS[s.tool]}</div>
       </div>
 
       <div className={section}>
         <div className={h}>תוכנית רקע</div>
-        <button className={`${btn} w-full bg-black/[0.04] hover:bg-black/[0.08]`} disabled={busy} onClick={() => file.current?.click()}>
+        <button className={`${btn} w-full bg-ink/[0.04] hover:bg-ink/[0.08]`} disabled={busy} onClick={() => file.current?.click()}>
           {busy ? 'טוען…' : plan.image ? 'החלפת התוכנית (PDF או תמונה)' : 'העלאת תוכנית (PDF או תמונה)'}
         </button>
         {err && <div className="text-sm text-rose-600">{err}</div>}
@@ -112,7 +112,7 @@ export function SidePanel() {
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); s.applyCalibration(parseFloat(meters)); setMeters('') }}>
             <span className="text-sm">מרחק אמיתי:</span>
             <input autoFocus className={field} type="number" step="0.01" min="0" value={meters} onChange={(e) => setMeters(e.target.value)} placeholder="מטרים" />
-            <button className={`${btn} bg-[#1f2a37] text-white`}>החל</button>
+            <button className={`${btn} bg-ink text-white`}>החל</button>
           </form>
         )}
       </div>
@@ -133,7 +133,7 @@ export function SidePanel() {
           <Num label="גובה (מ')" value={opening.height} onChange={(v) => s.updateOpening(opening.id, { height: v })} />
           {opening.kind === 'window' && <Num label="גובה אדן (מ')" value={opening.sill} onChange={(v) => s.updateOpening(opening.id, { sill: v })} />}
           <label className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-black/60">מיקום על הקיר</span>
+            <span className="text-ink/60">מיקום על הקיר</span>
             <input type="range" min={0} max={1} step={0.005} value={opening.t} onChange={(e) => s.updateOpening(opening.id, { t: parseFloat(e.target.value) })} />
           </label>
           <button className={del} onClick={s.deleteSelected}>מחיקה</button>
@@ -143,15 +143,15 @@ export function SidePanel() {
         <div className={section}>
           <div className={h}>חדר</div>
           <label className="flex items-center justify-between gap-2 text-sm">
-            <span className="text-black/60">שם</span>
+            <span className="text-ink/60">שם</span>
             <input className={`${field} w-40`} value={room.name} onChange={(e) => s.updateRoom(room.id, { name: e.target.value })} />
           </label>
-          <div className="text-xs text-black/50">את הריצוף בוחרים בלשונית "גמרים".</div>
+          <div className="text-xs text-ink/50">את הריצוף בוחרים בלשונית "גמרים".</div>
           <button className={del} onClick={s.deleteSelected}>מחיקת חדר</button>
         </div>
       )}
 
-      <div className="p-4 text-xs text-black/50">
+      <div className="p-4 text-xs text-ink/50">
         {plan.walls.length} קירות · {totalLen.toFixed(1)} מ' · {plan.openings.filter((o) => o.kind === 'door').length} דלתות · {plan.openings.filter((o) => o.kind === 'window').length} חלונות · {plan.rooms.length} חדרים
       </div>
     </aside>

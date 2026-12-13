@@ -46,7 +46,7 @@ export function Pins({ pins, portal }: { pins: PinComment[]; portal?: RefObject<
       {pending && (
         <mesh position={[pending.x, pending.y, pending.z]} raycast={noRaycast} userData={{ walk: false }}>
           <sphereGeometry args={[0.07, 16, 12]} />
-          <meshBasicMaterial color="#ffcf8a" />
+          <meshBasicMaterial color="#ff5b14" />
         </mesh>
       )}
     </group>
@@ -86,7 +86,7 @@ export function MarkerPins({ markers, portal }: { markers: TourMarker[]; portal?
                 dir="rtl"
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => useTour.getState().setOpenPin(openPin === m.id ? null : m.id)}
-                className="pointer-events-auto absolute bottom-0 left-0 flex w-max -translate-x-1/2 items-start gap-2 rounded-xl border-2 bg-white/95 px-2 py-1.5 text-start text-[#1f2a37] shadow-xl"
+                className="pointer-events-auto absolute bottom-0 left-0 flex w-max -translate-x-1/2 items-start gap-2 rounded-xl border-2 bg-white/95 px-2 py-1.5 text-start text-ink shadow-xl"
                 style={{ borderColor: m.color }}
               >
                 <span className="grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold text-white" style={{ background: m.color }}>

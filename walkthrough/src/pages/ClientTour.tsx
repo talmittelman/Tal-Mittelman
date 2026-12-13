@@ -35,7 +35,7 @@ export function ClientTour({ data }: { data: string }) {
 
 function Message({ text }: { text: string }) {
   return (
-    <div className="grid h-full place-items-center bg-[#101418] p-8 text-center text-white" dir="rtl">
+    <div className="grid h-full place-items-center bg-[#0c1a2e] p-8 text-center text-white" dir="rtl">
       <p className="max-w-sm text-lg">{text}</p>
     </div>
   )
@@ -89,7 +89,7 @@ function Tour({ p }: { p: ClientPayload }) {
                 גמרים{cost.total > 0 ? ` · ${ils(cost.total)}` : ''}
               </button>
             )}
-            <button className={`${pill} !bg-[#ffcf8a] font-semibold !text-black`} onClick={() => setPanel('send')}>
+            <button className={`${pill} !bg-tag font-semibold !text-black`} onClick={() => setPanel('send')}>
               שליחה ל{p.pro.name || 'בעל המקצוע'} ({draft.comments.length})
             </button>
           </>
@@ -184,9 +184,9 @@ function SendSheet({ p, draft, setDraft, onClose, total }: { p: ClientPayload; d
           </p>
           <label className="mb-4 block text-sm">
             <span className="mb-1 block">השם שלכם</span>
-            <input required value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15 focus:ring-[#ffcf8a]" />
+            <input required value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15 focus:ring-tag" />
           </label>
-          <button className="w-full rounded-full bg-[#ffcf8a] py-3 font-semibold text-black">הכנת השליחה</button>
+          <button className="w-full rounded-full bg-tag py-3 font-semibold text-black">הכנת השליחה</button>
         </form>
       ) : (
         <div className="space-y-2">

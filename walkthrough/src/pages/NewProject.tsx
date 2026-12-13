@@ -65,7 +65,7 @@ export function NewProject() {
               pick(e.dataTransfer.files[0])
             }}
             onClick={() => file.current?.click()}
-            className="cursor-pointer rounded-2xl border-2 border-dashed border-black/15 p-6 text-center transition hover:border-[#c8832b] hover:bg-[#fffaf2]"
+            className="cursor-pointer rounded-2xl border-2 border-dashed border-ink/15 p-6 text-center transition hover:border-tag hover:bg-[#fffaf2]"
           >
             {image ? (
               <img src={image.src} alt="התוכנית" className="mx-auto max-h-64 rounded-lg" />
@@ -73,7 +73,7 @@ export function NewProject() {
               <>
                 <div className="text-3xl">📐</div>
                 <div className="mt-2 font-medium">{busy ? 'טוען את הקובץ…' : 'גררו לכאן תוכנית, או לחצו לבחירה'}</div>
-                <div className="text-sm text-black/50">PDF (העמוד הראשון) או תמונה: JPG, PNG</div>
+                <div className="text-sm text-ink/50">PDF (העמוד הראשון) או תמונה: JPG, PNG</div>
               </>
             )}
             <input ref={file} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />

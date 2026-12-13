@@ -32,16 +32,16 @@ export const categoryOf = (id: string) => CATEGORIES.find((c) => c.id === id) ??
 export const standardFor = (id: string, own?: Record<string, string>) => own?.[id] ?? categoryOf(id).standard
 
 export const SEVERITY: Record<Severity, { name: string; color: string }> = {
-  critical: { name: 'חמור', color: '#dc2626' },
-  major: { name: 'בינוני', color: '#f59e0b' },
-  minor: { name: 'קל', color: '#3b82f6' },
+  critical: { name: 'חמור', color: '#d7263d' },
+  major: { name: 'בינוני', color: '#e3a008' },
+  minor: { name: 'קל', color: '#4f7cac' },
 }
 
 export const DEFECT_STATUS: Record<DefectStatus, { name: string; short: string; color: string }> = {
-  open: { name: 'פתוח', short: 'פתוח', color: '#dc2626' },
-  contractor: { name: 'הועבר לקבלן', short: 'אצל הקבלן', color: '#f59e0b' },
-  fixed: { name: 'הקבלן דיווח שתוקן', short: 'תוקן', color: '#0ea5e9' },
-  verified: { name: 'נבדק ונסגר', short: 'נסגר', color: '#16a34a' },
+  open: { name: 'פתוח', short: 'פתוח', color: '#d7263d' },
+  contractor: { name: 'הועבר לקבלן', short: 'אצל הקבלן', color: '#c98a00' },
+  fixed: { name: 'הקבלן דיווח שתוקן', short: 'תוקן', color: '#4f7cac' },
+  verified: { name: 'נבדק ונסגר', short: 'נסגר', color: '#1f8a4c' },
 }
 export const STATUS_ORDER: DefectStatus[] = ['open', 'contractor', 'fixed', 'verified']
 
