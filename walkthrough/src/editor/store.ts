@@ -35,7 +35,7 @@ type State = {
   deleteSelected: () => void
 }
 
-const ROOM_NAMES = ['סלון', 'מטבח', 'חדר שינה', 'חדר רחצה', 'ממ"ד', 'מסדרון', 'מרפסת']
+const ROOM_NAMES = ['Living room', 'Kitchen', 'Bedroom', 'Bathroom', 'Safe room', 'Hall', 'Balcony']
 
 export const useEditor = create<State>((set, get) => ({
   projectId: null,
@@ -134,8 +134,8 @@ export const useEditor = create<State>((set, get) => ({
   addRoom: (a, b) => {
     const id = uid()
     const n = get().plan.rooms.length
-    const name = ROOM_NAMES[n] ?? `חדר ${n + 1}`
-    const floor = name === 'חדר רחצה' ? 'tile' : name === 'מרפסת' ? 'deck' : name.startsWith('חדר שינה') ? 'oak' : 'porcelain'
+    const name = ROOM_NAMES[n] ?? `Room ${n + 1}`
+    const floor = name === 'Bathroom' ? 'tile' : name === 'Balcony' ? 'deck' : name.startsWith('Bedroom') ? 'oak' : 'porcelain'
     get().commit((p) => ({ ...p, rooms: [...p.rooms, { id, name, a, b, floor }] }))
     set({ selectedId: id })
   },

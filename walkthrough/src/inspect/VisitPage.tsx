@@ -24,8 +24,8 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
   const visit = project?.visits?.find((v) => v.id === visitId)
   if (!project || !plan || !visit) {
     return (
-      <div className="grid h-full place-items-center p-8 text-center text-pencil" dir="rtl">
-        <a className="underline" href={`#/p/${id}/visits`}>הביקור הזה נמחק או לא קיים במכשיר הזה. חזרה לביקורים</a>
+      <div className="grid h-full place-items-center p-8 text-center text-muted" dir="ltr">
+        <a className="underline" href={`#/p/${id}/visits`}>This visit was deleted or isn’t on this device. Back to visits</a>
       </div>
     )
   }
@@ -72,19 +72,19 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
   }
 
   return (
-    <div className="flex h-full flex-col bg-film text-graphite" dir="rtl">
-      <header className="flex shrink-0 items-center gap-2 bg-graphite px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-sheet">
-        <a href={`#/p/${id}/visits`} className="grid size-10 place-items-center rounded-tool text-xl text-white/80 hover:bg-white/10" aria-label="חזרה לביקורים">
-          →
+    <div className="flex h-full flex-col bg-canvas text-ink" dir="ltr">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-ink">
+        <a href={`#/p/${id}/visits`} className="grid size-10 place-items-center rounded-control text-xl text-ink ring-1 ring-inset ring-line-strong hover:bg-surface" aria-label="Back to visits">
+          ←
         </a>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold">{visit.title}</div>
-          <div className="truncate text-xs text-white/65">
-            {project.name}, {fmtDate(visit.date)}, שלב {stageName}
+          <div className="truncate font-display text-lg font-semibold leading-tight">{visit.title}</div>
+          <div className="truncate text-xs text-muted">
+            {project.name}, {fmtDate(visit.date)}, {stageName} stage
           </div>
         </div>
-        <a href={`#/p/${id}/v/${visitId}/report`} className="rounded-tool px-3 py-2 text-sm ring-1 ring-inset ring-white/35 hover:bg-white/10">
-          דוח ביקור
+        <a href={`#/p/${id}/v/${visitId}/report`} className="rounded-button bg-surface px-3 py-2 text-sm font-bold ring-1 ring-inset ring-line-strong hover:bg-canvas">
+          Visit report
         </a>
       </header>
 
@@ -103,60 +103,60 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
           className="h-full"
         />
         {!all.length && !pending && (
-          <div className="pointer-events-none absolute inset-x-0 top-4 mx-auto w-fit rounded-tool bg-graphite px-4 py-2 text-sm text-sheet">
-            הקישו על המקום בתוכנית כדי לסמן ליקוי
+          <div className="pointer-events-none absolute inset-x-0 top-4 mx-auto w-fit rounded-control bg-ink px-4 py-2 text-sm text-surface">
+            Tap the spot on the plan to mark a defect
           </div>
         )}
       </div>
 
-      <button onClick={() => setList(true)} className="flex shrink-0 items-stretch border-t border-graphite bg-sheet pb-[env(safe-area-inset-bottom)] text-start text-sm">
+      <button onClick={() => setList(true)} className="flex shrink-0 items-stretch border-t border-ink bg-surface pb-[env(safe-area-inset-bottom)] text-start text-sm">
         {(
           [
-            ['חדשים בביקור', counts.found, 'text-redpen'],
-            ['עדיין פתוחים', counts.open, ''],
-            ['נסגרו', counts.closed, 'text-stamp'],
+            ['new this visit', counts.found, 'text-critical'],
+            ['still open', counts.open, ''],
+            ['closed', counts.closed, 'text-verified'],
           ] as const
         ).map(([l, n, c]) => (
-          <span key={l} className="flex-1 border-e border-rule px-4 py-2">
+          <span key={l} className="flex-1 border-e border-line px-4 py-2">
             <span className={`block text-xl font-semibold tabular-nums leading-tight ${c}`}>{n}</span>
-            <span className="text-xs text-pencil">{l}</span>
+            <span className="text-xs text-muted">{l}</span>
           </span>
         ))}
-        <span className="grid place-items-center px-4 text-pencil">רשימה</span>
+        <span className="grid place-items-center px-4 text-muted">List</span>
       </button>
 
       {list && (
         <div className="fixed inset-0 z-30 flex items-end bg-black/30" onClick={() => setList(false)}>
-          <div className="max-h-[80dvh] w-full overflow-y-auto rounded-t-[14px] bg-sheet p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[80dvh] w-full overflow-y-auto rounded-t-[14px] bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
             <label className="mb-4 block text-sm">
-              <span className="mb-1 block font-medium">הערות כלליות לביקור (יופיעו בראש הדוח)</span>
+              <span className="mb-1 block font-medium">General notes for this visit (shown at the top of the report)</span>
               <textarea
                 defaultValue={visit.notes}
                 rows={2}
                 onBlur={(e) => useApp.getState().update(id, (p) => ({ ...p, visits: (p.visits ?? []).map((v) => (v.id === visitId ? { ...v, notes: e.target.value } : v)) }))}
-                className="w-full resize-none rounded-tool bg-white p-3 text-sm outline-none ring-1 ring-rule focus:ring-2 focus:ring-ink"
+                className="w-full resize-none rounded-control bg-white p-3 text-sm outline-none ring-1 ring-line focus:ring-2 focus:ring-focus"
               />
             </label>
             {[
-              ['נמצאו בביקור הזה', found],
-              ['מביקורים קודמים', carried],
+              ['Found in this visit', found],
+              ['From earlier visits', carried],
             ].map(([label, items]) =>
               (items as Defect[]).length ? (
                 <div key={label as string} className="mb-4">
-                  <div className="mb-2 text-xs font-medium text-pencil">{label as string}</div>
+                  <div className="mb-2 text-xs font-medium text-muted">{label as string}</div>
                   <div className="space-y-2">
                     {(items as Defect[]).map((d) => (
-                      <button key={d.id} onClick={() => (setList(false), setOpenId(d.id))} className="flex w-full items-center gap-3 rounded-tool bg-white p-2 text-start ring-1 ring-rule">
+                      <button key={d.id} onClick={() => (setList(false), setOpenId(d.id))} className="flex w-full items-center gap-3 rounded-control bg-white p-2 text-start ring-1 ring-line">
                         <PenNo no={d.no} color={d.status === 'verified' ? DEFECT_STATUS.verified.color : SEVERITY[d.severity].color} />
-                        {d.photos[0] ? <img src={d.photos[0]} alt="" className="size-14 shrink-0 rounded-tool object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-tool bg-film text-xl">{categoryOf(d.category).icon}</span>}
+                        {d.photos[0] ? <img src={d.photos[0]} alt="" className="size-14 shrink-0 rounded-control object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-control bg-panel text-xs font-bold text-muted">{categoryOf(d.category).name.slice(0, 2)}</span>}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">
                             {categoryOf(d.category).name}
                             {d.text ? ` · ${d.text}` : ''}
                           </span>
-                          <span className="text-xs text-pencil">{plan.rooms.find((r) => r.id === d.roomId)?.name}</span>
+                          <span className="text-xs text-muted">{plan.rooms.find((r) => r.id === d.roomId)?.name}</span>
                         </span>
-                        <span className="shrink-0 rounded-tool px-2 py-0.5 text-xs font-semibold ring-1 ring-current" style={{ color: DEFECT_STATUS[d.status].color }}>
+                        <span className="shrink-0 rounded-control px-2 py-0.5 text-xs font-semibold ring-1 ring-current" style={{ color: DEFECT_STATUS[d.status].color }}>
                           {DEFECT_STATUS[d.status].short}
                         </span>
                       </button>
@@ -165,14 +165,14 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
                 </div>
               ) : null,
             )}
-            {!all.length && <div className="py-6 text-center text-sm text-pencil">בלי ליקויים בביקור הזה. כדי לסמן ליקוי, הקישו על המקום בתוכנית.</div>}
+            {!all.length && <div className="py-6 text-center text-sm text-muted">No defects in this visit yet. To mark one, tap the spot on the plan.</div>}
           </div>
         </div>
       )}
 
       {pending && (
         <DefectSheet
-          title="ליקוי חדש"
+          title="New defect"
           isNew
           roomName={roomAt(plan, pending.x, pending.z)?.name}
           standards={standards}
@@ -184,7 +184,7 @@ export function VisitPage({ id, visitId }: { id: string; visitId: string }) {
       {open && (
         <DefectSheet
           key={open.id}
-          title={`ליקוי ${open.no}`}
+          title={`Defect ${open.no}`}
           isNew={false}
           roomName={plan.rooms.find((r) => r.id === open.roomId)?.name}
           standards={standards}

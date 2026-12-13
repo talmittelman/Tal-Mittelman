@@ -24,18 +24,18 @@ export function ClientTour({ data }: { data: string }) {
   const [payload, setPayload] = useState<ClientPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    readClient(data).then(setPayload, () => setError('הקישור לא נפתח, כנראה שהוא נקטע בהעתקה. בקשו מהמפקח לשלוח אותו שוב.'))
+    readClient(data).then(setPayload, () => setError('The link didn’t open, probably because it was cut off when copied. Ask the inspector to send it again.'))
   }, [data])
 
   if (error) return <Message text={error} />
-  if (!payload) return <Message text="טוען את הסיור…" />
-  if (payload.expiresAt < Date.now()) return <Message text={`תוקף הקישור פג ב-${new Date(payload.expiresAt).toLocaleDateString('he-IL')}. בקשו מ${payload.pro.name || PRO_FALLBACK} קישור חדש.`} />
+  if (!payload) return <Message text="Loading the walkthrough…" />
+  if (payload.expiresAt < Date.now()) return <Message text={`This link expired on ${new Date(payload.expiresAt).toLocaleDateString('en-GB')}. Ask ${payload.pro.name || PRO_FALLBACK} for a new one.`} />
   return <Tour p={payload} />
 }
 
 function Message({ text }: { text: string }) {
   return (
-    <div className="grid h-full place-items-center bg-[#101418] p-8 text-center text-white" dir="rtl">
+    <div className="grid h-full place-items-center bg-[#101418] p-8 text-center text-white" dir="ltr">
       <p className="max-w-sm text-lg">{text}</p>
     </div>
   )
@@ -75,10 +75,10 @@ function Tour({ p }: { p: ClientPayload }) {
         markers={p.defects ? defectMarkers(p.defects) : undefined}
         onComment={(c) => setDraft((d) => ({ ...d, comments: [...d.comments, { ...c, id: uid(), stage, author: 'client', authorName: d.name || undefined, createdAt: Date.now(), status: 'open', linkId: p.linkId }] }))}
         intro={
-          <StartOverlay kicker={`הוזמנתם על ידי ${from}`} title={p.projectName}>
+          <StartOverlay kicker={`You were invited by ${from}`} title={p.projectName}>
             <p className="mb-5 leading-relaxed opacity-85">
-              הסתובבו בנכס לפני שהוא נבנה. לחצו על "הוספת הערה" ואז על כל מקום, קיר או פינה, כדי להשאיר הערה בדיוק שם.
-              {p.allowFinishes && ' אפשר גם לבחור גמרים ולראות את תוספת המחיר.'} בסוף לוחצים "שליחה".
+              Walk around the property before it is built. Tap "Add comment", then any spot, wall or corner to leave a comment right there.
+              {p.allowFinishes && ' You can also choose finishes and see the added cost.'} When you’re done, tap "Send".
             </p>
           </StartOverlay>
         }
@@ -86,22 +86,22 @@ function Tour({ p }: { p: ClientPayload }) {
           <>
             {p.allowFinishes && (
               <button className={pill} onClick={() => setPanel(panel === 'finishes' ? 'none' : 'finishes')}>
-                גמרים{cost.total > 0 ? ` · ${ils(cost.total)}` : ''}
+                Finishes{cost.total > 0 ? ` · ${ils(cost.total)}` : ''}
               </button>
             )}
-            <button className={`${pill} !bg-survey font-semibold !text-black`} onClick={() => setPanel('send')}>
-              שליחה ל{p.pro.name || PRO_FALLBACK} ({draft.comments.length})
+            <button className={`${pill} !bg-action font-semibold !text-on-action`} onClick={() => setPanel('send')}>
+              Send to {p.pro.name || PRO_FALLBACK} ({draft.comments.length})
             </button>
           </>
         }
       />
 
       {panel === 'finishes' && (
-        <Sheet title="בחירת גמרים" onClose={() => setPanel('none')}>
-          <p className="mb-3 text-sm text-white/60">הבחירה מתעדכנת מיד בסיור (שלב "גמר"). המחירים הם תוספת על הסטנדרט.</p>
+        <Sheet title="Choose finishes" onClose={() => setPanel('none')}>
+          <p className="mb-3 text-sm text-white/60">Your choice shows right away in the walkthrough ("Finish" stage). Prices are on top of the standard finish.</p>
           {p.plan.rooms.map((r) => (
             <label key={r.id} className="mb-3 block text-sm">
-              <span className="mb-1 block">{r.name} · {roomArea(r).toFixed(1)} מ"ר</span>
+              <span className="mb-1 block">{r.name} · {roomArea(r).toFixed(1)} m²</span>
               <select
                 className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15"
                 value={draft.selections.floors[r.id] ?? r.finish ?? r.floor}
@@ -112,14 +112,14 @@ function Tour({ p }: { p: ClientPayload }) {
               >
                 {p.catalog.filter((o) => o.category === 'floor').map((o) => (
                   <option key={o.id} value={o.id} className="text-black">
-                    {o.name} · {o.standard ? 'כלול' : `+${ils(o.unit === 'sqm' ? o.price * roomArea(r) : o.price)}`}
+                    {o.name} · {o.standard ? 'Included' : `+${ils(o.unit === 'sqm' ? o.price * roomArea(r) : o.price)}`}
                   </option>
                 ))}
               </select>
             </label>
           ))}
           <label className="mb-3 block text-sm">
-            <span className="mb-1 block">צבע קירות</span>
+            <span className="mb-1 block">Wall colour</span>
             <select
               className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15"
               value={draft.selections.wall}
@@ -129,12 +129,12 @@ function Tour({ p }: { p: ClientPayload }) {
               }}
             >
               {p.catalog.filter((o) => o.category === 'wall').map((o) => (
-                <option key={o.id} value={o.id} className="text-black">{o.name} · {o.standard ? 'כלול' : `+${ils(o.price)}`}</option>
+                <option key={o.id} value={o.id} className="text-black">{o.name} · {o.standard ? 'Included' : `+${ils(o.price)}`}</option>
               ))}
             </select>
           </label>
           <div className="mt-4 flex justify-between border-t border-white/15 pt-3 font-semibold">
-            <span>סה"כ תוספת</span>
+            <span>Total extra</span>
             <span>{ils(cost.total)}</span>
           </div>
         </Sheet>
@@ -147,11 +147,11 @@ function Tour({ p }: { p: ClientPayload }) {
 
 function Sheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center" dir="rtl" onClick={onClose}>
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 sm:items-center" dir="ltr" onClick={onClose}>
       <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/15 bg-[#14181d] p-5 text-white shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button onClick={onClose} className="rounded-full px-3 py-1 text-white/60 hover:bg-white/10" aria-label="סגירה">✕</button>
+          <button onClick={onClose} className="rounded-full px-3 py-1 text-white/60 hover:bg-white/10" aria-label="Close">✕</button>
         </div>
         {children}
       </div>
@@ -167,10 +167,10 @@ function SendSheet({ p, draft, setDraft, onClose, total }: { p: ClientPayload; d
     setUrl(await returnUrl({ v: 1, projectId: p.projectId, linkId: p.linkId, clientName: draft.name, comments, selections: draft.selections, sentAt: Date.now() }))
   }
   const phone = p.pro.phone.replace(/\D/g, '').replace(/^0/, '972')
-  const msg = url ? `ההערות שלי על "${p.projectName}" (${draft.comments.length} הערות${total ? `, שדרוגים ${ils(total)}` : ''}): ${url}` : ''
+  const msg = url ? `My comments on "${p.projectName}" (${draft.comments.length} comments${total ? `, upgrades ${ils(total)}` : ''}): ${url}` : ''
 
   return (
-    <Sheet title="שליחת ההערות" onClose={onClose}>
+    <Sheet title="Send your comments" onClose={onClose}>
       {!url ? (
         <form
           onSubmit={(e) => {
@@ -179,19 +179,19 @@ function SendSheet({ p, draft, setDraft, onClose, total }: { p: ClientPayload; d
           }}
         >
           <p className="mb-3 text-sm text-white/70">
-            {draft.comments.length ? `יש לכם ${draft.comments.length} הערות` : 'עוד לא השארתם הערות'}
-            {total ? ` ושדרוגים בסך ${ils(total)}` : ''}. ההערות נשלחות כקישור, ו{p.pro.name || PRO_FALLBACK} פותח אותו אצלו.
+            {draft.comments.length ? `You have ${draft.comments.length} comments` : 'You haven’t left any comments yet'}
+            {total ? ` and upgrades worth ${ils(total)}` : ''}. Your comments are sent as a link, and {p.pro.name || PRO_FALLBACK} opens it on their side.
           </p>
           <label className="mb-4 block text-sm">
-            <span className="mb-1 block">השם שלכם</span>
-            <input required value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15 focus:ring-survey" />
+            <span className="mb-1 block">Your name</span>
+            <input required value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className="w-full rounded-xl bg-white/10 px-3 py-2 outline-none ring-1 ring-white/15 focus:ring-action" />
           </label>
-          <button className="w-full rounded-full bg-survey py-3 font-semibold text-black">המשך לשליחה</button>
+          <button className="w-full rounded-full bg-action py-3 font-semibold text-on-action">Continue</button>
         </form>
       ) : (
         <div className="space-y-2">
           <a className="block rounded-full bg-[#25d366] py-3 text-center font-semibold text-black" href={`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">
-            שליחה בוואטסאפ
+            Send on WhatsApp
           </a>
           <button
             className="block w-full rounded-full bg-white/10 py-3 text-center"
@@ -200,14 +200,14 @@ function SendSheet({ p, draft, setDraft, onClose, total }: { p: ClientPayload; d
               setCopied(true)
             }}
           >
-            {copied ? 'הועתק ✓ אפשר להדביק בכל אפליקציה' : 'העתקה'}
+            {copied ? 'Copied ✓ Paste it into any app' : 'Copy'}
           </button>
           {'share' in navigator && (
             <button className="block w-full rounded-full bg-white/10 py-3 text-center" onClick={() => navigator.share({ text: msg }).catch(() => {})}>
-              שיתוף…
+              Share…
             </button>
           )}
-          <p className="pt-2 text-xs text-white/50">ההערות נשמרות גם כאן. אפשר להמשיך להוסיף ולשלוח שוב.</p>
+          <p className="pt-2 text-xs text-white/50">Your comments are saved here too. You can keep adding and send again.</p>
         </div>
       )}
     </Sheet>

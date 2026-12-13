@@ -3,6 +3,7 @@
 // standard only (no clause numbers) and every inspector can rewrite them in Settings — they must be
 // checked against the current text of each standard before a report is relied on.
 import type { Defect, DefectStatus, Project, Severity, Visit } from './types'
+import { color } from '../design/tokens.gen'
 
 export interface Category {
   id: string
@@ -14,34 +15,34 @@ export interface Category {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'concrete', name: 'שלד ובטון', icon: '🧱', standard: 'ת"י 466 (בטון) ותוכניות הקונסטרוקציה', phrases: ['סגרגציה / חצץ חשוף', 'סדק בבטון', 'ברזל זיון חשוף', 'סטייה ממידות התוכנית'] },
-  { id: 'masonry', name: 'בנייה וקירות', icon: '🧱', standard: 'מפרט כללי לעבודות בנייה (פרק 04)', phrases: ['קיר לא מאונך', 'חוסר חגורה / עמודון', 'מישקים לא מלאים', 'סטייה ממיקום בתוכנית'] },
-  { id: 'plaster', name: 'טיח', icon: '🪣', standard: 'ת"י 1920 (טיח) ומפרט כללי (פרק 09)', phrases: ['סדקים בטיח', 'טיח לא ישר', 'פינות לא חדות', 'רטיבות בטיח'] },
-  { id: 'tiling', name: 'ריצוף וחיפוי', icon: '🔲', standard: 'ת"י 1555 (ריצוף וחיפוי)', phrases: ['אריח חלול (נקישה)', 'הפרשי מפלס בין אריחים', 'רובה חסרה / סדוקה', 'שיפוע לא תקין לניקוז', 'אריח סדוק / שבור'] },
-  { id: 'waterproofing', name: 'איטום ורטיבות', icon: '💧', standard: 'ת"י 1476 (איטום) ומפרט כללי (פרק 05)', phrases: ['סימני רטיבות', 'איטום חסר בחדר רטוב', 'הגבהת איטום לא מספקת', 'נזילה'] },
-  { id: 'plumbing', name: 'אינסטלציה', icon: '🚿', standard: 'ת"י 1205 (מתקני תברואה) והל"ת', phrases: ['נזילה בחיבור', 'שיפוע ניקוז לא תקין', 'חסר מחסום רצפה', 'לחץ מים נמוך'] },
-  { id: 'electric', name: 'חשמל', icon: '⚡', standard: 'חוק החשמל ותקנותיו, ת"י 61439 (לוחות)', phrases: ['נקודה חסרה לפי תוכנית', 'שקע לא מחובר', 'לוח לא מסומן', 'כיסוי חסר'] },
-  { id: 'windows', name: 'חלונות ואלומיניום', icon: '🪟', standard: 'ת"י 1068 (חלונות) ומפרט כללי (פרק 12)', phrases: ['חלון לא נסגר הרמטית', 'אטימה חסרה סביב המשקוף', 'זכוכית שרוטה', 'ניקוז מסילה חסום'] },
-  { id: 'doors', name: 'דלתות', icon: '🚪', standard: 'מפרט כללי (פרק 06, נגרות) ומפרט היצרן', phrases: ['דלת לא נסגרת', 'משקוף לא מאונך', 'פגיעה בכנף', 'מנעול לא תקין'] },
-  { id: 'railings', name: 'מעקות ובטיחות', icon: '🛡️', standard: 'ת"י 1142 (מעקות ומסעדים)', phrases: ['גובה מעקה נמוך', 'מרווח בין חלקי המעקה גדול', 'מעקה לא יציב', 'חסר מעקה'] },
-  { id: 'paint', name: 'צבע וגמר', icon: '🎨', standard: 'מפרט כללי לעבודות צביעה (פרק 11)', phrases: ['כתמים / אי אחידות', 'שכבה דקה', 'התקלפות', 'לכלוך צבע על אביזרים'] },
-  { id: 'other', name: 'אחר', icon: '📌', standard: 'לפי התוכניות והמפרט הטכני', phrases: ['לא תואם לתוכנית', 'עבודה לא גמורה', 'ניקיון'] },
+  { id: 'concrete', name: 'Structure and concrete', icon: '🧱', standard: 'SI 466 (concrete) and the structural drawings', phrases: ['Honeycombing / exposed aggregate', 'Crack in concrete', 'Exposed rebar', 'Deviation from plan dimensions'] },
+  { id: 'masonry', name: 'Masonry and walls', icon: '🧱', standard: 'General specification for building works (chapter 04)', phrases: ['Wall out of plumb', 'Missing tie beam / column', 'Unfilled joints', 'Deviation from plan location'] },
+  { id: 'plaster', name: 'Plaster', icon: '🪣', standard: 'SI 1920 (plaster) and general specification (chapter 09)', phrases: ['Cracks in plaster', 'Uneven plaster', 'Corners not sharp', 'Damp in plaster'] },
+  { id: 'tiling', name: 'Tiling', icon: '🔲', standard: 'SI 1555 (floor and wall tiling)', phrases: ['Hollow tile (tap test)', 'Lippage between tiles', 'Missing / cracked grout', 'Wrong slope to drain', 'Cracked / broken tile'] },
+  { id: 'waterproofing', name: 'Waterproofing and damp', icon: '💧', standard: 'SI 1476 (waterproofing) and general specification (chapter 05)', phrases: ['Signs of damp', 'Missing waterproofing in wet room', 'Waterproofing upstand too low', 'Leak'] },
+  { id: 'plumbing', name: 'Plumbing', icon: '🚿', standard: 'SI 1205 (sanitary installations) and plumbing code', phrases: ['Leak at joint', 'Wrong drain slope', 'Missing floor trap', 'Low water pressure'] },
+  { id: 'electric', name: 'Electrical', icon: '⚡', standard: 'Electricity law and regulations, SI 61439 (switchboards)', phrases: ['Point missing per plan', 'Socket not connected', 'Panel not labelled', 'Missing cover'] },
+  { id: 'windows', name: 'Windows and aluminium', icon: '🪟', standard: 'SI 1068 (windows) and general specification (chapter 12)', phrases: ['Window doesn’t seal', 'Missing seal around frame', 'Scratched glass', 'Blocked track drainage'] },
+  { id: 'doors', name: 'Doors', icon: '🚪', standard: 'General specification (chapter 06, joinery) and manufacturer spec', phrases: ['Door doesn’t close', 'Frame out of plumb', 'Damaged door leaf', 'Faulty lock'] },
+  { id: 'railings', name: 'Railings and safety', icon: '🛡️', standard: 'SI 1142 (railings and handrails)', phrases: ['Railing too low', 'Gap between railing parts too wide', 'Railing not stable', 'Missing railing'] },
+  { id: 'paint', name: 'Paint and finish', icon: '🎨', standard: 'General specification for painting (chapter 11)', phrases: ['Stains / uneven colour', 'Coat too thin', 'Peeling', 'Paint on fittings'] },
+  { id: 'other', name: 'Other', icon: '📌', standard: 'Per the drawings and technical specification', phrases: ['Doesn’t match the plan', 'Unfinished work', 'Cleaning'] },
 ]
 
 export const categoryOf = (id: string) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[CATEGORIES.length - 1]
 export const standardFor = (id: string, own?: Record<string, string>) => own?.[id] ?? categoryOf(id).standard
 
 export const SEVERITY: Record<Severity, { name: string; color: string }> = {
-  critical: { name: 'חמור', color: '#c8102e' },
-  major: { name: 'בינוני', color: '#9a5b00' },
-  minor: { name: 'קל', color: '#2d5b8c' },
+  critical: { name: 'Critical', color: color.critical },
+  major: { name: 'Medium', color: color.medium },
+  minor: { name: 'Minor', color: color.minor },
 }
 
 export const DEFECT_STATUS: Record<DefectStatus, { name: string; short: string; color: string }> = {
-  open: { name: 'פתוח', short: 'פתוח', color: '#c8102e' },
-  contractor: { name: 'אצל הקבלן', short: 'אצל הקבלן', color: '#9a5b00' },
-  fixed: { name: 'הקבלן דיווח שתוקן', short: 'דווח כתוקן', color: '#2d5b8c' },
-  verified: { name: 'נבדק ונסגר', short: 'נסגר', color: '#1f7a4d' },
+  open: { name: 'Open', short: 'Open', color: color.critical },
+  contractor: { name: 'With contractor', short: 'With contractor', color: color.medium },
+  fixed: { name: 'Contractor reported fixed', short: 'Reported fixed', color: color.minor },
+  verified: { name: 'Checked and closed', short: 'Closed', color: color.verified },
 }
 export const STATUS_ORDER: DefectStatus[] = ['open', 'contractor', 'fixed', 'verified']
 
@@ -63,7 +64,7 @@ export const today = () => {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-export const fmtDate = (iso: string) => iso.split('-').reverse().join('.')
+export const fmtDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Phone photos are 3–8 MB; keep ~150 KB JPEGs so a project with hundreds of photos still fits. */
 export async function readPhoto(file: File, max = 1400): Promise<string> {

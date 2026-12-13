@@ -1,5 +1,5 @@
 // The plan assistant: describe the apartment or the change in plain Hebrew, and the drawing
-// updates. Every change goes through the editor's history, so "ביטול" always brings it back.
+// updates. Every change goes through the editor's history, so "Cancel" always brings it back.
 import { useEffect, useRef, useState } from "react";
 import { useEditor } from "../editor/store";
 import { useApp } from "../project/store";
@@ -14,18 +14,18 @@ interface Msg extends Turn {
 }
 
 const START = [
-  "דירת 3 חדרים",
-  "דירת 4 חדרים עם מרפסת",
-  "דירת 5 חדרים עם חדר עבודה",
+  "3-room apartment",
+  "4-room apartment with a balcony",
+  "5-room apartment with a study",
 ];
 const EDIT = [
-  "הגדל את הסלון ל-6 על 5",
-  "הוסף חדר עבודה 3 על 3",
-  "הוסף מרפסת",
-  "הקטן את המטבח",
-  "גובה תקרה 3",
+  "Make the living room 6 by 5",
+  "Add a study 3 by 3",
+  "Add a balcony",
+  "Make the kitchen smaller",
+  "Ceiling height 3",
 ];
-const TRACED = ["שנה את השם של הסלון לחדר מגורים", "גובה תקרה 2.8"];
+const TRACED = ["Rename the living room to Lounge", "Ceiling height 2.8"];
 
 export function AssistantPanel({
   projectId,
@@ -74,7 +74,7 @@ export function AssistantPanel({
           ops = r.ops;
           reply = r.reply;
         } catch {
-          note = "העוזר המקוון לא ענה, אז עניתי עם הפקודות המובנות.";
+          note = "The online assistant didn’t answer, so I used the built-in commands.";
           const r = readCommand(q);
           ops = r.ops;
           reply = r.help ?? "";
@@ -99,7 +99,7 @@ export function AssistantPanel({
         ...m,
         {
           role: "assistant",
-          text: [note, reply || "לא היה מה לשנות."].filter(Boolean).join("\n"),
+          text: [note, reply || "Nothing to change."].filter(Boolean).join("\n"),
           changed,
         },
       ]);
@@ -126,52 +126,52 @@ export function AssistantPanel({
     <section
       ref={win.ref}
       style={win.style}
-      className={`fixed bottom-3 left-3 z-30 flex flex-col overflow-hidden rounded-tool border border-graphite bg-sheet shadow-[0_12px_32px_-12px_#000] md:absolute md:bottom-4 md:left-4 ${min ? "w-60" : "h-[55dvh] w-[calc(100vw-1.5rem)] md:h-[min(560px,calc(100%-2rem))] md:w-[380px]"}`}
-      dir="rtl"
-      aria-label="עוזר התוכנית"
+      className={`fixed bottom-3 right-3 z-30 flex flex-col overflow-hidden rounded-control border border-ink bg-surface shadow-[0_12px_32px_-12px_#000] md:absolute md:bottom-4 md:right-4 ${min ? "w-60" : "h-[55dvh] w-[calc(100vw-1.5rem)] md:h-[min(560px,calc(100%-2rem))] md:w-[380px]"}`}
+      dir="ltr"
+      aria-label="Plan assistant"
     >
       {/* Title bar: drag to move the window, double-click to fold it. */}
       <header
         {...win.handle}
         onDoubleClick={(e) => !(e.target as HTMLElement).closest("button") && setMin((m) => !m)}
-        title="גררו כדי להזיז"
-        className={`flex cursor-grab touch-none select-none items-center gap-2 px-3 py-2 active:cursor-grabbing ${min ? "" : "border-b border-rule"}`}
+        title="Drag to move"
+        className={`flex cursor-grab touch-none select-none items-center gap-2 px-3 py-2 active:cursor-grabbing ${min ? "" : "border-b border-line"}`}
       >
         <span
-          className="grid size-7 place-items-center rounded-tool bg-survey text-sm font-bold text-graphite"
+          className="grid size-7 place-items-center rounded-control bg-action text-sm font-bold text-on-action"
           aria-hidden
         >
           AI
         </span>
         <div className="min-w-0 flex-1">
-          <div className="font-semibold leading-tight">עוזר התוכנית</div>
+          <div className="font-semibold leading-tight">Plan assistant</div>
           <div
-            className={`truncate text-xs text-pencil ${min ? "hidden" : ""}`}
+            className={`truncate text-xs text-muted ${min ? "hidden" : ""}`}
           >
-            {online ? "מחובר ל-Claude" : "פקודות בעברית. לחיבור Claude: הגדרות"}
+            {online ? "Connected to Claude" : "Short commands only. To connect Claude: Settings"}
           </div>
         </div>
         {win.moved && !min && (
           <button
             onClick={win.reset}
-            className="rounded-tool px-1.5 py-1 text-xs text-pencil hover:bg-black/5"
-            title="החזרה למקום הרגיל"
+            className="rounded-control px-1.5 py-1 text-xs text-muted hover:bg-black/5"
+            title="Back to the usual spot"
           >
-            למקום
+            Reset position
           </button>
         )}
         <button
           onClick={() => setMin((m) => !m)}
-          className="rounded-tool px-2 py-1 text-pencil hover:bg-black/5"
-          aria-label={min ? "פתיחת העוזר" : "מזעור העוזר"}
+          className="rounded-control px-2 py-1 text-muted hover:bg-black/5"
+          aria-label={min ? "Open the assistant" : "Minimize the assistant"}
           aria-expanded={!min}
         >
           {min ? "▢" : "—"}
         </button>
         <button
           onClick={onClose}
-          className="rounded-tool px-2 py-1 text-pencil hover:bg-black/5"
-          aria-label="סגירת העוזר"
+          className="rounded-control px-2 py-1 text-muted hover:bg-black/5"
+          aria-label="Close the assistant"
         >
           ✕
         </button>
@@ -183,10 +183,10 @@ export function AssistantPanel({
             className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm"
           >
             {!msgs.length && (
-              <p className="leading-relaxed text-pencil">
+              <p className="leading-relaxed text-muted">
                 {plan.walls.length
-                  ? "כתבו מה לשנות בתוכנית, ואני אעדכן את השרטוט. אפשר לבטל כל שינוי."
-                  : "תארו את הדירה, ואני אשרטט תוכנית ראשונה עם קירות, דלתות, חלונות וריהוט בסיסי. אחר כך אפשר לשנות במילים או ביד."}
+                  ? "Tell me what to change in the plan and I’ll update the drawing. Every change can be undone."
+                  : "Describe the apartment and I’ll draw a first plan with walls, doors, windows and basic furniture. Then change it in words or by hand."}
               </p>
             )}
             {msgs.map((m, i) => (
@@ -195,14 +195,14 @@ export function AssistantPanel({
                 data-role={m.role}
                 className={
                   m.role === "user"
-                    ? "ms-8 rounded-tool bg-graphite px-3 py-2 text-sheet"
+                    ? "ms-8 rounded-control bg-ink px-3 py-2 text-surface"
                     : "me-4 whitespace-pre-line leading-relaxed"
                 }
               >
                 {m.text}
               </div>
             ))}
-            {busy && <div className="text-pencil">משרטט…</div>}
+            {busy && <div className="text-muted">Drawing…</div>}
             {lastChanged && !busy && (
               <div className="flex flex-wrap gap-2">
                 <button
@@ -210,19 +210,19 @@ export function AssistantPanel({
                     useEditor.getState().undo(),
                     setMsgs((m) => [
                       ...m,
-                      { role: "assistant", text: "ביטלתי את השינוי האחרון." },
+                      { role: "assistant", text: "Undid the last change." },
                     ])
                   )}
-                  className="rounded-tool px-3 py-1.5 text-sm ring-1 ring-inset ring-rule hover:bg-black/[0.04]"
+                  className="rounded-control px-3 py-1.5 text-sm ring-1 ring-inset ring-line hover:bg-black/[0.04]"
                 >
-                  ביטול השינוי
+                  Undo change
                 </button>
                 {!inTour && (
                   <a
                     href={`#/p/${projectId}/tour`}
-                    className="rounded-tool bg-graphite px-3 py-1.5 text-sm text-sheet"
+                    className="rounded-control bg-ink px-3 py-1.5 text-sm text-surface"
                   >
-                    לסיור בתלת-ממד
+                    Open the 3D walkthrough
                   </a>
                 )}
               </div>
@@ -235,21 +235,21 @@ export function AssistantPanel({
                 key={s}
                 onClick={() => send(s)}
                 disabled={busy}
-                className="shrink-0 rounded-tool bg-black/[0.05] px-2.5 py-1.5 text-xs hover:bg-black/[0.09] disabled:opacity-40"
+                className="shrink-0 rounded-control bg-black/[0.05] px-2.5 py-1.5 text-xs hover:bg-black/[0.09] disabled:opacity-40"
               >
                 {s}
               </button>
             ))}
           </div>
           <form
-            className="flex gap-2 border-t border-rule p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            className="flex gap-2 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             onSubmit={(e) => {
               e.preventDefault();
               send(text);
             }}
           >
             <label className="sr-only" htmlFor="assistant-input">
-              מה לשרטט או לשנות
+              What to draw or change
             </label>
             <input
               id="assistant-input"
@@ -257,17 +257,17 @@ export function AssistantPanel({
               onChange={(e) => setText(e.target.value)}
               placeholder={
                 plan.walls.length
-                  ? "למשל: הגדל את חדר הילדים ב-1 מטר"
-                  : "למשל: דירת 4 חדרים עם מרפסת"
+                  ? "For example: make the kids room 1 meter bigger"
+                  : "For example: 4-room apartment with a balcony"
               }
-              className="min-w-0 flex-1 rounded-tool bg-sheet px-3 py-2 text-sm outline-none ring-1 ring-rule focus:ring-2 focus:ring-ink"
+              className="min-w-0 flex-1 rounded-control bg-surface px-3 py-2 text-sm outline-none ring-1 ring-line focus:ring-2 focus:ring-focus"
               autoComplete="off"
             />
             <button
               disabled={busy || !text.trim()}
-              className="rounded-tool bg-survey px-4 py-2 text-sm font-semibold text-graphite hover:bg-survey-deep disabled:opacity-40"
+              className="rounded-control bg-action px-4 py-2 text-sm font-semibold text-on-action hover:bg-action-hover disabled:opacity-40"
             >
-              שליחה
+              Send
             </button>
           </form>
         </>

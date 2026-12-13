@@ -39,7 +39,7 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
       expiresAt,
       defects: showDefects ? compactPlan(openDefects.map(({ id, no, x, y, z, category, severity, status, text }) => ({ id, no, x, y, z, category, severity, status, text }))) : undefined,
     })
-    const link: ShareLink = { id, label: label.trim() || 'לקוח', createdAt: Date.now(), expiresAt, stages, allowFinishes, revoked: false, url }
+    const link: ShareLink = { id, label: label.trim() || 'Client', createdAt: Date.now(), expiresAt, stages, allowFinishes, revoked: false, url }
     useApp.getState().update(project.id, (p) => ({ ...p, links: [link, ...p.links] }))
     setBusy(false)
   }
@@ -51,40 +51,40 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
   }
   const revoke = (l: ShareLink) => useApp.getState().update(project.id, (p) => ({ ...p, links: p.links.map((x) => (x.id === l.id ? { ...x, revoked: true } : x)) }))
   const whatsapp = (l: ShareLink) =>
-    `https://wa.me/?text=${encodeURIComponent(`שלום${l.label ? ' ' + l.label : ''}, זה הסיור התלת-ממדי בפרויקט "${project.name}". אפשר להסתובב בנכס ולהשאיר הערות במקום עצמו: ${l.url}`)}`
+    `https://wa.me/?text=${encodeURIComponent(`Hi${l.label ? ' ' + l.label : ''}, here is the 3D walkthrough of "${project.name}". You can walk around the property and leave comments right where they apply: ${l.url}`)}`
 
   return (
     <div className="h-full overflow-auto">
       <div className="mx-auto max-w-3xl space-y-6 p-6">
         <div>
-          <h2 className="text-xl font-semibold">קישור ללקוח</h2>
-          <p className="text-sm text-black/55">הלקוח נכנס בלי הרשמה, מסתובב בנכס, משאיר הערות בנקודות עצמן ובוחר גמרים. בסוף הוא שולח לכם את ההערות בלחיצה.</p>
+          <h2 className="text-xl font-semibold">Client link</h2>
+          <p className="text-sm text-muted">The client opens it without signing up, walks the property, leaves comments on the spots themselves and picks finishes. Then they send the comments back to you in one tap.</p>
         </div>
 
         {!pro.name && (
-          <div className="rounded-tool bg-amber-50 p-3 text-sm text-amber-800">
-            כדאי להוסיף את השם והטלפון שלכם ב<a className="underline" href="#/settings">הגדרות</a>, כדי שהלקוח יראה ממי הקישור.
+          <div className="rounded-control bg-amber-50 p-3 text-sm text-amber-800">
+            Add your name and phone in <a className="underline" href="#/settings">Settings</a> so the client sees who the link is from.
           </div>
         )}
 
         <div className={`${card} space-y-4 p-5`}>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm">
-              <span className="mb-1 block font-medium">למי הקישור</span>
-              <input className={input} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="שם הלקוח" />
+              <span className="mb-1 block font-medium">Who is the link for</span>
+              <input className={input} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Client name" />
             </label>
             <label className="block text-sm">
-              <span className="mb-1 block font-medium">תוקף</span>
+              <span className="mb-1 block font-medium">Valid for</span>
               <select className={input} value={days} onChange={(e) => setDays(+e.target.value)}>
-                {[3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} ימים</option>)}
+                {[3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} days</option>)}
               </select>
             </label>
           </div>
           <div className="text-sm">
-            <span className="mb-1 block font-medium">שלבים שהלקוח יראה</span>
+            <span className="mb-1 block font-medium">Stages the client sees</span>
             <div className="flex flex-wrap gap-2">
               {available.map((s) => (
-                <label key={s.id} className={`cursor-pointer rounded-tool px-3 py-1.5 ring-1 ${stages.includes(s.id) ? 'bg-graphite text-white ring-graphite' : 'ring-rule'}`}>
+                <label key={s.id} className={`cursor-pointer rounded-control px-3 py-1.5 ring-1 ${stages.includes(s.id) ? 'bg-action-soft font-bold text-on-action-soft ring-action-soft' : 'ring-line'}`}>
                   <input type="checkbox" className="hidden" checked={stages.includes(s.id)} onChange={(e) => setStages(e.target.checked ? [...stages, s.id] : stages.filter((x) => x !== s.id))} />
                   {s.name}
                 </label>
@@ -93,42 +93,42 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={allowFinishes} onChange={(e) => setAllowFinishes(e.target.checked)} />
-            הלקוח יכול לבחור שדרוגי גמר מהקטלוג ולראות את תוספת המחיר
+            The client can pick finish upgrades from the catalog and see the added cost
           </label>
           {openDefects.length > 0 && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={showDefects} onChange={(e) => setShowDefects(e.target.checked)} />
-              להציג ללקוח את {openDefects.length} הליקויים הפתוחים בסיור (בלי התמונות)
+              Show the client the {openDefects.length} open defects in the walkthrough (without photos)
             </label>
           )}
           <button className={accent} disabled={busy || !stages.length || !plan.walls.length} onClick={create}>
-            {busy ? 'יוצר…' : 'יצירת קישור'}
+            {busy ? 'Creating…' : 'Create link'}
           </button>
-          {!plan.walls.length && <div className="text-sm text-black/50">צריך לשרטט קירות לפני ששולחים קישור.</div>}
+          {!plan.walls.length && <div className="text-sm text-muted">Draw walls before you send a link.</div>}
         </div>
 
         <div className="space-y-3">
           {project.links.map((l) => {
             const expired = l.expiresAt < Date.now()
-            const state = l.revoked ? 'הושבת' : expired ? 'פג תוקף' : `בתוקף עד ${new Date(l.expiresAt).toLocaleDateString('he-IL')}`
+            const state = l.revoked ? 'Turned off' : expired ? 'Expired' : `Valid until ${new Date(l.expiresAt).toLocaleDateString('en-GB')}`
             return (
               <div key={l.id} className={`${card} p-4 ${l.revoked || expired ? 'opacity-60' : ''}`}>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="font-semibold">{l.label}</div>
-                  <span className="text-xs text-black/50">{state}</span>
-                  <span className="text-xs text-black/50">· {l.stages.map((s) => STAGES.find((x) => x.id === s)?.name).join(', ')}</span>
+                  <span className="text-xs text-muted">{state}</span>
+                  <span className="text-xs text-muted">· {l.stages.map((s) => STAGES.find((x) => x.id === s)?.name).join(', ')}</span>
                   {l.received && (
-                    <span className="rounded-tool bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
-                      התקבלו {l.received.count} הערות · {new Date(l.received.at).toLocaleDateString('he-IL')}
+                    <span className="rounded-control bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
+                      Received {l.received.count} comments · {new Date(l.received.at).toLocaleDateString('en-GB')}
                     </span>
                   )}
                 </div>
                 {!l.revoked && !expired && (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button className={ghost} onClick={() => copy(l)}>{copied === l.id ? 'הועתק ✓' : 'העתקת קישור'}</button>
-                    <a className={ghost} href={whatsapp(l)} target="_blank" rel="noreferrer">שליחה בוואטסאפ</a>
-                    <a className={ghost} href={l.url} target="_blank" rel="noreferrer">תצוגה כמו אצל הלקוח</a>
-                    <button className={`${ghost} text-redpen`} onClick={() => revoke(l)}>השבתת הקישור</button>
+                    <button className={ghost} onClick={() => copy(l)}>{copied === l.id ? 'Copied ✓' : 'Copy link'}</button>
+                    <a className={ghost} href={whatsapp(l)} target="_blank" rel="noreferrer">Send on WhatsApp</a>
+                    <a className={ghost} href={l.url} target="_blank" rel="noreferrer">Preview as client</a>
+                    <button className={`${ghost} text-critical`} onClick={() => revoke(l)}>Turn off link</button>
                   </div>
                 )}
               </div>
@@ -136,8 +136,8 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
           })}
         </div>
 
-        <p className="text-xs leading-relaxed text-black/45">
-          בשלב זה הנתונים נשמרים רק במכשיר הזה. "השבתה" מונעת ייבוא הערות מהקישור, אבל הלקוח עדיין יכול לפתוח את הסיור עד שתוקפו פג.
+        <p className="text-xs leading-relaxed text-muted">
+          For now, data is saved on this device only. "Turn off" stops comments from this link being imported, but the client can still open the walkthrough until it expires.
         </p>
       </div>
     </div>

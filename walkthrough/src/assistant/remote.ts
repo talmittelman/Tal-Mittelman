@@ -48,7 +48,7 @@ export async function askClaude(cfg: AssistantConfig, message: string, drawing: 
     body: JSON.stringify({ message, plan: summarize(drawing), history: history.slice(-8) }),
     signal: AbortSignal.timeout(60000),
   })
-  if (!res.ok) throw new Error(`השרת החזיר ${res.status}`)
+  if (!res.ok) throw new Error(`Server returned ${res.status}`)
   const data = (await res.json()) as { reply?: unknown; ops?: unknown }
   return { reply: typeof data.reply === 'string' ? data.reply : '', ops: clean(data.ops) }
 }

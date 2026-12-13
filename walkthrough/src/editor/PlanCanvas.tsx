@@ -13,7 +13,7 @@ type Drag =
 const SNAP_PX = 12 // screen pixels
 const ANGLE_SNAP_DEG = 7
 
-const fmt = (m: number) => `${m.toFixed(2)} מ'`
+const fmt = (m: number) => `${m.toFixed(2)} m`
 
 /** Snap a point to wall endpoints, then (if drawing from `from`) to horizontal/vertical/45°. */
 function snap(raw: Pt, walls: Wall[], scale: number, from: Pt | null, free: boolean): Pt {
@@ -303,7 +303,7 @@ export function PlanCanvas() {
               <g key={r.id} pointerEvents="none">
                 <rect x={x} y={y} width={w} height={h} fill={sel ? '#f5b54433' : '#22c55e1f'} stroke={sel ? '#f5b544' : '#22c55e'} strokeWidth={1.5 * k} strokeDasharray={`${6 * k} ${4 * k}`} />
                 <text x={x + w / 2} y={y + h / 2} fontSize={14 * k} fill="#fff" textAnchor="middle" dominantBaseline="middle" fontFamily="system-ui">
-                  {r.name} · {(w * h * mpp * mpp).toFixed(1)} מ"ר
+                  {r.name} · {(w * h * mpp * mpp).toFixed(1)} m²
                 </text>
               </g>
             )
@@ -364,7 +364,7 @@ export function PlanCanvas() {
         </g>
       </svg>
       <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/50 px-2 py-1 text-[11px] text-white/70">
-        גלגלת = זום · גרירה ברווח/כפתור ימני = הזזה · F = התאמה למסך · Shift = ביטול הצמדה
+        Wheel = zoom · Space-drag or right button = pan · F = fit to screen · Shift = no snapping
       </div>
     </div>
   )

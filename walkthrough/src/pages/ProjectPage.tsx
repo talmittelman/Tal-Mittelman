@@ -12,12 +12,12 @@ import { VisitsTab } from './tabs/VisitsTab'
 import { Shell } from './Shell'
 
 const TABS = [
-  { id: 'visits', label: 'ביקורים וליקויים' },
-  { id: 'plan', label: 'שרטוט תוכנית' },
-  { id: 'tour', label: 'סיור תלת-ממד' },
-  { id: 'finishes', label: 'גמרים' },
-  { id: 'share', label: 'קישור ללקוח' },
-  { id: 'comments', label: 'הערות לקוח' },
+  { id: 'visits', label: 'Visits and defects' },
+  { id: 'plan', label: 'Plan' },
+  { id: 'tour', label: '3D walkthrough' },
+  { id: 'finishes', label: 'Finishes' },
+  { id: 'share', label: 'Client link' },
+  { id: 'comments', label: 'Client comments' },
 ] as const
 
 export type TabId = (typeof TABS)[number]['id']
@@ -34,8 +34,8 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   if (!project || !plan) {
     return (
       <Shell>
-        <div className="p-10 text-center text-black/60">
-          הפרויקט לא נמצא בדפדפן הזה. <a className="underline" href="#/">לרשימת הפרויקטים</a>
+        <div className="p-10 text-center text-muted">
+          This project isn’t in this browser. <a className="underline" href="#/">Back to projects</a>
         </div>
       </Shell>
     )
@@ -51,13 +51,13 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   return (
     <Shell crumbs={<span className="font-medium">{project.name}</span>}>
       <div className="flex h-full flex-col">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-rule bg-sheet px-3">
+        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-3">
           {TABS.map((t) => (
-            <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id ? 'border-graphite font-semibold' : 'border-transparent text-pencil hover:text-graphite'}`}>
+            <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>
               {t.label}
-              {t.id === 'comments' && open > 0 && <span className="ms-1.5 rounded-tool bg-ochre px-1.5 text-xs tabular-nums text-white">{open}</span>}
-              {t.id === 'plan' && empty && <span className="ms-1.5 rounded-tool bg-survey px-1.5 text-xs font-semibold text-graphite">להתחיל כאן</span>}
-              {t.id === 'visits' && openDefects > 0 && <span className="ms-1.5 rounded-tool bg-redpen px-1.5 text-xs tabular-nums text-white">{openDefects}</span>}
+              {t.id === 'comments' && open > 0 && <span className="ms-1.5 rounded-control bg-medium px-1.5 text-xs tabular-nums text-white">{open}</span>}
+              {t.id === 'plan' && empty && <span className="ms-1.5 rounded-control bg-action px-1.5 text-xs font-semibold text-on-action">Start here</span>}
+              {t.id === 'visits' && openDefects > 0 && <span className="ms-1.5 rounded-control bg-critical px-1.5 text-xs tabular-nums text-white">{openDefects}</span>}
             </a>
           ))}
         </nav>

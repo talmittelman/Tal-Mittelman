@@ -1,0 +1,40 @@
+// Generated from design/tokens.json by scripts/tokens.mjs. Do not edit by hand.
+export const color = {
+  "canvas": "#f6f6f3",
+  "surface": "#ffffff",
+  "panel": "#edeeea",
+  "ink": "#1a1c1e",
+  "muted": "#5d6166",
+  "line": "#d5d7d3",
+  "line-strong": "#b9bcb7",
+  "action": "#0e6b50",
+  "action-hover": "#0b5a43",
+  "on-action": "#ffffff",
+  "action-soft": "#e4efe9",
+  "on-action-soft": "#0b4a38",
+  "critical": "#b3261e",
+  "medium": "#9a5b00",
+  "minor": "#3b5f8a",
+  "verified": "#0e6b50",
+  "focus": "#2b6cb0"
+} as const
+export const component = {
+  "button.primary-bg": "#0e6b50",
+  "button.primary-text": "#ffffff",
+  "button.secondary-bg": "#ffffff",
+  "button.secondary-border": "#b9bcb7",
+  "button.strong-bg": "#1a1c1e",
+  "chip.bg": "#ffffff",
+  "chip.border": "#d5d7d3",
+  "chip.selected-bg": "#e4efe9",
+  "chip.selected-text": "#0b4a38",
+  "defect-pin.critical": "#b3261e",
+  "defect-pin.medium": "#9a5b00",
+  "defect-pin.minor": "#3b5f8a",
+  "defect-pin.halo": "#ffffff",
+  "plan.ground": "#f6f6f3",
+  "plan.room": "#ffffff",
+  "plan.wall": "#1a1c1e",
+  "plan.label": "#5d6166",
+  "plan.grid": "#d5d7d3"
+} as const

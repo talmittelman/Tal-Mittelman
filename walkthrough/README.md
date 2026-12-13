@@ -6,7 +6,7 @@ The same plan becomes a 3D walkthrough the inspector's client can actually under
 They upload a plan (PDF or image), trace it, and send the client a time-limited link.
 The client walks through the property in 3D at eye height, across the build stages, picks finishes, and pins comments to the exact spot, all before anything is built.
 
-Same stack as `cosmos-atlas/`: Vite + React 19 + three + @react-three/fiber + drei + zustand + Tailwind. Hebrew, RTL.
+Same stack as `cosmos-atlas/`: Vite + React 19 + three + @react-three/fiber + drei + zustand + Tailwind. English, left to right. Design tokens in `design/` (see design/README.md).
 
 ```bash
 cd walkthrough
@@ -51,7 +51,7 @@ create_plan, add_room, resize_room, remove_room, rename_room, set_height. Genera
 room program (`drawing.program`), so "make the living room bigger" re-lays-out the apartment
 (`src/plan/generate.ts`). Traced plans only allow rename, remove and ceiling height.
 
-- **Without a server** the built-in Hebrew reader (`src/assistant/local.ts`) handles short commands.
+- **Without a server** the built-in reader (`src/assistant/local.ts`, English; Hebrew via `local.he.ts`) handles short commands.
 - **With Claude**: deploy `supabase/functions/plan-assistant` and paste its URL and anon key in
   Settings. The Claude API key lives only in the function's secrets.
 
@@ -100,5 +100,5 @@ call the function: set a monthly spend limit in the Claude Console until the app
 ## Not yet
 - Accounts, a backend (Supabase), and real revocable links.
 - Generating a plan from requirements (rooms and sizes), the "from scratch" path in the spec.
-- English UI (texts are in Hebrew in the components; extract to a dictionary when English is needed).
+- A language switch (UI text is English in the components; the Hebrew version is in git history before the English switch).
 - Non-rectangular rooms, multiple floors, real furniture models.
