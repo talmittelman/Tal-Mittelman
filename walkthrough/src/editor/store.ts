@@ -14,6 +14,8 @@ type State = {
   future: Drawing[]
   tool: Tool
   selectedId: string | null
+  /** Where along the picked wall it was clicked (0..1), for "door here" fixes. */
+  pickedAt: number | null
   calibration: { a: Pt; b: Pt } | null
   /** Show the uploaded plan image under the drawing. */
   showImage: boolean
@@ -21,7 +23,7 @@ type State = {
 
   open: (projectId: string, d: Drawing) => void
   setTool: (t: Tool) => void
-  select: (id: string | null) => void
+  select: (id: string | null, at?: number) => void
   commit: (fn: (p: Drawing) => Drawing) => void
   undo: () => void
   redo: () => void
@@ -36,6 +38,10 @@ type State = {
   addRoom: (a: Pt, b: Pt) => void
   updateRoom: (id: string, patch: Partial<RoomRect>) => void
   deleteSelected: () => void
+  /** Fix a misread spot: open a gap (passage) of the given width in a wall, splitting it in two. */
+  openGap: (wallId: string, t: number, widthM: number) => void
+  /** Turn a door into a window or back, with that kind's usual height and sill. */
+  switchKind: (id: string) => void
 }
 
 const ROOM_NAMES = ['Living room', 'Kitchen', 'Bedroom', 'Bathroom', 'Safe room', 'Hall', 'Balcony']
@@ -47,6 +53,7 @@ export const useEditor = create<State>((set, get) => ({
   future: [],
   tool: 'select',
   selectedId: null,
+  pickedAt: null,
   calibration: null,
   showImage: true,
   toggleImage: () => set({ showImage: !get().showImage }),
@@ -66,7 +73,7 @@ export const useEditor = create<State>((set, get) => ({
     })
   },
   setTool: (tool) => set({ tool, calibration: null, selectedId: tool === 'select' ? get().selectedId : null }),
-  select: (selectedId) => set({ selectedId }),
+  select: (selectedId, at) => set({ selectedId, pickedAt: at ?? null }),
 
   commit: (fn) => {
     const { plan, past } = get()
@@ -157,6 +164,37 @@ export const useEditor = create<State>((set, get) => ({
       rooms: p.rooms.filter((r) => r.id !== id),
     }))
     set({ selectedId: null })
+  },
+  openGap: (wallId, t, widthM) => {
+    const { plan } = get()
+    const w = plan.walls.find((x) => x.id === wallId)
+    if (!w) return
+    const len = wallLengthM(w, plan.metersPerPx)
+    const half = Math.min(widthM, len) / 2 / Math.max(len, 1e-6)
+    const t0 = Math.max(0, t - half), t1 = Math.min(1, t + half)
+    const at = (u: number) => ({ x: w.a.x + (w.b.x - w.a.x) * u, y: w.a.y + (w.b.y - w.a.y) * u })
+    const first = { ...w, id: uid(), b: at(t0) }
+    const second = { ...w, id: uid(), a: at(t1) }
+    const keep = [first, second].filter((p) => wallLengthM(p, plan.metersPerPx) >= 0.05)
+    get().commit((p) => ({
+      ...p,
+      walls: [...p.walls.filter((x) => x.id !== wallId), ...keep],
+      // openings keep their place on whichever piece they fall on; ones inside the gap go
+      openings: p.openings.flatMap((o) => {
+        if (o.wallId !== wallId) return [o]
+        if (o.t < t0 && t0 > 0) return [{ ...o, wallId: first.id, t: o.t / t0 }]
+        if (o.t > t1 && t1 < 1) return [{ ...o, wallId: second.id, t: (o.t - t1) / (1 - t1) }]
+        return []
+      }),
+    }))
+    set({ selectedId: null, pickedAt: null })
+  },
+  switchKind: (id) => {
+    const o = get().plan.openings.find((x) => x.id === id)
+    if (!o) return
+    const kind: OpeningKind = o.kind === 'door' ? 'window' : 'door'
+    const d = DEFAULTS[kind]
+    get().updateOpening(id, { kind, height: d.height, sill: d.sill })
   },
 }))
 

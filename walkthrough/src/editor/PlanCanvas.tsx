@@ -272,7 +272,7 @@ export function PlanCanvas() {
       return
     }
     const w = hitWall(raw)
-    if (w) return st.select(w.wall.id)
+    if (w) return st.select(w.wall.id, w.t)
     const rm = hitRoom(raw)
     st.select(rm?.id ?? null)
     setGesture({ kind: 'pan', sx: e.clientX, sy: e.clientY, v: view })
