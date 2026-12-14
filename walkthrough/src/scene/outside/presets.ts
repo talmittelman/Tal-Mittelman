@@ -30,7 +30,7 @@ export const OUTSIDE: Record<OutsideView, OutsidePreset> = {
     sky: { turbidity: 5, rayleigh: 1.3, mie: 0.004, mieG: 0.8 },
     fill: { sky: '#dce8f6', ground: '#b5a690', intensity: 0.33 },
     fog: { color: '#c9d4de', near: 120, far: 900 },
-    exposure: 1.0, lamps: 0.6,
+    exposure: 1.0, lamps: 1.1,
   },
   beach: {
     id: 'beach', name: 'Beach', hint: 'Sand, palms and the sea, bright midday',
@@ -38,7 +38,7 @@ export const OUTSIDE: Record<OutsideView, OutsidePreset> = {
     sky: { turbidity: 3, rayleigh: 1.6, mie: 0.003, mieG: 0.85 },
     fill: { sky: '#cfe6fa', ground: '#e8d6b4', intensity: 0.39 },
     fog: { color: '#d4e6f2', near: 200, far: 1600 },
-    exposure: 0.95, lamps: 0.3,
+    exposure: 0.95, lamps: 0.8,
   },
   sea: {
     id: 'sea', name: 'Open sea', hint: 'Nothing but water to the horizon, soft afternoon light',
@@ -46,7 +46,7 @@ export const OUTSIDE: Record<OutsideView, OutsidePreset> = {
     sky: { turbidity: 4, rayleigh: 1.8, mie: 0.005, mieG: 0.85 },
     fill: { sky: '#cfe0f2', ground: '#8aa4b4', intensity: 0.36 },
     fog: { color: '#d6e2ec', near: 200, far: 1800 },
-    exposure: 1.0, lamps: 0.5,
+    exposure: 1.0, lamps: 1.0,
   },
   forest: {
     id: 'forest', name: 'Forest', hint: 'Pines and oaks all around, dappled morning light',
@@ -54,7 +54,7 @@ export const OUTSIDE: Record<OutsideView, OutsidePreset> = {
     sky: { turbidity: 6, rayleigh: 1.4, mie: 0.006, mieG: 0.8 },
     fill: { sky: '#d6e6ee', ground: '#6f7a52', intensity: 0.36 },
     fog: { color: '#c3d0c8', near: 60, far: 520 },
-    exposure: 1.0, lamps: 0.6,
+    exposure: 1.0, lamps: 1.1,
   },
   mountains: {
     id: 'mountains', name: 'Mountains', hint: 'Alpine meadow and snowy peaks, crisp clear air',
@@ -62,7 +62,7 @@ export const OUTSIDE: Record<OutsideView, OutsidePreset> = {
     sky: { turbidity: 2, rayleigh: 1.1, mie: 0.002, mieG: 0.8 },
     fill: { sky: '#d2e4f6', ground: '#8f9a6e', intensity: 0.36 },
     fog: { color: '#cbd8e6', near: 300, far: 2600 },
-    exposure: 0.95, lamps: 0.4,
+    exposure: 0.95, lamps: 0.9,
   },
   desert: {
     id: 'desert', name: 'Desert', hint: 'Sand dunes and warm late-afternoon sun',
@@ -70,7 +70,7 @@ export const OUTSIDE: Record<OutsideView, OutsidePreset> = {
     sky: { turbidity: 9, rayleigh: 2.2, mie: 0.008, mieG: 0.85 },
     fill: { sky: '#e4dccb', ground: '#d4a873', intensity: 0.36 },
     fog: { color: '#e6d3b8', near: 150, far: 1400 },
-    exposure: 0.95, lamps: 0.5,
+    exposure: 0.95, lamps: 1.0,
   },
   park: {
     id: 'park', name: 'Park', hint: 'Lawns, trees and a pond below, low houses beyond',
@@ -78,7 +78,7 @@ export const OUTSIDE: Record<OutsideView, OutsidePreset> = {
     sky: { turbidity: 4, rayleigh: 1.3, mie: 0.004, mieG: 0.8 },
     fill: { sky: '#d8e8f4', ground: '#7d8f5a', intensity: 0.36 },
     fog: { color: '#cad8e0', near: 120, far: 900 },
-    exposure: 1.0, lamps: 0.5,
+    exposure: 1.0, lamps: 1.0,
   },
   'night-city': {
     id: 'night-city', name: 'City at night', hint: 'Lit windows and a dark sky, lamps on inside',
@@ -86,7 +86,7 @@ export const OUTSIDE: Record<OutsideView, OutsidePreset> = {
     sky: { turbidity: 10, rayleigh: 0.5, mie: 0.005, mieG: 0.8 },
     fill: { sky: '#1b2436', ground: '#141313', intensity: 0.15 },
     fog: { color: '#0d121c', near: 150, far: 1000 },
-    exposure: 1.15, lamps: 2.2, night: true,
+    exposure: 1.0, lamps: 1.5, night: true,
   },
 }
 

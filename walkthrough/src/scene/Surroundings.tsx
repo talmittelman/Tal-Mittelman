@@ -21,6 +21,7 @@ import {
   SRGBColorSpace,
   Vector2,
   type Material,
+  type Texture,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { makeFbm } from '../lib/textures'
@@ -29,6 +30,9 @@ import { boxGeo, mat } from './kit'
 import { type OutsideView } from './outside/presets'
 
 const GROUND_Y = -14
+
+/** Sky reflection map for outdoor surfaces (water), set by TourCanvas for the current view. */
+export const outdoorEnv: { current: Texture | null } = { current: null }
 
 function rng(seed: number) {
   return () => {
@@ -63,7 +67,7 @@ function facadeTextures(style: number, night: boolean) {
   const rand = rng(97 + style * 13)
   const walls = ['#ddd3c3', '#c9bfae', '#b9b2a8', '#d8c7ae', '#a9a7a2']
   const wall = walls[style % walls.length]
-  const lit: boolean[] = Array.from({ length: 8 }, () => rand() < 0.45)
+  const lit: boolean[] = Array.from({ length: 8 }, () => rand() < 0.3)
   const W = 256
   const H = 427
   const bay = W / 2
@@ -197,7 +201,7 @@ function Terrain({ cx, cz, size, base, alt, relief, flat, seed = 1, shape }: { c
 function Water({ cx, cz, color, from }: { cx: number; cz: number; color: string; from: number }) {
   const material = useMemo(() => {
     const n1 = waterNormals()
-    const m = new MeshStandardMaterial({ color, roughness: 0.08, metalness: 0.0, normalMap: n1, normalScale: new Vector2(0.35, 0.35), envMapIntensity: 1.6 })
+    const m = new MeshStandardMaterial({ color, roughness: 0.12, metalness: 0.0, normalMap: n1, normalScale: new Vector2(0.3, 0.3), envMapIntensity: 1.0 })
     n1.repeat.set(160, 160)
     return m
   }, [color])
@@ -205,6 +209,11 @@ function Water({ cx, cz, color, from }: { cx: number; cz: number; color: string;
     const t = material.normalMap!
     t.offset.x += dt * 0.004
     t.offset.y += dt * 0.007
+    // Mirror the sky, not the indoor studio lighting.
+    if (material.envMap !== outdoorEnv.current) {
+      material.envMap = outdoorEnv.current
+      material.needsUpdate = true
+    }
   })
   return (
     <mesh position={[cx, GROUND_Y + 0.4, cz - from - 2000]} rotation={[-Math.PI / 2, 0, 0]} material={material} userData={{ walk: false }}>
@@ -338,7 +347,7 @@ function Buildings({ blocks, night }: { blocks: Block[]; night?: boolean }) {
     () =>
       Array.from({ length: 5 }, (_, s) => {
         const { map, emissive } = facadeTextures(s, !!night)
-        const facade = new MeshStandardMaterial({ map, roughness: 0.85, emissiveMap: emissive, emissive: emissive ? new Color('#ffffff') : new Color('#000000'), emissiveIntensity: night ? 1.4 : 0 })
+        const facade = new MeshStandardMaterial({ map, roughness: 0.85, emissiveMap: emissive, emissive: emissive ? new Color('#ffffff') : new Color('#000000'), emissiveIntensity: night ? 0.9 : 0 })
         const roof = mat({ surface: 'concrete', color: night ? '#3a3a3a' : '#bdb8b0' })
         // Box faces: +x, -x, +y (roof), -y, +z, -z.
         return [facade, facade, roof, roof, facade, facade] as Material[]
@@ -469,28 +478,31 @@ export function Surroundings({ cx, cz, sx, sz, view = 'city' }: { cx: number; cz
       case 'beach':
         return (
           <>
-            <Terrain cx={cx} cz={cz} size={3000} base="#e4d2ae" alt="#d6c09a" relief={6} flat={60} />
-            <Water cx={cx} cz={cz} color="#1f6f86" from={60} />
-            <Trees kind="palm" leaf={['#4d7a3a', '#6e9444']} spots={scatter(9, Math.round(46 * few), cx, cz, 18, 160, north(45))} />
+            <Terrain cx={cx} cz={cz} size={3000} base="#e8dcc2" alt="#dccdaa" relief={0} flat={1} shape={(_x, z) => (z < -40 ? Math.max(-6, (z + 40) * 0.06) : Math.min(5, (z + 40) * 0.01))} />
+            <Water cx={cx} cz={cz} color="#1c7f93" from={46} />
+            {/* Wet sand and a line of foam where the water meets the beach. */}
+            <mesh position={[cx, GROUND_Y + 0.42, cz - 48]} rotation={[-Math.PI / 2, 0, 0]} material={mat({ color: '#f4f8f8', rough: 0.6 })} userData={{ walk: false }}>
+              <planeGeometry args={[3000, 1.6]} />
+            </mesh>
+            <Trees kind="palm" leaf={['#4d7a3a', '#6e9444']} spots={scatter(9, Math.round(60 * few), cx, cz, 14, 90, north(36))} />
             <Houses spots={scatter(19, Math.round(24 * few), cx, cz + 200, 0, 220, (_x, z) => z > cz + 80)} />
-            <Mountains cx={cx} cz={cz + 1400} snow={false} />
           </>
         )
       case 'sea':
         return (
           <>
-            <Terrain cx={cx} cz={cz} size={2400} base="#8c8a78" alt="#6f7259" relief={18} flat={40} seed={3} />
-            <Water cx={cx} cz={cz} color="#1b5a73" from={18} />
+            <Terrain cx={cx} cz={cz} size={2400} base="#7f8a62" alt="#93966f" relief={0} flat={1} seed={3} shape={(x, z) => (z < -14 ? Math.max(-8, (z + 14) * 0.5) : Math.min(14, (z + 14) * 0.03) + Math.sin(x * 0.02) * 1.5)} />
+            <Water cx={cx} cz={cz} color="#1b5f7a" from={12} />
             <Houses spots={scatter(29, Math.round(18 * few), cx, cz, 40, 260, (_x, z) => z > cz + 30)} />
-            <Trees kind="pine" leaf={['#3e5a3a', '#56704a']} spots={scatter(31, Math.round(40 * few), cx, cz, 30, 300, (_x, z) => z > cz + 10)} />
+            <Trees kind="pine" leaf={['#3e5a3a', '#56704a']} spots={scatter(31, Math.round(60 * few), cx, cz, 30, 300, (_x, z) => z > cz + 10)} />
           </>
         )
       case 'forest':
         return (
           <>
             <Terrain cx={cx} cz={cz} size={3000} base="#55663a" alt="#6c7a45" relief={40} flat={40} seed={11} />
-            <Trees kind="pine" leaf={['#2f4a2f', '#486645']} spots={scatter(13, Math.round(420 * few), cx, cz, 22, 520)} />
-            <Trees kind="broad" leaf={['#4a6a33', '#7a8e45']} spots={scatter(17, Math.round(180 * few), cx, cz, 20, 400)} />
+            <Trees kind="pine" leaf={['#2f4a2f', '#486645']} spots={[...scatter(13, Math.round(520 * few), cx, cz, 22, 240), ...scatter(14, Math.round(500 * few), cx, cz, 240, 700)].map((t) => ({ ...t, s: t.s * 1.5 }))} />
+            <Trees kind="broad" leaf={['#4a6a33', '#7a8e45']} spots={scatter(17, Math.round(260 * few), cx, cz, 20, 300).map((t) => ({ ...t, s: t.s * 1.3 }))} />
           </>
         )
       case 'mountains':
@@ -498,7 +510,7 @@ export function Surroundings({ cx, cz, sx, sz, view = 'city' }: { cx: number; cz
           <>
             <Terrain cx={cx} cz={cz} size={1600} base="#6f8a45" alt="#8a9a55" relief={30} flat={40} seed={21} />
             <Mountains cx={cx} cz={cz} snow />
-            <Trees kind="pine" leaf={['#2c472e', '#41613f']} spots={scatter(23, Math.round(220 * few), cx, cz, 40, 600)} />
+            <Trees kind="pine" leaf={['#2c472e', '#41613f']} spots={scatter(23, Math.round(420 * few), cx, cz, 40, 600).map((t) => ({ ...t, s: t.s * 1.4 }))} />
           </>
         )
       case 'desert':

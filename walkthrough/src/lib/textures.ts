@@ -323,7 +323,7 @@ function render(s: Surface, S: number): Layers {
 }
 
 const NORMAL_STRENGTH: Record<Surface, number> = {
-  oak: 6, deck: 8, wood: 3, porcelain: 6, stone: 1, tile: 6, plaster: 0.9, concrete: 4, screed: 3, fabric: 3, leather: 2,
+  oak: 6, deck: 8, wood: 3, porcelain: 6, stone: 1, tile: 6, plaster: 0.45, concrete: 1.2, screed: 0.9, fabric: 3, leather: 2,
 }
 
 function toCanvas(S: number, fill: (data: Uint8ClampedArray) => void) {

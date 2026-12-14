@@ -163,7 +163,7 @@ export const M = {
   lacquer: (color = '#f1efea') => mat({ color, rough: 0.35, coat: 0.4 }),
   matte: (color = '#f1efea') => mat({ color, rough: 0.75 }),
   metal: (color = '#2a2c2f') => mat({ color, rough: 0.38, metal: 0.85 }),
-  steel: () => mat({ color: '#d4d7d9', rough: 0.3, metal: 0.75 }),
+  steel: () => mat({ color: '#dfe2e3', rough: 0.3, metal: 0.6 }),
   brass: () => mat({ color: '#c9a46a', rough: 0.3, metal: 1 }),
   ceramic: (color = '#f7f6f2') => mat({ color, rough: 0.08, coat: 1 }),
   stone: (color = '#ffffff') => mat({ color, surface: 'stone', rough: 1, relief: 0.4, coat: 0.3 }),
