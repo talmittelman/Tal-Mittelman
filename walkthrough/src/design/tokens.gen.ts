@@ -32,9 +32,18 @@ export const component = {
   "defect-pin.medium": "#9a5b00",
   "defect-pin.minor": "#3b5f8a",
   "defect-pin.halo": "#ffffff",
-  "plan.ground": "#f6f6f3",
-  "plan.room": "#ffffff",
-  "plan.wall": "#1a1c1e",
-  "plan.label": "#5d6166",
-  "plan.grid": "#d5d7d3"
+  "plan.ground": "#e9e9e4",
+  "plan.room": "#fdfdfb",
+  "plan.wall": "#2a2d31",
+  "plan.wall-edge": "#0f1113",
+  "plan.label": "#1a1c1e",
+  "plan.sub": "#5d6166",
+  "plan.grid": "#c9cbc4",
+  "plan.dim": "#5d6166",
+  "plan.glass": "#bcd6e6",
+  "plan.room-wet": "#dfeaf0",
+  "plan.room-sleep": "#f3ecdf",
+  "plan.room-live": "#f8f5ee",
+  "plan.room-out": "#e3ecdd",
+  "plan.you": "#b3261e"
 } as const

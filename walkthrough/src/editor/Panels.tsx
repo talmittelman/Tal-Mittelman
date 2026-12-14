@@ -57,7 +57,7 @@ export const TOOLS: { id: Tool; label: string; key: string }[] = [
 ]
 
 const HINT: Record<Tool, string> = {
-  select: 'Pick a wall, door or room to edit it. Drag the paper to move.',
+  select: 'Pick a wall, door or room to edit it. Drag a wall to slide it, drag the paper to move around.',
   wall: 'Drag to draw a wall, or click its two ends. Ends snap to other walls.',
   door: 'Click a wall to place a door.',
   window: 'Click a wall to place a window.',
@@ -174,7 +174,7 @@ function Selection() {
           {head('Wall', `${wallLengthM(wall, plan.metersPerPx).toFixed(2)} m long`)}
           <Num label="Thickness" value={wall.thickness} step={0.01} onChange={(v) => s.updateWall(wall.id, { thickness: v })} />
           <Num label="Height" value={wall.height} onChange={(v) => s.updateWall(wall.id, { height: v })} />
-          <p className="text-xs text-muted">Drag the round ends on the plan to change its length.</p>
+          <p className="text-xs text-muted">Drag the wall to slide it sideways; the walls and rooms it meets follow. Drag its round ends to change its length.</p>
           {s.pickedAt !== null && (
             <div className="space-y-2 rounded-control bg-panel p-3">
               <p className="text-xs text-muted">Misread? Fix the spot you clicked:</p>
@@ -206,7 +206,7 @@ function Selection() {
             <span className="mb-1 block text-muted">Name</span>
             <input className={`${field} w-full`} value={room.name} onChange={(e) => s.updateRoom(room.id, { name: e.target.value })} />
           </label>
-          <p className="text-xs text-muted">Pick the flooring in Finishes.</p>
+          <p className="text-xs text-muted">Drag a corner on the plan to resize it. Pick the flooring in Finishes.</p>
           <button className={del} onClick={s.deleteSelected}>Delete room</button>
         </>
       )}
@@ -244,12 +244,12 @@ export function Inspector() {
   )
 }
 
-/** Desktop, when the 3D walk takes the side of the screen: the picked item as a card on the sheet. */
+/** Desktop, when the 3D walk takes the side of the screen: the picked item as a card in the corner of the walk, clear of the sheet. */
 export function InspectorCard() {
   const picked = usePicked()
   if (!picked) return null
   return (
-    <div className="absolute bottom-16 right-3 z-20 hidden max-h-[70%] w-72 overflow-y-auto rounded-button border border-line bg-surface p-4 shadow-[0_10px_30px_-12px_rgb(26_28_30/0.35)] md:block" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+    <div className="absolute right-3 top-3 z-20 hidden max-h-[calc(100%-5.5rem)] w-72 overflow-y-auto rounded-button border border-line bg-surface p-4 shadow-[0_10px_30px_-12px_rgb(26_28_30/0.35)] md:block" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
       <Selection />
     </div>
   )

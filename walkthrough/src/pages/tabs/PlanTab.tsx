@@ -120,12 +120,12 @@ export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
             )}
             {assistant && <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />}
             <Inspector />
-            {view === 'split' && <InspectorCard />}
           </main>
         )}
         {view !== 'plan' && (
           <section className={view === 'split' ? 'relative w-[46%] shrink-0 border-s border-line' : 'relative min-w-0 flex-1'} aria-label="3D walk">
             <PlanWalk project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} map={view === 'walk'} />
+            {view === 'split' && <InspectorCard />}
           </section>
         )}
         {view === 'plan' && <InspectorColumn />}
