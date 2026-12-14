@@ -175,6 +175,16 @@ function Selection() {
           <Num label="Thickness" value={wall.thickness} step={0.01} onChange={(v) => s.updateWall(wall.id, { thickness: v })} />
           <Num label="Height" value={wall.height} onChange={(v) => s.updateWall(wall.id, { height: v })} />
           <p className="text-xs text-muted">Drag the round ends on the plan to change its length.</p>
+          {s.pickedAt !== null && (
+            <div className="space-y-2 rounded-control bg-panel p-3">
+              <p className="text-xs text-muted">Misread? Fix the spot you clicked:</p>
+              <div className="grid grid-cols-3 gap-1.5">
+                <button className={quiet} onClick={() => s.addOpening(wall.id, s.pickedAt!, 'door')}>Door</button>
+                <button className={quiet} onClick={() => s.addOpening(wall.id, s.pickedAt!, 'window')}>Window</button>
+                <button className={quiet} title="Take out a 1 m piece of wall, for an open passage" onClick={() => s.openGap(wall.id, s.pickedAt!, 1)}>Opening</button>
+              </div>
+            </div>
+          )}
           <button className={del} onClick={s.deleteSelected}>Delete wall</button>
         </>
       )}
@@ -185,6 +195,7 @@ function Selection() {
           <Num label="Height" value={opening.height} onChange={(v) => s.updateOpening(opening.id, { height: v })} />
           {opening.kind === 'window' && <Num label="Sill height" value={opening.sill} onChange={(v) => s.updateOpening(opening.id, { sill: v })} />}
           <p className="text-xs text-muted">Drag it along its wall on the plan to move it.</p>
+          <button className={quiet} onClick={() => s.switchKind(opening.id)}>Make it a {opening.kind === 'door' ? 'window' : 'door'}</button>
           <button className={del} onClick={s.deleteSelected}>Delete {opening.kind}</button>
         </>
       )}
