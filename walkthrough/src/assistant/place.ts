@@ -13,6 +13,8 @@ type Box = { x0: number; z0: number; x1: number; z1: number }
 
 const INSET = 0.12 // half an inner wall
 const GAP = 0.06 // between pieces
+/** Wall pieces that still look right standing in the room. */
+const STANDALONE = new Set<FurnitureKind>(['sofa', 'sectional', 'bench', 'desk'])
 const STEP = 0.1
 const an = (s: string) => `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`
 
@@ -283,8 +285,8 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
         }
       }
     }
-    // Tall pieces (bookcase, wardrobe, fridge…) must stand against a wall; lower ones may stand free if no wall is left.
-    if (spec.mount === 'free' || (!cands.length && !tall)) {
+    // Wall pieces stay on a wall (a TV in mid-room reads as a mistake); only a few may stand free when no wall is left.
+    if (spec.mount === 'free' || (!cands.length && STANDALONE.has(ask.kind))) {
       const [fw, fd] = size
       for (let x = room.x0 + Math.min(fw, fd) / 2; x <= room.x1 - Math.min(fw, fd) / 2 + 1e-6; x += STEP) {
         for (let z = room.z0 + Math.min(fw, fd) / 2; z <= room.z1 - Math.min(fw, fd) / 2 + 1e-6; z += STEP) {
