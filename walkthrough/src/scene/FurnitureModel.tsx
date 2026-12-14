@@ -252,7 +252,7 @@ function model(f: Furniture): ReactNode {
           <Cushion p={[0, 0.55, 0.2]} s={[w - 0.02, 0.08, d * 0.66]} m={M.linen(c ? '#e9e4da' : '#dfe3e4')} />
           <Cushion p={[0, 0.6, d / 2 - 0.3]} s={[w + 0.02, 0.05, 0.42]} m={M.fabric('#7e8f9a')} />
           {[-1, 1].map((sx) => (
-            <Cushion key={sx} p={[sx * (w / 4 - 0.01), 0.62, -d / 2 + 0.3]} s={[w / 2 - 0.12, 0.14, 0.38]} m={M.linen('#ffffff')} rot={[-0.35, 0, 0]} />
+            <RBox key={sx} p={[sx * (w / 4 - 0.01), 0.69, -d / 2 + 0.27]} s={[w / 2 - 0.14, 0.42, 0.15]} r={0.07} m={M.linen('#ffffff')} rot={[-0.45, 0, 0]} />
           ))}
           <Cushion p={[0, 0.7, -d / 2 + 0.05]} s={[w + 0.08, 1.0, 0.1]} m={fab} />
         </>
@@ -294,12 +294,19 @@ function model(f: Furniture): ReactNode {
     case 'bathtub': {
       const porc = M.ceramic(c ?? '#f7f6f2')
       const rim = 0.07
+      const floorY = 0.14
       return (
         <>
-          <RBox p={[0, h / 2, 0]} s={[w, h, d]} r={0.03} m={porc} />
-          {/* Recessed basin: water-blue inside, with rounded rim. */}
-          <RBox p={[0, h - 0.004, 0]} s={[w - rim * 2, 0.01, d - rim * 2]} r={0.004} m={mat({ color: '#cfe0e6', rough: 0.05, coat: 1 })} shadow={false} />
-          <Tap p={[-w / 2 + 0.04, h, 0]} reach={0.14} />
+          {/* A real hollow tub: four rounded walls around a recessed floor. */}
+          <RBox p={[0, floorY / 2, 0]} s={[w - 0.02, floorY, d - 0.02]} r={0.02} m={porc} />
+          {[-1, 1].map((sx) => (
+            <RBox key={`x${sx}`} p={[sx * (w / 2 - rim / 2), h / 2, 0]} s={[rim, h, d]} r={0.03} m={porc} />
+          ))}
+          {[-1, 1].map((sz) => (
+            <RBox key={`z${sz}`} p={[0, h / 2, sz * (d / 2 - rim / 2)]} s={[w, h, rim]} r={0.03} m={porc} />
+          ))}
+          <Leg p={[w / 2 - 0.3, floorY + 0.003, 0]} h={0.006} r0={0.025} m={M.steel()} shadow={false} />
+          <Tap p={[-w / 2 + 0.035, h, 0]} reach={0.14} />
         </>
       )
     }
@@ -320,7 +327,7 @@ function model(f: Furniture): ReactNode {
           <Ball p={[0, 0.33, 0.05]} r={0.2} scale={[0.9, 0.55, 1.35]} m={M.ceramic()} />
           <RBox p={[0, 0.42, 0.04]} s={[0.36, 0.025, 0.48]} r={0.012} m={M.ceramic('#fbfaf7')} />
           <RBox p={[0, 0.58, -d / 2 + 0.08]} s={[w, 0.5, 0.16]} r={0.03} m={M.ceramic()} />
-          <RBox p={[0, 0.95, -d / 2 + 0.003]} s={[0.24, 0.16, 0.012]} r={0.006} m={M.steel()} />
+          <RBox p={[0, 0.835, -d / 2 + 0.08]} s={[0.14, 0.012, 0.07]} r={0.005} m={M.steel()} shadow={false} />
         </>
       )
     case 'plant':
