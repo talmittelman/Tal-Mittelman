@@ -11,6 +11,7 @@ import type { TourMarker } from '../scene/Pins'
 import { TourCanvas } from '../scene/TourCanvas'
 import { isTouch, useTour } from '../store/useTour'
 import { Hud } from '../ui/Hud'
+import { FurnitureBar } from './FurnitureBar'
 
 export interface TourViewProps {
   plan: Plan
@@ -35,6 +36,10 @@ export interface TourViewProps {
   toolbar?: ReactNode
   /** The small map in the corner. Off when the plan itself is on screen next to the walk. */
   map?: boolean
+  /** The professional's own project: furniture can be picked, dragged and turned in the walk. */
+  editable?: boolean
+  /** Show the picked piece's bar on top of the walk. Off where the page shows its own card for it. */
+  editBar?: boolean
 }
 
 const chip = 'rounded-[8px] px-3 py-2 text-sm transition-colors'
@@ -47,6 +52,11 @@ export function TourView(props: TourViewProps) {
   const mode = useTour((s) => s.mode)
   const pending = useTour((s) => s.pending)
   const [text, setText] = useState('')
+  const editable = !!props.editable && stage === 'furniture'
+  useEffect(() => {
+    useTour.getState().setEditFurniture(editable)
+    return () => useTour.getState().setEditFurniture(false)
+  }, [editable])
 
   // New plan (or first mount): reset the HUD state and stand at the start, or in front of a comment.
   // When the same project's plan is edited while walking (the AI assistant), stay where you are.
@@ -97,6 +107,7 @@ export function TourView(props: TourViewProps) {
     <div className="relative h-full w-full overflow-hidden bg-[#101418] text-[#f1f3f5]" dir="ltr">
       <TourCanvas plan={plan} built={built} look={look} pins={pins} markers={props.markers} />
       <Hud plan={plan} built={built} title={props.title} topLeft={props.corner} map={props.map} />
+      {editable && started && props.editBar !== false && <FurnitureBar />}
 
       {started && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] flex justify-center px-2">

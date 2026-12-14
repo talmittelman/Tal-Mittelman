@@ -5,6 +5,9 @@ import { retraceOpen, uploadImage } from './autotrace'
 import { wallLengthM } from './geometry'
 import { readPlanFile } from './io'
 import { useEditor } from './store'
+import { COLORS } from '../assistant/catalog'
+import { rotOf } from '../data/plan'
+import { furnName, keepInside, roomAtM } from './furniture'
 import type { Tool } from './types'
 
 // Tool icons are the plan symbols themselves, so the dock reads like the drawing.
@@ -57,7 +60,7 @@ export const TOOLS: { id: Tool; label: string; key: string }[] = [
 ]
 
 const HINT: Record<Tool, string> = {
-  select: 'Pick a wall, door or room to edit it. Drag a wall to slide it, drag the paper to move around.',
+  select: 'Pick a wall, door, room or piece of furniture to edit it. Drag furniture or a wall to move it, drag the paper to move around.',
   wall: 'Drag to draw a wall, or click its two ends. Ends snap to other walls.',
   door: 'Click a wall to place a door.',
   window: 'Click a wall to place a window.',
@@ -158,7 +161,8 @@ function Selection() {
   const wall = plan.walls.find((w) => w.id === s.selectedId)
   const opening = plan.openings.find((o) => o.id === s.selectedId)
   const room = plan.rooms.find((r) => r.id === s.selectedId)
-  const picked = wall || opening || room
+  const furn = plan.furniture?.find((f) => f.id === s.selectedId)
+  const picked = wall || opening || room || furn
   const del = 'w-full rounded-control px-3 py-2 text-sm font-bold text-critical ring-1 ring-inset ring-line hover:bg-critical/5'
   const head = (title: string, sub?: string) => (
     <div className="mb-3 flex items-baseline justify-between gap-2">
@@ -199,6 +203,7 @@ function Selection() {
           <button className={del} onClick={s.deleteSelected}>Delete {opening.kind}</button>
         </>
       )}
+      {furn?.id && <FurnitureEdit id={furn.id} />}
       {room && (
         <>
           {head('Room', `${(Math.abs(room.b.x - room.a.x) * Math.abs(room.b.y - room.a.y) * plan.metersPerPx ** 2).toFixed(1)} m²`)}
@@ -216,7 +221,64 @@ function Selection() {
   return selection || null
 }
 
-const usePicked = () => useEditor((s) => !!s.selectedId && [...s.plan.walls, ...s.plan.openings, ...s.plan.rooms].some((x) => x.id === s.selectedId))
+const usePicked = () => useEditor((s) => !!s.selectedId && [...s.plan.walls, ...s.plan.openings, ...s.plan.rooms, ...(s.plan.furniture ?? [])].some((x) => x.id === s.selectedId))
+
+/** Swatches offered for a piece: the catalog's colours, a short pick of them. */
+const SWATCHES = ['white', 'beige', 'light grey', 'grey', 'black', 'navy', 'blue', 'sage', 'dark green', 'mustard', 'terracotta', 'pink', 'burgundy', 'brown', 'light wood', 'dark wood']
+  .map((n) => COLORS.find((c) => c[0][0] === n))
+  .filter((c): c is [string[], string] => !!c)
+
+/** The picked piece of furniture: turn it, size it, colour it, copy or delete it. */
+export function FurnitureEdit({ id }: { id: string }) {
+  const s = useEditor()
+  const f = s.plan.furniture?.find((x) => x.id === id)
+  if (!f) return null
+  const deg = Math.round((((rotOf(f) * 180) / Math.PI) % 360 + 360) % 360)
+  // A size change can push the piece into a wall; keep it inside its room.
+  const resize = (i: 0 | 1, v: number) => {
+    if (v < 0.1) return
+    const size: [number, number] = i === 0 ? [v, f.size[1]] : [f.size[0], v]
+    const next = { ...f, size }
+    s.updateFurniture(id, { size, at: keepInside(s.plan, next, f.at, roomAtM(s.plan, f.at[0], f.at[1])).at })
+  }
+  const turnBy = (d: number) => s.rotateFurniture(id, (d * Math.PI) / 180)
+  return (
+    <>
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <h3 className="text-base font-bold">{furnName(f)}</h3>
+        <span className="text-sm tabular-nums text-muted">{deg}°</span>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5">
+        <button className={quiet} onClick={() => turnBy(90)} title="Turn 90° to the left (Shift+R)">↺ 90°</button>
+        <button className={quiet} onClick={() => turnBy(-90)} title="Turn 90° to the right (R)">↻ 90°</button>
+      </div>
+      <Num label="Width" value={f.size[0]} onChange={(v) => resize(0, v)} />
+      <Num label="Depth" value={f.size[1]} onChange={(v) => resize(1, v)} />
+      <Num label="Height" value={f.height} onChange={(v) => v >= 0.05 && s.updateFurniture(id, { height: v })} />
+      <div>
+        <span className="mb-1.5 block text-sm text-muted">Colour</span>
+        <div className="flex flex-wrap gap-1.5">
+          {SWATCHES.map(([names, hex]) => (
+            <button
+              key={hex}
+              title={names[0]}
+              aria-label={names[0]}
+              aria-pressed={f.color === hex}
+              onClick={() => s.updateFurniture(id, { color: hex })}
+              className={`h-6 w-6 rounded-full ring-1 ring-inset ring-line-strong ${f.color === hex ? 'outline outline-2 outline-offset-2 outline-focus' : ''}`}
+              style={{ background: hex }}
+            />
+          ))}
+        </div>
+      </div>
+      <p className="text-xs text-muted">Drag it to move it, drag the round handle in front of it to turn it. Arrow keys nudge it 5 cm, R turns it. It stays inside its room.</p>
+      <button className={quiet} onClick={() => s.duplicateFurniture(id)}>Duplicate</button>
+      <button className="w-full rounded-control px-3 py-2 text-sm font-bold text-critical ring-1 ring-inset ring-line hover:bg-critical/5" onClick={s.deleteSelected}>
+        Delete {furnName(f).toLowerCase()}
+      </button>
+    </>
+  )
+}
 
 /** Phone: a sheet from the bottom when something is picked, or when "Plan details" is tapped. */
 export function Inspector() {

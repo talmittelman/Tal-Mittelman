@@ -1,6 +1,8 @@
 // Editor state for the open project's drawing, with undo/redo. Ported from plan-editor/, but the
 // drawing now belongs to a project and is saved through the app store (IndexedDB).
 import { create } from 'zustand'
+import { rotOf, type Furniture } from '../data/plan'
+import { keepInside, roomAtM } from './furniture'
 import { useApp } from '../project/store'
 import { clampOpeningT, wallLengthM } from './geometry'
 import { DEFAULTS, emptyDrawing, type Drawing, type Opening, type OpeningKind, type PlanImage, type Pt, type RoomRect, type Tool, type Wall } from './types'
@@ -42,6 +44,11 @@ type State = {
   openGap: (wallId: string, t: number, widthM: number) => void
   /** Turn a door into a window or back, with that kind's usual height and sill. */
   switchKind: (id: string) => void
+  /** Change a piece of furniture. `record` false = live drag preview, no undo step (commit once before). */
+  updateFurniture: (id: string, patch: Partial<Furniture>, record?: boolean) => void
+  /** Turn the picked piece by `rad` (positive = counter-clockwise seen from above). */
+  rotateFurniture: (id: string, rad: number) => void
+  duplicateFurniture: (id: string) => void
 }
 
 const ROOM_NAMES = ['Living room', 'Kitchen', 'Bedroom', 'Bathroom', 'Safe room', 'Hall', 'Balcony']
@@ -60,9 +67,12 @@ export const useEditor = create<State>((set, get) => ({
 
   open: (projectId, d) => {
     if (get().projectId === projectId) return
+    const ided = withIds({ ...emptyDrawing(), ...d, rooms: d.rooms ?? [] })
+    // Older projects get furniture ids once, saved, so the 3D walk can pick the same pieces.
+    if (ided.furniture !== d.furniture) queueMicrotask(() => useApp.getState().update(projectId, (p) => ({ ...p, drawing: { ...p.drawing, furniture: ided.furniture } })))
     set({
       projectId,
-      plan: { ...emptyDrawing(), ...d, rooms: d.rooms ?? [] },
+      plan: ided,
       past: [],
       future: [],
       selectedId: null,
@@ -77,7 +87,7 @@ export const useEditor = create<State>((set, get) => ({
 
   commit: (fn) => {
     const { plan, past } = get()
-    set({ plan: fn(plan), past: [...past.slice(-99), plan], future: [] })
+    set({ plan: withIds(fn(plan)), past: [...past.slice(-99), plan], future: [] })
   },
   undo: () => {
     const { past, plan, future } = get()
@@ -162,6 +172,7 @@ export const useEditor = create<State>((set, get) => ({
       walls: p.walls.filter((w) => w.id !== id),
       openings: p.openings.filter((o) => o.id !== id && o.wallId !== id),
       rooms: p.rooms.filter((r) => r.id !== id),
+      furniture: p.furniture?.filter((f) => f.id !== id),
     }))
     set({ selectedId: null })
   },
@@ -196,7 +207,40 @@ export const useEditor = create<State>((set, get) => ({
     const d = DEFAULTS[kind]
     get().updateOpening(id, { kind, height: d.height, sill: d.sill })
   },
+  updateFurniture: (id, patch, record = true) => {
+    const fn = (p: Drawing): Drawing => ({ ...p, furniture: p.furniture?.map((f) => (f.id === id ? { ...f, ...patch } : f)) })
+    if (record) get().commit(fn)
+    else set({ plan: fn(get().plan) })
+  },
+  rotateFurniture: (id, rad) => {
+    const f = get().plan.furniture?.find((x) => x.id === id)
+    if (!f) return
+    // Keep whole quarter turns as turns; anything else becomes a free angle.
+    const a = Math.atan2(Math.sin(rotOf(f) + rad), Math.cos(rotOf(f) + rad))
+    const q = Math.round(a / (Math.PI / 2))
+    const exact = Math.abs(a - q * (Math.PI / 2)) < 1e-3
+    const turned: Partial<Furniture> = exact ? { turn: (((q % 4) + 4) % 4) as 0 | 1 | 2 | 3, angle: undefined } : { angle: a }
+    // A long piece turned next to a wall slides out just enough to stay clear of it.
+    const to = keepInside(get().plan, { ...f, ...turned }, f.at, roomAtM(get().plan, f.at[0], f.at[1]))
+    get().updateFurniture(id, { ...turned, at: to.at })
+  },
+  duplicateFurniture: (id) => {
+    const f = get().plan.furniture?.find((x) => x.id === id)
+    if (!f) return
+    // A step to the side, so the copy is visible; the user drags it where it goes.
+    const moved = { ...f, id: uid(), added: true }
+    const to = keepInside(get().plan, moved, [f.at[0] + 0.3, f.at[1] + 0.3], roomAtM(get().plan, f.at[0], f.at[1]))
+    const copy: Furniture = { ...moved, at: to.at, ...(to.room ? { room: to.room.id } : {}) }
+    get().commit((p) => ({ ...p, furniture: [...(p.furniture ?? []), copy] }))
+    set({ selectedId: copy.id })
+  },
 }))
+
+/** Every piece of furniture gets an id, so it can be picked. Older drawings and the generator leave them out. */
+function withIds(d: Drawing): Drawing {
+  if (!d.furniture?.some((f) => !f.id)) return d
+  return { ...d, furniture: d.furniture.map((f) => (f.id ? f : { ...f, id: uid() })) }
+}
 
 // Every change to the drawing is saved into its project.
 useEditor.subscribe((s, prev) => {

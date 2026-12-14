@@ -10,6 +10,8 @@ import { clampOpeningT, dist, lerp, planBounds, projectOnSegment, wallLengthM } 
 import { C, roomKind } from './planStyle'
 import { useEditor } from './store'
 import { DEFAULTS, type Drawing, type Opening, type Pt, type RoomRect, type Tool, type Wall } from './types'
+import { rotOf, type Furniture } from '../data/plan'
+import { furnName, hitFurniture, keepInside, movedTo, roomAtM, snapM, toWorld, TURN_STEP } from './furniture'
 
 type View = { tx: number; ty: number; s: number }
 type DrawTool = 'wall' | 'room' | 'calibrate'
@@ -22,6 +24,8 @@ type Gesture =
   | { kind: 'wall'; id: string; start: Pt; sx: number; sy: number; moved: boolean; base: Drawing }
   | { kind: 'room'; id: string; x: 'a' | 'b'; y: 'a' | 'b'; moved: boolean }
   | { kind: 'pinch'; d0: number; mx: number; my: number; v: View }
+  | { kind: 'furn'; id: string; grab: [number, number]; at0: [number, number]; from: RoomRect | null; sx: number; sy: number; moved: boolean }
+  | { kind: 'furnTurn'; id: string; moved: boolean }
   | null
 
 const SNAP_PX = 12 // screen pixels
@@ -246,6 +250,24 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
     return null
   }
 
+  /** The picked piece of furniture, if any. */
+  const pickedFurn = (): Furniture | null => plan.furniture?.find((f) => f.id === useEditor.getState().selectedId) ?? null
+  /** Where the turn handle of a piece sits: in front of it, at least a thumb away. */
+  const turnHandle = (f: Furniture): Pt => {
+    const [x, z] = toWorld(f, 0, f.size[1] / 2 + Math.max(0.3, 26 / view.s * mpp))
+    return { x: x / mpp, y: z / mpp }
+  }
+  const hitTurn = (p: Pt) => {
+    const f = pickedFurn()
+    return f && dist(p, turnHandle(f)) < 12 / view.s ? f : null
+  }
+  const hitFurn = (p: Pt) => {
+    const sel = pickedFurn()
+    // The picked piece first, so a piece on a rug stays easy to grab once picked.
+    if (sel && hitFurniture({ ...plan, furniture: [sel] }, p.x * mpp, p.y * mpp, 4 / view.s * mpp)) return sel
+    return hitFurniture(plan, p.x * mpp, p.y * mpp, 3 / view.s * mpp)
+  }
+
   /** Stand the 3D walk on a spot of the plan, if it is inside a room, kept clear of that room's walls. */
   const standAt = (p: Pt, turn: boolean) => {
     const r = hitRoom(p)
@@ -338,6 +360,18 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
       setGesture({ kind: 'room', ...corner, moved: false })
       return
     }
+    const turn = hitTurn(raw)
+    if (turn?.id) {
+      setGesture({ kind: 'furnTurn', id: turn.id, moved: false })
+      return
+    }
+    const fu = hitFurn(raw)
+    if (fu?.id) {
+      st.select(fu.id)
+      // Held and dragged, the piece moves; a plain click only picks it.
+      setGesture({ kind: 'furn', id: fu.id, grab: [raw.x * mpp - fu.at[0], raw.y * mpp - fu.at[1]], at0: fu.at, from: roomAtM(plan, fu.at[0], fu.at[1]), sx: e.clientX, sy: e.clientY, moved: false })
+      return
+    }
     const w = hitWall(raw)
     if (w) {
       st.select(w.wall.id, w.t)
@@ -418,6 +452,37 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
         },
       }))
     }
+    if (g?.kind === 'furn') {
+      if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < CLICK_PX) return
+      const st = useEditor.getState()
+      const f = st.plan.furniture?.find((x) => x.id === g.id)
+      if (!f) return
+      if (!g.moved) {
+        g.moved = true
+        st.commit((p) => ({ ...p })) // one undo step for the whole drag
+        setDragging({ ...g })
+      }
+      const want: [number, number] = [snapM(raw.x * mpp - g.grab[0], e.shiftKey), snapM(raw.y * mpp - g.grab[1], e.shiftKey)]
+      const to = keepInside(st.plan, f, want, g.from)
+      st.updateFurniture(g.id, movedTo(to.at, to.room), false)
+    }
+    if (g?.kind === 'furnTurn') {
+      const st = useEditor.getState()
+      const f = st.plan.furniture?.find((x) => x.id === g.id)
+      if (!f) return
+      if (!g.moved) {
+        g.moved = true
+        st.commit((p) => ({ ...p }))
+        setDragging({ ...g })
+      }
+      // The handle points where the piece's front should face.
+      let a = Math.atan2(raw.x * mpp - f.at[0], raw.y * mpp - f.at[1])
+      if (!e.shiftKey) a = Math.round(a / TURN_STEP) * TURN_STEP
+      const q = Math.round(a / (Math.PI / 2))
+      const turned = Math.abs(a - q * (Math.PI / 2)) < 1e-6 ? { turn: (((q % 4) + 4) % 4) as 0 | 1 | 2 | 3, angle: undefined } : { angle: a }
+      const to = keepInside(st.plan, { ...f, ...turned }, f.at, roomAtM(st.plan, f.at[0], f.at[1]))
+      st.updateFurniture(g.id, { ...turned, at: to.at }, false)
+    }
     if (g?.kind === 'walker') standAt(raw, false)
     if (g?.kind === 'opening') {
       useEditor.setState((s) => ({
@@ -460,17 +525,23 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
     cursor && (tool === 'wall' || tool === 'room') && !dragging
       ? snap(live ? end ?? cursor : cursor, plan.walls, view.s, null, true)
       : null
-  const hover = tool === 'select' && cursor && !dragging ? hitEnd(cursor) ?? hitRoomCorner(cursor) ?? hitOpening(cursor) ?? hitWall(cursor)?.wall ?? hitRoom(cursor) : null
+  const turnHover = tool === 'select' && cursor && !dragging ? hitTurn(cursor) : null
+  const furnHover = tool === 'select' && cursor && !dragging && !turnHover && !hitEnd(cursor) && !hitRoomCorner(cursor) && !hitOpening(cursor) ? hitFurn(cursor) : null
+  const hover = tool === 'select' && cursor && !dragging ? hitEnd(cursor) ?? hitRoomCorner(cursor) ?? hitOpening(cursor) ?? furnHover ?? hitWall(cursor)?.wall ?? hitRoom(cursor) : null
   const hoverId = hover && 'id' in hover && !('y' in hover) ? hover.id : null
   const placeOn = (tool === 'door' || tool === 'window') && cursor ? hitWall(cursor) : null
   const imgW = plan.image?.w ?? DEFAULTS.blankCanvas.w
   const imgH = plan.image?.h ?? DEFAULTS.blankCanvas.h
   const gridPx = 1 / mpp // one meter
     const cursorStyle =
-    dragging?.kind === 'pan' || dragging?.kind === 'pinch' || dragging?.kind === 'walker' || (dragging?.kind === 'wall' && dragging.moved)
+    dragging?.kind === 'pan' || dragging?.kind === 'pinch' || dragging?.kind === 'walker' || dragging?.kind === 'furnTurn' || ((dragging?.kind === 'wall' || dragging?.kind === 'furn') && dragging.moved)
       ? 'grabbing'
       : tool === 'select'
-        ? hover && (!('id' in hover) || 'y' in hover)
+        ? turnHover
+          ? 'alias'
+          : furnHover
+          ? 'move'
+          : hover && (!('id' in hover) || 'y' in hover)
           ? 'move'
           : hover
             ? 'pointer'
@@ -513,7 +584,16 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
           <rect x={0} y={0} width={imgW} height={imgH} fill="url(#grid)"  pointerEvents="none" />
 
           {plan.rooms.map((r) => (
-            <RoomShape key={r.id} r={r} mpp={mpp} k={k} selected={r.id === selectedId} hovered={r.id === hoverId} overImage={!!plan.image && showImage} />
+            <RoomShape key={r.id} r={r} mpp={mpp} k={k} selected={r.id === selectedId} hovered={r.id === hoverId} overImage={!!plan.image && showImage} part="fill" />
+          ))}
+
+          {plan.furniture?.map((f) => (
+            <FurnShape key={f.id ?? `${f.kind}${f.at}`} f={f} mpp={mpp} k={k} selected={!!f.id && f.id === selectedId} hovered={!!f.id && f.id === furnHover?.id} />
+          ))}
+
+          {/* room names on top of the furniture, so a bed never hides which room it is in */}
+          {plan.rooms.map((r) => (
+            <RoomShape key={r.id} r={r} mpp={mpp} k={k} selected={false} hovered={false} overImage={false} part="label" />
           ))}
 
           {plan.walls.map((w) => (
@@ -552,6 +632,26 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
             plan.rooms
               .filter((r) => r.id === selectedId)
               .flatMap((r) => [r.a.x, r.b.x].flatMap((x) => [r.a.y, r.b.y].map((y) => <rect key={`${x} ${y}`} x={x - 5.5 * k} y={y - 5.5 * k} width={11 * k} height={11 * k} rx={2 * k} fill={C.paper} stroke={C.pick} strokeWidth={2.5 * k} />)))}
+
+          {/* the picked piece: a handle in front of it to turn it, and its size while it moves */}
+          {tool === 'select' &&
+            plan.furniture
+              ?.filter((f) => f.id === selectedId)
+              .map((f) => {
+                const h = turnHandle(f)
+                const [fx, fz] = toWorld(f, 0, f.size[1] / 2)
+                const deg = Math.round((((rotOf(f) * 180) / Math.PI) % 360 + 360) % 360)
+                return (
+                  <g key={f.id}>
+                    <line x1={fx / mpp} y1={fz / mpp} x2={h.x} y2={h.y} stroke={C.pick} strokeWidth={1.5 * k} />
+                    <circle cx={h.x} cy={h.y} r={(turnHover ? 8 : 6.5) * k} fill={C.paper} stroke={C.pick} strokeWidth={2.5 * k} />
+                    <path d={`M ${h.x - 3 * k} ${h.y - 1.5 * k} a ${3 * k} ${3 * k} 0 1 1 ${1 * k} ${3.5 * k}`} fill="none" stroke={C.pick} strokeWidth={1.3 * k} />
+                    {(dragging?.kind === 'furnTurn' || (dragging?.kind === 'furn' && dragging.moved)) && (
+                      <Chip p={{ x: f.at[0] / mpp, y: f.at[1] / mpp - (Math.max(f.size[0], f.size[1]) / 2 / mpp + 18 * k) }} k={k} text={dragging.kind === 'furnTurn' ? `${deg}°` : `${f.size[0].toFixed(2)} × ${f.size[1].toFixed(2)} m`} />
+                    )}
+                  </g>
+                )
+              })}
 
           {/* the wall, room or scale line being drawn */}
           {live && end && live.tool === 'wall' && (
@@ -691,7 +791,44 @@ function fitLabel(name: string, room: number, tall: number): { lines: string[]; 
   return { lines: [name.length > fitChars ? name.slice(0, fitChars) + '…' : name], fs, area: tall > 46 }
 }
 
-function RoomShape({ r, mpp, k, selected, hovered, overImage }: { r: RoomRect; mpp: number; k: number; selected: boolean; hovered: boolean; overImage: boolean }) {
+/** A piece of furniture seen from above: its outline, a band along its back, its name when it fits. */
+function FurnShape({ f, mpp, k, selected, hovered }: { f: Furniture; mpp: number; k: number; selected: boolean; hovered: boolean }) {
+  const w = f.size[0] / mpp
+  const d = f.size[1] / mpp
+  const deg = (-rotOf(f) * 180) / Math.PI
+  const flat = f.kind === 'rug'
+  const stroke = selected ? C.pick : C.label
+  const name = furnName(f)
+  const fs = 10.5
+  // Only label pieces whose name fits across them at this zoom.
+  const fits = name.length * fs * 0.58 * k < w * 0.9 && fs * 1.4 * k < d
+  return (
+    <g transform={`translate(${f.at[0] / mpp} ${f.at[1] / mpp}) rotate(${deg})`} pointerEvents="none">
+      <rect
+        x={-w / 2}
+        y={-d / 2}
+        width={w}
+        height={d}
+        rx={Math.min(w, d) * 0.08}
+        fill={selected ? C.soft : flat ? 'none' : C.paper}
+        fillOpacity={selected ? 0.9 : hovered ? 0.75 : 0.92}
+        stroke={stroke}
+        strokeOpacity={selected ? 1 : hovered ? 0.85 : 0.55}
+        strokeWidth={(selected ? 2 : 1.1) * k}
+        strokeDasharray={flat ? `${4 * k} ${3 * k}` : undefined}
+      />
+      {/* the back, so you can tell which way it faces (the front is +z, towards the handle) */}
+      {!flat && d > 8 * k && <line x1={-w / 2 + 2 * k} y1={-d / 2 + Math.min(d * 0.18, 6 * k)} x2={w / 2 - 2 * k} y2={-d / 2 + Math.min(d * 0.18, 6 * k)} stroke={stroke} strokeOpacity={selected ? 0.9 : 0.4} strokeWidth={1 * k} />}
+      {fits && (
+        <text y={d * 0.08} textAnchor="middle" dominantBaseline="middle" fill={selected ? C.pick : C.sub} fontSize={fs * k} transform={`rotate(${(((deg % 360) + 360) % 360 > 90 && ((deg % 360) + 360) % 360 < 270) ? 180 : 0})`}>
+          {name}
+        </text>
+      )}
+    </g>
+  )
+}
+
+function RoomShape({ r, mpp, k, selected, hovered, overImage, part }: { r: RoomRect; mpp: number; k: number; selected: boolean; hovered: boolean; overImage: boolean; part: 'fill' | 'label' }) {
   const x = Math.min(r.a.x, r.b.x)
   const y = Math.min(r.a.y, r.b.y)
   const w = Math.abs(r.b.x - r.a.x)
@@ -702,14 +839,14 @@ function RoomShape({ r, mpp, k, selected, hovered, overImage }: { r: RoomRect; m
   const sides = `${(w * mpp).toFixed(2)} × ${(h * mpp).toFixed(2)}`
   return (
     <g pointerEvents="none" style={{ paintOrder: 'stroke' }} stroke={tint} strokeWidth={3 * k} strokeLinejoin="round">
-      <rect x={x} y={y} width={w} height={h} fill={tint} fillOpacity={overImage ? 0.55 : 1} stroke="none" />
-      {(selected || hovered) && <rect x={x} y={y} width={w} height={h} fill={C.soft} fillOpacity={selected ? 0.9 : 0.5} stroke={selected ? C.pick : 'none'} strokeWidth={1.5 * k} strokeDasharray={`${6 * k} ${4 * k}`} />}
-      {label.lines.map((line, i) => (
+      {part === 'fill' && <rect x={x} y={y} width={w} height={h} fill={tint} fillOpacity={overImage ? 0.55 : 1} stroke="none" />}
+      {part === 'fill' && (selected || hovered) && <rect x={x} y={y} width={w} height={h} fill={C.soft} fillOpacity={selected ? 0.9 : 0.5} stroke={selected ? C.pick : 'none'} strokeWidth={1.5 * k} strokeDasharray={`${6 * k} ${4 * k}`} />}
+      {part === 'label' && label.lines.map((line, i) => (
         <text key={i} x={x + w / 2} y={y + h / 2 + (i - (label.lines.length - 1) / 2) * label.fs * 1.15 * k} textAnchor="middle" fill={C.label} fontSize={label.fs * k} fontWeight={700}>
           {line}
         </text>
       ))}
-      {label.area && (
+      {part === 'label' && label.area && (
         <text x={x + w / 2} y={y + h / 2 + ((label.lines.length - 1) / 2 * 1.15 * label.fs + 15) * k} textAnchor="middle" fill={C.sub} fontSize={Math.min(11.5, label.fs) * k} style={{ fontVariantNumeric: 'tabular-nums' }}>
           {area.toFixed(1)} m²{w / k > 120 ? ` · ${sides}` : ''}
         </text>

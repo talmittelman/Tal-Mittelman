@@ -70,6 +70,7 @@ export function TourTab({
     go(`/p/${copy.id}/tour?ai=1`);
   };
   useFollowChanges(project, setStage);
+  useFurnitureKeys(editable);
   const focus =
     project.comments.find((c) => c.id === pinId) ??
     project.defects?.find((d) => d.id === defectId) ??
@@ -118,6 +119,7 @@ export function TourTab({
         }
         focus={focus}
         onComment={proComment(project.id, stage)}
+        editable={editable}
       />
       {assistant && (
         <AssistantPanel
@@ -128,4 +130,30 @@ export function TourTab({
       )}
     </div>
   );
+}
+
+/** In the walk: Delete, R (turn) and Ctrl+Z / Ctrl+D for the picked piece of furniture. The plan page has its own keys. */
+function useFurnitureKeys(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      const s = useEditor.getState();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        return e.shiftKey ? s.redo() : s.undo();
+      }
+      const f = s.plan.furniture?.find((x) => x.id && x.id === s.selectedId);
+      if (!f?.id) return;
+      if (e.key === "Delete" || e.key === "Backspace") return s.deleteSelected();
+      if (e.key === "Escape") return s.select(null);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        return s.duplicateFurniture(f.id);
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "r") s.rotateFurniture(f.id, e.shiftKey ? Math.PI / 2 : -Math.PI / 2);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [on]);
 }
