@@ -166,6 +166,16 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
   let target: [number, number] = center
   let faceTo: [number, number] = center
   switch (ask.kind) {
+    case 'sofa':
+    case 'sectional': {
+      // Across from the TV, about 2.5 m back.
+      const tv = of('tvUnit')[0]
+      if (tv) {
+        target = inFront(tv, 2.6)
+        faceTo = tv.at
+      }
+      break
+    }
     case 'coffeeTable':
       if (sofa) target = inFront(sofa, 0.45 + size[1] / 2)
       break
@@ -263,7 +273,7 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
         const b = boxOf({ at, size, turn: side })
         const wide = { x0: b.x0 - 0.15, x1: b.x1 + 0.15, z0: b.z0 - 0.15, z1: b.z1 + 0.15 }
         if (opens.some((o) => overlap(wide, o.clear))) continue
-        if (here.some((f) => (f.kind === 'artwork' || f.height > 1.3) && overlap(wide, boxOf(f)))) continue
+        if (here.some((f) => (f.kind === 'artwork' || f.kind === 'tvUnit' || f.kind === 'mirror' || f.height > 1.3) && overlap(wide, boxOf(f)))) continue
         // Best above the sofa or bed, else the middle of the longest wall.
         const above = here.find((f) => (f.kind === 'sofa' || f.kind === 'bed' || f.kind === 'sideboard') && (f.turn ?? 0) === side && overlap(b, boxOf(f), 0.3))
         cands.push({ at, turn: side, score: (above ? -2 : 0) + Math.abs(a - len / 2) / len - len / 10 })

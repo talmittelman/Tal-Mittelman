@@ -35,7 +35,7 @@ export { OUTSIDE_VIEWS }
 
 /** What a full room gets from "furnish the bedroom", in placing order (big pieces first). */
 const ROOM_KIT: Partial<Record<RoomKind, (FurnitureKind | 'singleBed')[]>> = {
-  living: ['sofa', 'tvUnit', 'rug', 'coffeeTable', 'armchair', 'floorLamp', 'plant', 'artwork'],
+  living: ['tvUnit', 'sofa', 'rug', 'coffeeTable', 'armchair', 'floorLamp', 'plant', 'artwork'],
   dining: ['diningTable', 'chair', 'chair', 'chair', 'chair', 'sideboard', 'artwork'],
   kitchen: ['counter', 'fridge', 'diningTable', 'chair', 'chair'],
   bedroom: ['bed', 'nightstand', 'nightstand', 'wardrobe', 'dresser', 'lamp', 'artwork'],
