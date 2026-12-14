@@ -296,6 +296,7 @@ export function applyOps(start: Drawing, ops: Op[]): Applied {
             const p = place(d, r, { kind: o.item, color, near: o.near ?? undefined, size })
             if (p.item) {
               d = { ...d, furniture: [...(d.furniture ?? []), p.item] }
+              if (p.note && !failed.includes(p.note)) failed.push(p.note)
               where = r
               lastRoom = r.id
               placed++

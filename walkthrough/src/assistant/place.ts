@@ -88,6 +88,8 @@ export interface Placed {
   item?: Furniture
   /** Why it didn't fit. */
   why?: string
+  /** Something to tell the user about where it went. */
+  note?: string
 }
 
 /** Where a piece backs onto wall `side` (0 north, 1 west, 2 south, 3 east) at `along` on it. */
@@ -148,6 +150,17 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
     const reach = f.size[1] / 2 + by
     return t === 0 ? [f.at[0], f.at[1] + reach] : t === 2 ? [f.at[0], f.at[1] - reach] : t === 1 ? [f.at[0] + reach, f.at[1]] : [f.at[0] - reach, f.at[1]]
   }
+  /** A point in a piece's own frame (lx along its width, lz out of its front) in room coordinates. */
+  const local = (f: Furniture, lx: number, lz: number): [number, number] => {
+    const t = ((f.turn ?? 0) * Math.PI) / 2
+    return [f.at[0] + lx * Math.cos(t) + lz * Math.sin(t), f.at[1] - lx * Math.sin(t) + lz * Math.cos(t)]
+  }
+  // Which end of the sofa is free (not against a wall): the one nearer the room's middle.
+  const sofaEnd = (by: number, forward: number): [number, number] => {
+    const a = local(sofa!, sofa!.size[0] / 2 + by, forward)
+    const b = local(sofa!, -sofa!.size[0] / 2 - by, forward)
+    return dist(a[0], a[1], center) < dist(b[0], b[1], center) ? a : b
+  }
   let target: [number, number] = center
   let faceTo: [number, number] = center
   switch (ask.kind) {
@@ -164,9 +177,10 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
       break
     case 'armchair':
     case 'pouf':
+      // Beside the coffee table, at the sofa's open end, turned towards the middle of the seating.
       if (sofa) {
-        target = inFront(sofa, 1.1)
-        faceTo = inFront(sofa, 0.5)
+        target = sofaEnd(0.35 + size[0] / 2, sofa.size[1] / 2 + 0.75)
+        faceTo = inFront(sofa, 0.75)
       }
       break
     case 'officeChair':
@@ -177,7 +191,8 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
       break
     case 'floorLamp':
     case 'plant':
-      target = sofa ? [sofa.at[0] + footprintOf(sofa.size, sofa.turn ?? 0)[0] / 2 + 0.4, sofa.at[1]] : [room.x1, room.z0]
+      // Beside the sofa's end, back by the wall; otherwise a corner.
+      target = sofa ? sofaEnd(0.3, -sofa.size[1] / 4) : [room.x1, room.z0]
       break
     case 'sideboard':
       if (table) target = table.at
@@ -268,7 +283,8 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
         }
       }
     }
-    if (spec.mount === 'free' || !cands.length) {
+    // Tall pieces (bookcase, wardrobe, fridge…) must stand against a wall; lower ones may stand free if no wall is left.
+    if (spec.mount === 'free' || (!cands.length && !tall)) {
       const [fw, fd] = size
       for (let x = room.x0 + Math.min(fw, fd) / 2; x <= room.x1 - Math.min(fw, fd) / 2 + 1e-6; x += STEP) {
         for (let z = room.z0 + Math.min(fw, fd) / 2; z <= room.z1 - Math.min(fw, fd) / 2 + 1e-6; z += STEP) {
@@ -310,6 +326,8 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
     }
   }
 
+  const note =
+    ask.near === 'window' && !windows.length ? `${r.name} has no window, so it went where it fits best.` : ask.near === 'door' && !doors.length ? `${r.name} has no door, so it went where it fits best.` : undefined
   cands.sort((a, b) => a.score - b.score)
   const best = cands[0]
   const item: Furniture = {
@@ -322,5 +340,5 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
     added: true,
   }
   if (ask.color) item.color = ask.color
-  return { item }
+  return { item, note }
 }
