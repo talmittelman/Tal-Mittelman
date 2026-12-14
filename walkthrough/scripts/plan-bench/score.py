@@ -127,13 +127,23 @@ def score(truth, pred):
         if any(seg_dist(mid, ta, tb)[0] <= max(tol, tt / 2 + 2) for ta, tb, _, tt in tsolid) and not any(seg_dist(mid, ta, tb)[0] <= max(tol, tt / 2 + 2) for ta, tb, _, tt in topen):
             inv += 1
     r["invented"] = inv
+    # rooms: a truth room is found when a read room overlaps it by IoU >= 0.5
+    def iou(a, b):
+        ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+        iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+        inter = ix * iy
+        ua = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+        return inter / ua if ua > 0 else 0
+    pr = [(min(q["a"]["x"], q["b"]["x"]), min(q["a"]["y"], q["b"]["y"]), max(q["a"]["x"], q["b"]["x"]), max(q["a"]["y"], q["b"]["y"])) for q in (pred or {}).get("rooms", [])]
+    tr = [t["box"] for t in truth.get("rooms", [])]
+    r["rooms"] = (sum(any(iou(t, q) >= 0.5 for q in pr) for t in tr), len(tr), len(pr))
     return r
 
 
 def main():
     tdir, pdir = sys.argv[1], sys.argv[2]
     quiet = "--quiet" in sys.argv
-    tot = dict(n=0, rec=0, prec=0, inv=0, missing=0)
+    tot = dict(n=0, rec=0, prec=0, inv=0, missing=0, rf=0, rt=0, rp=0)
     agg = {}
     for tf in sorted(glob.glob(os.path.join(tdir, "*.truth.json"))):
         truth = json.load(open(tf))
@@ -146,15 +156,18 @@ def main():
         tot["rec"] += r["wall_rec"]
         tot["prec"] += r["wall_prec"]
         tot["inv"] += r["invented"]
+        tot["rf"] += r["rooms"][0]
+        tot["rt"] += r["rooms"][1]
+        tot["rp"] += r["rooms"][2]
         for k, v in r["open"].items():
             agg[k] = agg.get(k, 0) + v
         if not quiet:
             o = r["open"]
             f = lambda kind: " ".join(f"{res}:{o.get((kind, res), 0)}" for res in ("door", "window", "open", "BLOCKED") if o.get((kind, res)))
             s = truth["style"]
-            print(f"{truth['name']:10s} walls rec {r['wall_rec']:.2f} prec {r['wall_prec']:.2f} | doors {f('door'):32s} | windows {f('window'):34s} | passage {f('passage'):10s} | invented {r['invented']}  [{s['outer']}/{s['inner']} {s['degrade']}{' dashed' if s['door']['dashed'] else ''}]")
+            print(f"{truth['name']:10s} walls rec {r['wall_rec']:.2f} prec {r['wall_prec']:.2f} | doors {f('door'):32s} | windows {f('window'):34s} | passage {f('passage'):10s} | invented {r['invented']} | rooms {r['rooms'][0]}/{r['rooms'][1]} ({r['rooms'][2]} read)  [{s['outer']}/{s['inner']} {s['degrade']}{' dashed' if s['door']['dashed'] else ''}]")
     n = max(1, tot["n"])
-    print(f"\nOVERALL {tot['n']} plans ({tot['missing']} failed): wall recall {tot['rec'] / n:.3f}, precision {tot['prec'] / n:.3f}, invented openings {tot['inv']}")
+    print(f"\nOVERALL {tot['n']} plans ({tot['missing']} failed): wall recall {tot['rec'] / n:.3f}, precision {tot['prec'] / n:.3f}, invented openings {tot['inv']}, rooms found {tot['rf']}/{tot['rt']} ({tot['rp']} read)")
     for kind in ("door", "window", "passage"):
         total = sum(v for (k, _), v in agg.items() if k == kind)
         if not total:
