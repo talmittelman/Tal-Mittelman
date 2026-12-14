@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AssistantPanel } from "../../assistant/AssistantPanel";
 import { useEditor } from "../../editor/store";
 import type { Plan, Room } from "../../data/plan";
@@ -20,6 +20,18 @@ export const proComment = (projectId: string, stage: StageId): NonNullable<TourV
     ...p,
     comments: [...p.comments, { ...c, id: uid(), stage, author: "pro", authorName: useApp.getState().settings.pro.name || PRO_FALLBACK, createdAt: Date.now(), status: "open" }],
   }));
+
+/** Show what the assistant just changed: new furniture in the Furniture stage, paint and floors from Finish on. */
+export function useFollowChanges(project: Project, setStage: (f: (s: StageId) => StageId) => void) {
+  const furn = project.drawing?.furniture;
+  const looks = `${project.drawing?.wallPaint}|${project.drawing?.rooms.map((r) => r.floor).join()}`;
+  const seen = useRef({ furn, looks });
+  useEffect(() => {
+    if (seen.current.furn !== furn && furn?.length) setStage(() => "furniture");
+    else if (seen.current.looks !== looks) setStage((s) => (s === "structure" || s === "plaster" ? "finish" : s));
+    seen.current = { furn, looks };
+  }, [furn, looks]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 export function TourTab({
   project,
@@ -57,6 +69,7 @@ export function TourTab({
     });
     go(`/p/${copy.id}/tour?ai=1`);
   };
+  useFollowChanges(project, setStage);
   const focus =
     project.comments.find((c) => c.id === pinId) ??
     project.defects?.find((d) => d.id === defectId) ??

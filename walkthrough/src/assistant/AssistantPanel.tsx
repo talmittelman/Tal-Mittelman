@@ -14,18 +14,27 @@ interface Msg extends Turn {
 }
 
 const START = [
+  "4-room apartment with a balcony by the beach",
   "3-room apartment",
-  "4-room apartment with a balcony",
   "5-room apartment with a study",
+];
+// Furniture, the view and finishes work on any plan with rooms, drawn or generated.
+const DECOR = [
+  "Furnish the whole apartment",
+  "Change the view to a beach",
+  "Add a piano to the living room by the window",
+  "Add 2 armchairs and a floor lamp",
+  "Make the sofa green",
+  "Oak floors in the bedrooms",
+  "Paint the walls sage",
 ];
 const EDIT = [
   "Make the living room 6 by 5",
   "Add a study 3 by 3",
-  "Add a balcony",
   "Make the kitchen smaller",
-  "Ceiling height 3",
 ];
 const TRACED = ["Rename the living room to Lounge", "Ceiling height 2.8"];
+const HELP_CHIP = "What can you do?";
 
 export function AssistantPanel({
   projectId,
@@ -91,6 +100,12 @@ export function AssistantPanel({
           useEditor.getState().commit(() => res.drawing);
           changed = true;
         }
+        // A floor picked in words replaces the one picked in the Finishes tab for that room.
+        if (res.floorsSet.length)
+          useApp.getState().update(projectId, (p) => ({
+            ...p,
+            floors: Object.fromEntries(Object.entries(p.floors).filter(([id]) => !res.floorsSet.includes(id))),
+          }));
         const lines = [...res.done, ...res.failed];
         // Claude's own words lead when it wrote some; the checked results always follow.
         reply = [reply, lines.join(" ")].filter(Boolean).join("\n");
@@ -120,7 +135,9 @@ export function AssistantPanel({
   const lastChanged = [...msgs]
     .reverse()
     .find((m) => m.role === "assistant")?.changed;
-  const ideas = !plan.walls.length ? START : plan.program ? EDIT : TRACED;
+  const ideas = !plan.walls.length
+    ? [...START, HELP_CHIP]
+    : [...DECOR, ...(plan.program ? EDIT : TRACED), HELP_CHIP];
 
   return (
     <section
@@ -148,7 +165,7 @@ export function AssistantPanel({
           <div
             className={`truncate text-xs text-muted ${min ? "hidden" : ""}`}
           >
-            {online ? "Connected to Claude" : "Short commands only. To connect Claude: Settings"}
+            {online ? "Connected to Claude" : "Built-in commands: plan, furniture, view, floors, paint. Type “help”"}
           </div>
         </div>
         {win.moved && !min && (
@@ -185,8 +202,8 @@ export function AssistantPanel({
             {!msgs.length && (
               <p className="leading-relaxed text-muted">
                 {plan.walls.length
-                  ? "Tell me what to change in the plan and I’ll update the drawing. Every change can be undone."
-                  : "Describe the apartment and I’ll draw a first plan with walls, doors, windows and basic furniture. Then change it in words or by hand."}
+                  ? "Tell me what to change: rooms, furniture (“add a piano by the window”, “furnish the bedroom”), the view outside (“a beach”), floors or wall paint. Every change can be undone."
+                  : "Describe the apartment and I’ll draw a first plan with walls, doors, windows and basic furniture. Then change it in words or by hand: rooms, furniture, the view outside, floors and paint."}
               </p>
             )}
             {msgs.map((m, i) => (
@@ -202,7 +219,7 @@ export function AssistantPanel({
                 {m.text}
               </div>
             ))}
-            {busy && <div className="text-muted">Drawing…</div>}
+            {busy && <div className="text-muted">Working…</div>}
             {lastChanged && !busy && (
               <div className="flex flex-wrap gap-2">
                 <button
@@ -257,7 +274,7 @@ export function AssistantPanel({
               onChange={(e) => setText(e.target.value)}
               placeholder={
                 plan.walls.length
-                  ? "For example: make the kids room 1 meter bigger"
+                  ? "For example: add a red armchair by the window"
                   : "For example: 4-room apartment with a balcony"
               }
               className="min-w-0 flex-1 rounded-control bg-surface px-3 py-2 text-sm outline-none ring-1 ring-line focus:ring-2 focus:ring-focus"

@@ -4,6 +4,7 @@
 // Hebrew commands still work through local.he.ts. Anything it can't read gets a short help reply;
 // with the server connected, Claude takes those.
 import type { Op } from './ops'
+import { CAPABILITIES, readDecor, viewIn } from './decor'
 import { readCommandHe } from './local.he'
 
 const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 }
@@ -64,17 +65,19 @@ export interface LocalResult {
 }
 
 export const HELP =
-  'Try for example: "4-room apartment with a balcony", "add a study 3 by 3", "make the living room 6 by 5", "make the kitchen smaller", "delete the balcony", "rename the safe room to study", "ceiling height 3".'
+  'Try for example: "add a sofa and a rug to the living room", "furnish the bedroom", "change the view to a beach", "oak floors in the bedrooms", "add a study 3 by 3", "make the kitchen smaller". Type "help" for everything I can do.'
 
 export function readCommand(text: string): LocalResult {
   if (/[֐-׿]/.test(text)) return readCommandHe(text)
   const ops: Op[] = []
+  const whole = readDecor(text)
+  if (whole && 'help' in whole) return { ops, help: CAPABILITIES }
   // "make the living room bigger by 1 m" reads as "enlarge the living room by 1 m".
   const t = digits(text.replace(/\s+/g, ' ').trim())
     .replace(/\bmake\s+(.+?)\s+(?:bigger|larger|wider)\b/gi, 'enlarge $1')
     .replace(/\bmake\s+(.+?)\s+(?:smaller|narrower)\b/gi, 'shrink $1')
   const parts = t
-    .split(/\.(?=\s|$)|[;\n!?]+|,\s*(?:and\s+)?(?=(?:add|enlarge|shrink|delete|remove|rename|make|set)\b)|\s+(?:and then|then|and also)\s+|\s+and\s+(?=(?:add|enlarge|shrink|delete|remove|rename|make|set|grow|expand)\b)/i)
+    .split(/\.(?=\s|$)|[;\n!?]+|,\s*(?:and\s+)?(?=(?:add|enlarge|shrink|delete|remove|rename|make|set|put|place|move|paint|change|furnish|clear)\b)|\s+(?:and then|then|and also)\s+|\s+and\s+(?=(?:add|enlarge|shrink|delete|remove|rename|make|set|grow|expand|put|place|move|paint|change|furnish|clear)\b)/i)
     .map((s) => s.trim())
     .filter(Boolean)
 
@@ -83,7 +86,10 @@ export function readCommand(text: string): LocalResult {
     if ((m = p.match(VERB.create))) {
       // An "N-bedroom" home has N + 1 rooms in the room count the generator uses (living room included).
       const n = +m[1] + (/bed/i.test(m[2]) ? 1 : 0)
-      const rest = m[3] ?? ''
+      // "… by the beach": the view outside, set once the plan exists.
+      const view = viewIn(m[3] ?? '')
+      const rest = view ? view.rest : m[3] ?? ''
+      if (view) ops.push(view.view)
       const balcony = /\b(?:no|without)\s+(?:a\s+)?balcony/i.test(rest) ? false : /balcony/i.test(rest) ? true : undefined
       ops.push({ op: 'create_plan', rooms_count: Math.floor(n), balcony })
       // "4.5 rooms": the half is a small study, as in Israeli listings.
@@ -95,6 +101,12 @@ export function readCommand(text: string): LocalResult {
           if (name.length > 1) ops.push({ op: 'add_room', name, ...dims(e) })
         }
       }
+      continue
+    }
+    // Furniture, the view outside and finishes next: "add a sofa" is a sofa, not a room called Sofa.
+    const decor = readDecor(p)
+    if (decor && 'ops' in decor) {
+      ops.push(...decor.ops)
       continue
     }
     if ((m = p.match(VERB.height))) {

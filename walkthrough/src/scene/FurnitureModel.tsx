@@ -3,6 +3,7 @@
 // the "front" (where you sit / face it) is +z.
 import type { ReactNode } from 'react'
 import type { Furniture } from '../data/plan'
+import { extraModel } from './FurnitureExtra'
 
 interface BoxProps {
   p: [number, number, number]
@@ -201,6 +202,8 @@ function model(f: Furniture): ReactNode {
           })}
         </>
       )
+    default:
+      return extraModel(f)
   }
 }
 

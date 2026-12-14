@@ -2,7 +2,7 @@
 // re-calibrating the scale later keeps the drawing glued to the plan underneath.
 // Everything else is in meters. (Ported from plan-editor/, plus rooms.)
 
-import type { Furniture } from '../data/plan'
+import type { Furniture, OutsideView } from '../data/plan'
 import type { Program } from '../plan/program'
 
 export type Pt = { x: number; y: number }
@@ -57,6 +57,10 @@ export type Drawing = {
   furniture?: Furniture[]
   /** Walls were read from the plan image automatically; sizes in meters follow the calibration. */
   auto?: boolean
+  /** Scenery outside the windows (assistant: "change the view to a beach"). */
+  outside?: OutsideView
+  /** Wall paint picked in words, as a colour; overrides the project's catalog wall finish in the 3D walk. */
+  wallPaint?: string
 }
 
 export type Tool = 'select' | 'calibrate' | 'wall' | 'door' | 'window' | 'room'

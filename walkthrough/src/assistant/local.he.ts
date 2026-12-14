@@ -3,6 +3,7 @@
 // "הקטן את המטבח", "מחק את המרפסת", "שנה את השם של ממ"ד לחדר עבודה", "גובה תקרה 3".
 // Anything it can't read gets a short help reply; with the server connected, Claude takes those.
 import type { Op } from './ops'
+import { CAPABILITIES_HE, readDecor, viewIn } from './decor'
 
 const WORDS: Record<string, number> = {
   אחד: 1, אחת: 1, שניים: 2, שתיים: 2, שני: 2, שתי: 2, שלוש: 3, שלושה: 3, ארבע: 4, ארבעה: 4,
@@ -61,16 +62,18 @@ export interface LocalResult {
 }
 
 export const HELP_HE =
-  'אפשר לכתוב למשל: "דירת 4 חדרים עם מרפסת", "הוסף חדר עבודה 3 על 3", "הגדל את הסלון ל-6 על 5", "הקטן את המטבח", "מחק את המרפסת", "שנה את השם של הממ"ד לחדר עבודה", "גובה תקרה 3".'
+  'אפשר לכתוב למשל: "הוסף ספה ושטיח לסלון", "רהט את חדר השינה", "שנה את הנוף לחוף ים", "פרקט בחדרי השינה", "הוסף חדר עבודה 3 על 3", "הקטן את המטבח". כתבו "עזרה" לרשימה המלאה.'
 
 export function readCommandHe(text: string): LocalResult {
   const ops: Op[] = []
+  const whole = readDecor(text)
+  if (whole && 'help' in whole) return { ops, help: CAPABILITIES_HE }
   const t = digits(text.replace(/[״]/g, '"').replace(/\s+/g, ' ').trim())
   // Several asks in one message: split on sentence marks and "ואז / וגם".
   // "הגדל את הסלון ותוסיף חדר כביסה": a ו glued to a second verb starts a second ask too.
   const parts = t
-    .split(/\.(?=\s|$)|[;\n!?]+|,\s*(?=(?:ו?הוס|ו?הגד|ו?הקט|ו?מחק|ו?שנה|ו?בלי))|\s+(?:ואז|וגם|ואחר כך)\s+|\s+(?=ו(?:תוסיף|הוסף|תגדיל|הגדל|תקטין|הקטן|תמחק|מחק|הסר|תסיר|תוריד|הורד|תשנה|שנה|תקרא|קרא|תרחיב|הרחב)\s)/)
-    .map((s) => s.trim().replace(/^ו(?=(?:תוסיף|הוסף|תגדיל|הגדל|תקטין|הקטן|תמחק|מחק|הסר|תסיר|תוריד|הורד|תשנה|שנה|תקרא|קרא|תרחיב|הרחב)\s)/, ''))
+    .split(/\.(?=\s|$)|[;\n!?]+|,\s*(?=(?:ו?הוס|ו?הגד|ו?הקט|ו?מחק|ו?שנה|ו?בלי|ו?תשים|ו?שים|ו?הזז|ו?תזיז|ו?רהט|ו?תרהט|ו?צבע|ו?תצבע))|\s+(?:ואז|וגם|ואחר כך)\s+|\s+(?=ו(?:תוסיף|הוסף|תגדיל|הגדל|תקטין|הקטן|תמחק|מחק|הסר|תסיר|תוריד|הורד|תשנה|שנה|תקרא|קרא|תרחיב|הרחב|תשים|שים|תזיז|הזז|תעביר|העבר|תרהט|רהט|תצבע|צבע|תרוקן|רוקן)\s)/)
+    .map((s) => s.trim().replace(/^ו(?=(?:תוסיף|הוסף|תגדיל|הגדל|תקטין|הקטן|תמחק|מחק|הסר|תסיר|תוריד|הורד|תשנה|שנה|תקרא|קרא|תרחיב|הרחב|תשים|שים|תזיז|הזז|תעביר|העבר|תרהט|רהט|תצבע|צבע|תרוקן|רוקן)\s)/, ''))
     .filter(Boolean)
 
   for (const raw of parts) {
@@ -79,7 +82,9 @@ export function readCommandHe(text: string): LocalResult {
 
     if ((m = p.match(VERB.create))) {
       const n = +m[1]
-      const rest = m[2] ?? ''
+      const view = viewIn(m[2] ?? '')
+      const rest = view ? view.rest : m[2] ?? ''
+      if (view) ops.push(view.view)
       const balcony = /בלי מרפסת|ללא מרפסת/.test(rest) ? false : /מרפסת/.test(rest) ? true : undefined
       ops.push({ op: 'create_plan', rooms_count: Math.floor(n), balcony })
       // "4.5 rooms": the half is a small study, as in Israeli listings.
@@ -92,6 +97,12 @@ export function readCommandHe(text: string): LocalResult {
           if (name.length > 1) ops.push({ op: 'add_room', name, ...dims(e) })
         }
       }
+      continue
+    }
+    // Furniture, the view and finishes next: "הוסף ספה" is a sofa, not a room called ספה.
+    const decor = readDecor(p)
+    if (decor && 'ops' in decor) {
+      ops.push(...decor.ops)
       continue
     }
     if ((m = p.match(VERB.height))) {

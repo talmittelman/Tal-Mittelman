@@ -53,6 +53,7 @@ export type FurnitureKind =
   | 'bed' | 'nightstand' | 'wardrobe' | 'desk'
   | 'bathtub' | 'vanity' | 'toilet'
   | 'plant' | 'bench' | 'shelf'
+  | 'lamp' | 'floorLamp' | 'bookcase' | 'sideboard' | 'pouf' | 'sectional' | 'piano' | 'crib' | 'bunkBed' | 'dresser' | 'mirror' | 'washer' | 'sunLounger' | 'grill' | 'artwork' | 'officeChair'
 
 export interface Furniture {
   kind: FurnitureKind
@@ -64,7 +65,15 @@ export interface Furniture {
   /** Rotation in quarter turns (0-3), clockwise seen from above. */
   turn?: 0 | 1 | 2 | 3
   color?: string
+  /** Id of the room it stands in, for pieces placed by the assistant (kept when the plan is regenerated). */
+  room?: string
+  /** Placed by the assistant, not by the plan generator. */
+  added?: boolean
 }
+
+export const OUTSIDE_VIEWS = ['city', 'beach', 'sea', 'forest', 'mountains', 'desert', 'park', 'night-city'] as const
+/** What you see through the windows. 'city' is the default. */
+export type OutsideView = (typeof OUTSIDE_VIEWS)[number]
 
 export interface Plan {
   name: string
@@ -77,4 +86,6 @@ export interface Plan {
   start: [number, number, number]
   /** Set for drawn plans: the tour picks where to stand and which way to face. */
   autoStart?: boolean
+  /** Scenery outside the windows; missing = 'city'. */
+  outside?: OutsideView
 }
