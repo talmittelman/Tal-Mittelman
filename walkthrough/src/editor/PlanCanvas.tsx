@@ -5,8 +5,9 @@
 //   Select             → click to pick, drag ends and openings, drag empty paper to move around.
 // Nothing follows the mouse between gestures except a small snap dot.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { color, component } from '../design/tokens.gen'
+import { player, teleport } from '../lib/player'
 import { clampOpeningT, dist, lerp, planBounds, projectOnSegment, wallLengthM } from './geometry'
+import { roomKind, useLook } from './planStyle'
 import { useEditor } from './store'
 import { DEFAULTS, type Opening, type Pt, type RoomRect, type Tool, type Wall } from './types'
 
@@ -17,23 +18,13 @@ type Gesture =
   | { kind: 'draw'; tool: DrawTool; start: Pt; sx: number; sy: number; moved: boolean }
   | { kind: 'endpoint'; ends: { wallId: string; end: 'a' | 'b' }[]; moved: boolean }
   | { kind: 'opening'; id: string }
+  | { kind: 'walker' }
   | { kind: 'pinch'; d0: number; mx: number; my: number; v: View }
   | null
 
 const SNAP_PX = 12 // screen pixels
 const ANGLE_SNAP_DEG = 7
 const CLICK_PX = 4 // a press that moves less than this is a click
-
-const C = {
-  ground: component['plan.ground'],
-  paper: component['plan.room'],
-  wall: component['plan.wall'],
-  label: component['plan.label'],
-  grid: component['plan.grid'],
-  pick: color.action,
-  soft: color['action-soft'],
-  scale: color.focus,
-}
 
 const fmt = (m: number) => `${m.toFixed(2)} m`
 
@@ -58,7 +49,12 @@ function snap(raw: Pt, walls: Wall[], scale: number, from: Pt | null, free: bool
   return { p: raw, onEnd: false }
 }
 
-export function PlanCanvas() {
+/**
+ * `walker` shows where the 3D walk is standing (and looking) on the plan. Drag that marker, or
+ * double-click any spot, to stand there.
+ */
+export function PlanCanvas({ walker = false }: { walker?: boolean }) {
+  const C = useLook()
   const plan = useEditor((s) => s.plan)
   const tool = useEditor((s) => s.tool)
   const selectedId = useEditor((s) => s.selectedId)
@@ -84,18 +80,20 @@ export function PlanCanvas() {
   const fit = useCallback(() => {
     const el = ref.current
     if (!el) return
-    const b = planBounds(plan)
+    // Once there are walls, frame the drawing itself, not the whole uploaded page with its title block.
+    const b = planBounds(plan.walls.length ? { ...plan, image: null } : plan)
     const w = Math.max(1, b.maxX - b.minX)
     const h = Math.max(1, b.maxY - b.minY)
     // Leave room for the floating controls: dock on top (desktop) or at the bottom with its hint (phone).
     const phone = el.clientWidth < 768
     const top = phone ? 76 : 100
-    const bottom = phone ? 150 : 64
-    const side = phone ? 16 : 48
+    const bottom = (phone ? 150 : 64) + (C.dims ? 36 : 0)
+    const dims = C.dims ? 36 : 0 // the dimension strings sit outside the walls
+    const side = (phone ? 16 : 48) + dims
     const s = Math.min((el.clientWidth - side * 2) / w, (el.clientHeight - top - bottom) / h)
     setView({ s, tx: (el.clientWidth - w * s) / 2 - b.minX * s, ty: top + (el.clientHeight - top - bottom - h * s) / 2 - b.minY * s })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.image?.src, plan.walls.length === 0, plan.stamp])
+  }, [plan.image?.src, plan.walls.length === 0, plan.stamp, C.dims])
   useLayoutEffect(fit, [fit])
 
   const zoomAt = useCallback((f: number, mx?: number, my?: number) => {
@@ -256,6 +254,10 @@ export function PlanCanvas() {
       return
     }
     // select
+    if (walker && Math.hypot(raw.x - player.x / mpp, raw.y - player.z / mpp) < 14 / view.s) {
+      setGesture({ kind: 'walker' })
+      return
+    }
     const end = hitEnd(raw)
     if (end) {
       // Drag every endpoint sitting on this spot, so connected walls stay connected.
@@ -311,6 +313,7 @@ export function PlanCanvas() {
         },
       }))
     }
+    if (g?.kind === 'walker') teleport(raw.x * mpp, raw.y * mpp, player.yaw)
     if (g?.kind === 'opening') {
       useEditor.setState((s) => ({
         plan: {
@@ -358,8 +361,9 @@ export function PlanCanvas() {
   const imgW = plan.image?.w ?? DEFAULTS.blankCanvas.w
   const imgH = plan.image?.h ?? DEFAULTS.blankCanvas.h
   const gridPx = 1 / mpp // one meter
+  const dots = C.gridKind === 'dots'
   const cursorStyle =
-    dragging?.kind === 'pan' || dragging?.kind === 'pinch'
+    dragging?.kind === 'pan' || dragging?.kind === 'pinch' || dragging?.kind === 'walker'
       ? 'grabbing'
       : tool === 'select'
         ? hover && !('id' in hover)
@@ -382,13 +386,20 @@ export function PlanCanvas() {
       onPointerCancel={onPointerUp}
       onPointerLeave={() => setCursor(null)}
       onContextMenu={(e) => e.preventDefault()}
+      onDoubleClick={(e) => {
+        if (!walker || tool !== 'select') return
+        const p = toPlan(e)
+        // Face the way you came from, so the jump reads as a step forward.
+        const yaw = Math.atan2(-(p.x * mpp - player.x), -(p.y * mpp - player.z))
+        teleport(p.x * mpp, p.y * mpp, yaw)
+      }}
       dir="ltr"
       data-tool={tool}
     >
       <svg className="absolute inset-0 h-full w-full">
         <defs>
-          <pattern id="grid" width={gridPx} height={gridPx} patternUnits="userSpaceOnUse">
-            <path d={`M ${gridPx} 0 L 0 0 0 ${gridPx}`} fill="none" stroke={C.grid} strokeWidth={k} />
+          <pattern id="grid" x={dots ? -gridPx / 2 : 0} y={dots ? -gridPx / 2 : 0} width={gridPx} height={gridPx} patternUnits="userSpaceOnUse">
+            {dots ? <circle cx={gridPx / 2} cy={gridPx / 2} r={1.4 * k} fill={C.grid} /> : <path d={`M ${gridPx} 0 L 0 0 0 ${gridPx}`} fill="none" stroke={C.grid} strokeWidth={k} />}
           </pattern>
           <filter id="sheet-shadow" x="-5%" y="-5%" width="110%" height="110%">
             <feDropShadow dx="0" dy={2 * k} stdDeviation={6 * k} floodColor="#1a1c1e" floodOpacity="0.08" />
@@ -397,13 +408,17 @@ export function PlanCanvas() {
         <g transform={`translate(${view.tx} ${view.ty}) scale(${view.s})`}>
           {/* The sheet */}
           <rect x={0} y={0} width={imgW} height={imgH} fill={C.paper} filter="url(#sheet-shadow)" />
-          {plan.image && showImage && <image href={plan.image.src} x={0} y={0} width={imgW} height={imgH} opacity={0.42} style={{ filter: 'grayscale(1)' }} />}
-          <rect x={0} y={0} width={imgW} height={imgH} fill="url(#grid)" opacity={0.8} pointerEvents="none" />
+          {plan.image && showImage && <image href={plan.image.src} x={0} y={0} width={imgW} height={imgH} opacity={C.imageOpacity} style={{ filter: C.imageFilter }} />}
+          <rect x={0} y={0} width={imgW} height={imgH} fill="url(#grid)" opacity={dots ? 1 : 0.8} pointerEvents="none" />
 
           {plan.rooms.map((r) => (
-            <RoomShape key={r.id} r={r} mpp={mpp} k={k} selected={r.id === selectedId} hovered={r.id === hoverId} />
+            <RoomShape key={r.id} r={r} mpp={mpp} k={k} selected={r.id === selectedId} hovered={r.id === hoverId} overImage={!!plan.image && showImage} />
           ))}
 
+          {C.wallEdge &&
+            plan.walls.map((w) => (
+              <line key={w.id} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={C.wallEdge!} strokeWidth={Math.max(w.thickness / mpp, 2 * k) + 2.5 * k} strokeLinecap="square" />
+            ))}
           {plan.walls.map((w) => {
             const sel = w.id === selectedId
             const hov = w.id === hoverId
@@ -416,6 +431,8 @@ export function PlanCanvas() {
             const w = plan.walls.find((w) => w.id === o.wallId)
             return w ? <OpeningMark key={o.id} o={o} w={w} mpp={mpp} k={k} selected={o.id === selectedId} hovered={o.id === hoverId} /> : null
           })}
+
+          {C.dims && plan.walls.length > 1 && <OverallDims walls={plan.walls} mpp={mpp} k={k} />}
 
           {/* the selected wall: its length and its two draggable ends */}
           {tool === 'select' &&
@@ -449,6 +466,8 @@ export function PlanCanvas() {
           {calibration && !live && <ScaleLine a={calibration.a} b={calibration.b} k={k} />}
 
           {snapDot && <circle cx={snapDot.p.x} cy={snapDot.p.y} r={(snapDot.onEnd ? 7 : 3.5) * k} fill={snapDot.onEnd ? 'none' : C.pick} stroke={C.pick} strokeWidth={2 * k} pointerEvents="none" />}
+
+          {walker && <YouAreHere mpp={mpp} k={k} />}
 
           {/* where a door or window would go */}
           {placeOn && (
@@ -522,6 +541,7 @@ function ScaleForm({ at }: { at: { x: number; y: number } }) {
 }
 
 function ScaleLine({ a, b, k }: { a: Pt; b: Pt; k: number }) {
+  const C = useLook()
   const L = dist(a, b) || 1
   const nx = (-(b.y - a.y) / L) * 7 * k
   const ny = ((b.x - a.x) / L) * 7 * k
@@ -537,6 +557,7 @@ function ScaleLine({ a, b, k }: { a: Pt; b: Pt; k: number }) {
 
 /** A dimension readout: ink chip, white numbers, always the same size on screen. */
 function Chip({ p, k, text }: { p: Pt; k: number; text: string }) {
+  const C = useLook()
   const w = text.length * 7 + 14
   return (
     <g transform={`translate(${p.x} ${p.y}) scale(${k})`} pointerEvents="none">
@@ -566,24 +587,28 @@ function fitLabel(name: string, room: number, tall: number): { lines: string[]; 
   return { lines: [name.length > fitChars ? name.slice(0, fitChars) + '…' : name], fs, area: tall > 46 }
 }
 
-function RoomShape({ r, mpp, k, selected, hovered }: { r: RoomRect; mpp: number; k: number; selected: boolean; hovered: boolean }) {
+function RoomShape({ r, mpp, k, selected, hovered, overImage }: { r: RoomRect; mpp: number; k: number; selected: boolean; hovered: boolean; overImage: boolean }) {
+  const C = useLook()
   const x = Math.min(r.a.x, r.b.x)
   const y = Math.min(r.a.y, r.b.y)
   const w = Math.abs(r.b.x - r.a.x)
   const h = Math.abs(r.b.y - r.a.y)
   const area = w * h * mpp * mpp
   const label = fitLabel(r.name, w / k - 10, h / k)
+  const tint = C.tint ? C.tint[roomKind(r)] : C.paper
+  const sides = `${(w * mpp).toFixed(2)} × ${(h * mpp).toFixed(2)}`
   return (
-    <g pointerEvents="none">
+    <g pointerEvents="none" style={{ paintOrder: 'stroke' }} stroke={C.tint ? tint : 'none'} strokeWidth={C.tint ? 3 * k : 0} strokeLinejoin="round">
+      {C.tint && <rect x={x} y={y} width={w} height={h} fill={tint} fillOpacity={overImage ? 0.55 : 1} stroke="none" />}
       {(selected || hovered) && <rect x={x} y={y} width={w} height={h} fill={C.soft} fillOpacity={selected ? 0.9 : 0.5} stroke={selected ? C.pick : 'none'} strokeWidth={1.5 * k} strokeDasharray={`${6 * k} ${4 * k}`} />}
       {label.lines.map((line, i) => (
-        <text key={i} x={x + w / 2} y={y + h / 2 + (i - (label.lines.length - 1) / 2) * label.fs * 1.15 * k} textAnchor="middle" fill={C.wall} fontSize={label.fs * k} fontWeight={700}>
+        <text key={i} x={x + w / 2} y={y + h / 2 + (i - (label.lines.length - 1) / 2) * label.fs * 1.15 * k} textAnchor="middle" fill={C.label} fontSize={label.fs * k} fontWeight={700}>
           {line}
         </text>
       ))}
       {label.area && (
-        <text x={x + w / 2} y={y + h / 2 + ((label.lines.length - 1) / 2 * 1.15 * label.fs + 15) * k} textAnchor="middle" fill={C.label} fontSize={Math.min(11.5, label.fs) * k} style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {area.toFixed(1)} m²
+        <text x={x + w / 2} y={y + h / 2 + ((label.lines.length - 1) / 2 * 1.15 * label.fs + 15) * k} textAnchor="middle" fill={C.sub} fontSize={Math.min(11.5, label.fs) * k} style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {area.toFixed(1)} m²{C.dims && w / k > 120 ? ` · ${sides}` : ''}
         </text>
       )}
     </g>
@@ -592,6 +617,7 @@ function RoomShape({ r, mpp, k, selected, hovered }: { r: RoomRect; mpp: number;
 
 /** Openings drawn the way architects do: the wall is cut, a window is three thin lines, a door swings. */
 function OpeningMark({ o, w, mpp, k, selected, hovered }: { o: Opening; w: Wall; mpp: number; k: number; selected: boolean; hovered: boolean }) {
+  const C = useLook()
   const L = dist(w.a, w.b)
   const half = o.width / mpp / 2 / L
   const p0 = lerp(w.a, w.b, o.t - half)
@@ -606,6 +632,7 @@ function OpeningMark({ o, w, mpp, k, selected, hovered }: { o: Opening; w: Wall;
   return (
     <g pointerEvents="none" opacity={hovered && !selected ? 0.7 : 1}>
       <line x1={p0.x} y1={p0.y} x2={p1.x} y2={p1.y} stroke={C.paper} strokeWidth={th + k} />
+      {o.kind === 'window' && C.glass && <line x1={p0.x} y1={p0.y} x2={p1.x} y2={p1.y} stroke={selected ? C.soft : C.glass} strokeWidth={th} />}
       {o.kind === 'window' ? (
         [-th / 2, 0, th / 2].map((d, i) => {
           const q = off(d)
@@ -628,3 +655,56 @@ function OpeningMark({ o, w, mpp, k, selected, hovered }: { o: Opening; w: Wall;
 }
 
 export type { Tool }
+
+/** Where the 3D walk stands and looks, kept in step with it every frame without re-rendering. */
+function YouAreHere({ mpp, k }: { mpp: number; k: number }) {
+  const C = useLook()
+  const g = useRef<SVGGElement>(null)
+  useEffect(() => {
+    let raf = 0
+    const tick = () => {
+      // SVG rotate is clockwise; yaw is counter-clockwise seen from above.
+      g.current?.setAttribute('transform', `translate(${player.x / mpp} ${player.z / mpp}) rotate(${(-player.yaw * 180) / Math.PI}) scale(${k})`)
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [mpp, k])
+  return (
+    <g ref={g} pointerEvents="none">
+      <path d="M0 0 L-26 -46 A53 53 0 0 1 26 -46 Z" fill={C.walker} fillOpacity={0.18} />
+      <circle r={8} fill={C.walker} stroke={C.paper} strokeWidth={2.5} />
+      <path d="M0 -4.5 L3.6 2.6 L-3.6 2.6 Z" fill={C.paper} />
+    </g>
+  )
+}
+
+/** Overall width and depth, drawn outside the walls the way a dimensioned plan carries them. */
+function OverallDims({ walls, mpp, k }: { walls: Wall[]; mpp: number; k: number }) {
+  const C = useLook()
+  const solid = walls.filter((w) => w.style !== 'railing')
+  const use = solid.length > 1 ? solid : walls
+  const half = (w: Wall) => w.thickness / mpp / 2
+  const x0 = Math.min(...use.map((w) => Math.min(w.a.x, w.b.x) - half(w)))
+  const x1 = Math.max(...use.map((w) => Math.max(w.a.x, w.b.x) + half(w)))
+  const y1 = Math.max(...use.map((w) => Math.max(w.a.y, w.b.y) + half(w)))
+  const y0 = Math.min(...use.map((w) => Math.min(w.a.y, w.b.y) - half(w)))
+  if ((x1 - x0) * mpp < 1 || (y1 - y0) * mpp < 1) return null
+  const off = 26 * k
+  const tick = 5 * k
+  const text = { fill: C.dim, fontSize: 11.5 * k, textAnchor: 'middle' as const, style: { fontVariantNumeric: 'tabular-nums', paintOrder: 'stroke' } as const, stroke: C.paper, strokeWidth: 4 * k }
+  const y = y1 + off
+  const x = x0 - off
+  return (
+    <g pointerEvents="none" stroke={C.dim} strokeWidth={k} fill="none">
+      <path d={`M ${x0} ${y} H ${x1} M ${x0} ${y - tick} V ${y + tick} M ${x1} ${y - tick} V ${y + tick}`} />
+      <path d={`M ${x} ${y0} V ${y1} M ${x - tick} ${y0} H ${x + tick} M ${x - tick} ${y1} H ${x + tick}`} />
+      <text x={(x0 + x1) / 2} y={y + 4 * k} {...text}>
+        {((x1 - x0) * mpp).toFixed(2)} m
+      </text>
+      <text x={x} y={(y0 + y1) / 2 + 4 * k} transform={`rotate(-90 ${x} ${(y0 + y1) / 2})`} {...text}>
+        {((y1 - y0) * mpp).toFixed(2)} m
+      </text>
+    </g>
+  )
+}

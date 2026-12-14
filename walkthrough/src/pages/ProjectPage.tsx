@@ -63,7 +63,7 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
         </nav>
         <div className="min-h-0 flex-1">
           {tab === 'visits' && <div className="h-full overflow-auto"><VisitsTab project={project} plan={plan} /></div>}
-          {tab === 'plan' && <PlanTab project={project} />}
+          {tab === 'plan' && <PlanTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}
           {tab === 'tour' && <TourTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}
           {tab === 'finishes' && <FinishesTab project={project} plan={plan} catalog={catalog} />}
           {tab === 'share' && <ShareTab project={project} plan={plan} catalog={catalog} pro={settings.pro} />}

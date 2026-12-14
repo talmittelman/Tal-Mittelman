@@ -244,6 +244,17 @@ export function Inspector() {
   )
 }
 
+/** Desktop, when the 3D walk takes the side of the screen: the picked item as a card on the sheet. */
+export function InspectorCard() {
+  const picked = usePicked()
+  if (!picked) return null
+  return (
+    <div className="absolute bottom-16 right-3 z-20 hidden max-h-[70%] w-72 overflow-y-auto rounded-button border border-line bg-surface p-4 shadow-[0_10px_30px_-12px_rgb(26_28_30/0.35)] md:block" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+      <Selection />
+    </div>
+  )
+}
+
 /** Desktop: a column to the right of the sheet, the picked item on top of the plan's details. */
 export function InspectorColumn() {
   const picked = usePicked()

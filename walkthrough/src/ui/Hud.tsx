@@ -12,7 +12,7 @@ const COACH_KEY = 'tour-coached'
  * Over the 3D view: where you are (room name, top left), the map (top right) and, the first
  * time, a short "how to move" card that leaves as soon as you move.
  */
-export function Hud({ plan, built, title, topLeft }: { plan: Plan; built: Built; title?: string; topLeft?: React.ReactNode }) {
+export function Hud({ plan, built, title, topLeft, map = true }: { plan: Plan; built: Built; title?: string; topLeft?: React.ReactNode; map?: boolean }) {
   const { started, roomId } = useTour()
   const room = plan.rooms.find((r) => r.id === roomId)
   const [coach, setCoach] = useState(() => !localStorage.getItem(COACH_KEY))
@@ -49,9 +49,11 @@ export function Hud({ plan, built, title, topLeft }: { plan: Plan; built: Built;
 
       {started && (
         <>
-          <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] sm:right-4" data-minimap>
-            <MiniMap plan={plan} built={built} />
-          </div>
+          {map && (
+            <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] sm:right-4" data-minimap>
+              <MiniMap plan={plan} built={built} />
+            </div>
+          )}
           {isTouch && <Joystick />}
           {coach && (
             <div className="absolute inset-0 grid place-items-center p-6">
