@@ -2,7 +2,7 @@
 // so the same output feeds the 3D scene, the collision solver and the mini-map.
 import type { Furniture, Opening, Plan, Wall } from '../data/plan'
 
-export type PieceKind = 'plaster' | 'glass' | 'frame' | 'trim' | 'rail' | 'door'
+export type PieceKind = 'plaster' | 'glass' | 'frame' | 'trim' | 'rail' | 'door' | 'skirt' | 'sill'
 
 /** A box in world space: center, size along the wall (len), height, thickness, and wall angle. */
 export interface Piece {
@@ -26,6 +26,8 @@ export interface Blocker {
 }
 
 const FRAME = 0.05 // door/window casing width
+const SKIRT = 0.08 // skirting board height
+const PROFILE = 0.07 // depth of a window frame set into the wall
 
 function along(w: Wall, u: number): [number, number] {
   const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1])
@@ -58,10 +60,17 @@ export function wallPieces(w: Wall): { pieces: Piece[]; blockers: Blocker[] } {
   let blockStart = -ext
   const solid = railing ? 'glass' : 'plaster'
 
+  // Skirting board along both faces of solid plaster, a little proud of the wall.
+  const skirt = (u0: number, u1: number) => {
+    if (!railing) box('skirt', u0, u1, 0, SKIRT, w.thickness + 0.024)
+  }
+
   for (const o of openings) {
     box(solid, cursor, o.from, 0, w.height)
+    skirt(cursor, o.from)
     // Sill and lintel.
     box(solid, o.from, o.to, 0, o.bottom)
+    if (o.bottom > SKIRT) skirt(o.from, o.to)
     box(solid, o.from, o.to, o.top, w.height)
 
     const passable = !o.closed && (o.kind === 'door' || o.kind === 'passage' || o.kind === 'slider')
@@ -71,27 +80,41 @@ export function wallPieces(w: Wall): { pieces: Piece[]; blockers: Blocker[] } {
       blockStart = o.to
     }
 
-    if (o.kind !== 'passage') {
-      // Casing around the opening, a little proud of the wall on both faces.
-      // Doors get a light timber trim, windows and sliders dark aluminium.
-      const ft = w.thickness + 0.02
-      const k: PieceKind = o.kind === 'door' ? 'trim' : 'frame'
-      const y0 = o.bottom > 0 ? o.bottom - FRAME : 0
-      box(k, o.from - FRAME, o.from, y0, o.top + FRAME, ft)
-      box(k, o.to, o.to + FRAME, y0, o.top + FRAME, ft)
-      box(k, o.from, o.to, o.top, o.top + FRAME, ft)
-      if (o.bottom > 0) box(k, o.from, o.to, o.bottom - FRAME, o.bottom, ft)
+    if (o.kind === 'door') {
+      // Door: painted timber architrave around the opening, a little proud of both wall faces.
+      const ft = w.thickness + 0.03
+      box('trim', o.from - FRAME, o.from, 0, o.top + FRAME, ft)
+      box('trim', o.to, o.to + FRAME, 0, o.top + FRAME, ft)
+      box('trim', o.from - FRAME, o.to + FRAME, o.top, o.top + FRAME, ft)
+    } else if (o.kind === 'window' || o.kind === 'slider') {
+      // Window or slider: a slim aluminium frame set into the middle of the wall, so the
+      // plaster reveal shows around it, like a real installation.
+      const F = 0.045
+      box('frame', o.from, o.from + F, o.bottom, o.top, PROFILE)
+      box('frame', o.to - F, o.to, o.bottom, o.top, PROFILE)
+      box('frame', o.from, o.to, o.top - F, o.top, PROFILE)
+      box('frame', o.from, o.to, o.bottom, o.bottom + (o.kind === 'slider' ? 0.03 : F), PROFILE)
+      if (o.kind === 'window') {
+        // Stone sill on both faces, and a mullion on wide windows.
+        box('sill', o.from - 0.03, o.to + 0.03, o.bottom - 0.025, o.bottom, w.thickness + 0.05)
+        const n = Math.max(1, Math.round((o.to - o.from) / 1.1))
+        for (let k = 1; k < n; k++) {
+          const m = o.from + ((o.to - o.from) * k) / n
+          box('frame', m - 0.025, m + 0.025, o.bottom, o.top, PROFILE)
+        }
+        box('glass', o.from + F, o.to - F, o.bottom + F, o.top - F, 0.012)
+      }
     }
-    if (o.kind === 'window') box('glass', o.from, o.to, o.bottom, o.top, 0.012)
     if (o.kind === 'slider') {
       // Slider is drawn half-open: one fixed glass panel on the far half, the near half clear.
       const mid = (o.from + o.to) / 2
-      box('glass', mid, o.to, 0, o.top, 0.012)
-      box('frame', mid - 0.03, mid + 0.03, 0, o.top, 0.06)
+      box('glass', mid, o.to - 0.045, 0.03, o.top - 0.045, 0.012)
+      box('frame', mid - 0.03, mid + 0.03, 0, o.top, PROFILE)
     }
     cursor = o.to
   }
   box(solid, cursor, L + ext, 0, w.height)
+  skirt(cursor, L + ext)
   block(blockStart, L + ext)
 
   if (railing) {

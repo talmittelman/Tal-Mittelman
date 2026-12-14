@@ -223,16 +223,16 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
     }
   }
 
-  // A table lamp goes on a nightstand, sideboard, desk or dresser that has none yet.
+  // A table lamp goes on a sideboard, desk or dresser that has none yet (nightstands come with their own).
   if (ask.kind === 'lamp') {
     const lamps = of('lamp')
-    for (const f of here.filter((x) => ['nightstand', 'sideboard', 'desk', 'dresser', 'tvUnit'].includes(x.kind))) {
+    for (const f of here.filter((x) => ['sideboard', 'desk', 'dresser', 'tvUnit'].includes(x.kind))) {
       if (lamps.some((l) => Math.hypot(l.at[0] - f.at[0], l.at[1] - f.at[1]) < 0.5)) continue
       const [fw] = footprintOf(f.size, f.turn ?? 0)
       // On wide pieces, to one side.
-      const off = f.kind === 'nightstand' ? 0 : Math.max(0, f.size[0] / 2 - 0.3)
+      const off = Math.max(0, f.size[0] / 2 - 0.3)
       const at: [number, number] = (f.turn ?? 0) % 2 === 0 ? [f.at[0] + (fw > 0.8 ? off : 0), f.at[1]] : [f.at[0], f.at[1] + off]
-      cands.push({ at, turn: (f.turn ?? 0) as Turn, score: f.kind === 'nightstand' ? 0 : 0.1, lift: f.height })
+      cands.push({ at, turn: (f.turn ?? 0) as Turn, score: f.kind === 'dresser' || f.kind === 'sideboard' ? 0 : 0.1, lift: f.height })
     }
   }
 
