@@ -4,22 +4,59 @@ import { applyOps } from '../../assistant/ops'
 import { uploadImage } from '../../editor/autotrace'
 import { readPlanFile } from '../../editor/io'
 import { PlanCanvas } from '../../editor/PlanCanvas'
-import { Inspector, InspectorColumn, ToolDock } from '../../editor/Panels'
+import { Inspector, InspectorCard, InspectorColumn, ToolDock } from '../../editor/Panels'
 import { useEditor } from '../../editor/store'
 import type { Tool } from '../../editor/types'
 import { planToDrawing } from '../../project/convert'
 import { useApp } from '../../project/store'
-import type { Project } from '../../project/types'
+import type { Plan, Room } from '../../data/plan'
+import { defectMarkers } from '../../project/inspection'
+import type { FinishOption, Project, StageId } from '../../project/types'
+import { TourView } from '../../tour/TourView'
+import { proComment } from './TourTab'
 import { go, query } from '../../router'
 
 const KEY_TOOLS: Record<string, Tool> = { v: 'select', c: 'calibrate', w: 'wall', d: 'door', n: 'window', r: 'room' }
 
-export function PlanTab({ project }: { project: Project }) {
+/** What the Plan page shows: the sheet alone, the sheet with the 3D walk beside it, or the walk alone. */
+type View = 'plan' | 'split' | 'walk'
+const VIEW_KEY = 'plan-view'
+const VIEWS: { id: View; label: string; wideOnly?: boolean }[] = [
+  { id: 'plan', label: 'Plan' },
+  { id: 'split', label: 'Plan + 3D', wideOnly: true },
+  { id: 'walk', label: '3D walk' },
+]
+const isWide = () => window.matchMedia('(min-width: 900px)').matches
+
+interface Props {
+  project: Project
+  plan: Plan
+  floorOf: (r: Room) => FinishOption | undefined
+  wallColor: string
+}
+
+export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
   const ask = query().get('ai')
   const [assistant, setAssistant] = useState(ask != null)
   const walls = useEditor((s) => s.plan.walls.length)
   const image = useEditor((s) => !!s.plan.image)
   const [manual, setManual] = useState(query().get('draw') != null)
+  const [asked, setAsked] = useState<View>(() => {
+    const v = localStorage.getItem(VIEW_KEY) as View | null
+    return v && VIEWS.some((x) => x.id === v) ? v : 'split'
+  })
+  const [wide, setWide] = useState(isWide)
+  useEffect(() => {
+    const on = () => setWide(isWide())
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  // Nothing to walk through yet, or no room for two panes: fall back to the sheet.
+  const view: View = !walls ? 'plan' : asked === 'split' && !wide ? 'plan' : asked
+  const pick = (v: View) => {
+    localStorage.setItem(VIEW_KEY, v)
+    setAsked(v)
+  }
 
   useEffect(() => {
     useEditor.getState().open(project.id, project.drawing)
@@ -47,25 +84,73 @@ export function PlanTab({ project }: { project: Project }) {
   if (project.source === 'demo') return <DemoPlan project={project} />
 
   return (
-    <div className="flex h-full">
-      <main className="relative min-h-0 min-w-0 flex-1">
-        <PlanCanvas />
-        <ToolDock onAssistant={() => setAssistant(true)} />
-        <AutoNotice />
-        {!walls && !image && !manual && !assistant && (
-          <PlanStart
-            onAssistant={() => setAssistant(true)}
-            onManual={() => {
-              setManual(true)
-              useEditor.getState().setTool('wall')
-            }}
-          />
+    <div className="flex h-full flex-col">
+      {walls > 0 && (
+        <div className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-3 py-1.5" dir="ltr">
+          <div role="tablist" aria-label="Plan view" className="flex gap-0.5 rounded-control bg-panel p-0.5">
+            {VIEWS.filter((v) => wide || !v.wideOnly).map((v) => (
+              <button
+                key={v.id}
+                role="tab"
+                aria-selected={view === v.id}
+                onClick={() => pick(v.id)}
+                className={`rounded-[8px] px-3 py-1.5 text-sm transition-colors ${view === v.id ? 'bg-surface font-bold text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+          {view === 'split' && <span className="hidden text-sm text-muted lg:inline">Edits show in 3D as you make them. Double-click the plan, or drag the red marker, to stand there.</span>}
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1">
+        {view !== 'walk' && (
+          <main className="relative min-h-0 min-w-0 flex-1">
+            <PlanCanvas key={view} walker={view === 'split'} />
+            <ToolDock onAssistant={() => setAssistant(true)} />
+            <AutoNotice />
+            {!walls && !image && !manual && !assistant && (
+              <PlanStart
+                onAssistant={() => setAssistant(true)}
+                onManual={() => {
+                  setManual(true)
+                  useEditor.getState().setTool('wall')
+                }}
+              />
+            )}
+            {assistant && <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />}
+            <Inspector />
+          </main>
         )}
-        {assistant && <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />}
-        <Inspector />
-      </main>
-      <InspectorColumn />
+        {view !== 'plan' && (
+          <section className={view === 'split' ? 'relative w-[46%] shrink-0 border-s border-line' : 'relative min-w-0 flex-1'} aria-label="3D walk">
+            <PlanWalk project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} map={view === 'walk'} />
+            {view === 'split' && <InspectorCard />}
+          </section>
+        )}
+        {view === 'plan' && <InspectorColumn />}
+      </div>
     </div>
+  )
+}
+
+/** The walkable 3D of the plan being drawn. It rebuilds on every edit and keeps you where you stand. */
+function PlanWalk({ project, plan, floorOf, wallColor, map }: Props & { map: boolean }) {
+  const [stage, setStage] = useState<StageId>('finish')
+  return (
+    <TourView
+      plan={plan}
+      title={project.name}
+      stage={stage}
+      stages={plan.furniture.length ? ['structure', 'plaster', 'finish', 'furniture'] : ['structure', 'plaster', 'finish']}
+      onStage={setStage}
+      floorOf={floorOf}
+      wallColor={wallColor}
+      pins={project.comments}
+      markers={defectMarkers(project.defects ?? [])}
+      onComment={proComment(project.id, stage)}
+      map={map}
+    />
   )
 }
 

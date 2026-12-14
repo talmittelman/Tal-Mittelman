@@ -33,6 +33,8 @@ export interface TourViewProps {
   corner?: ReactNode
   /** Extra buttons in the bottom toolbar. */
   toolbar?: ReactNode
+  /** The small map in the corner. Off when the plan itself is on screen next to the walk. */
+  map?: boolean
 }
 
 const chip = 'rounded-[8px] px-3 py-2 text-sm transition-colors'
@@ -94,7 +96,7 @@ export function TourView(props: TourViewProps) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#101418] text-[#f1f3f5]" dir="ltr">
       <TourCanvas plan={plan} built={built} look={look} pins={pins} markers={props.markers} />
-      <Hud plan={plan} built={built} title={props.title} topLeft={props.corner} />
+      <Hud plan={plan} built={built} title={props.title} topLeft={props.corner} map={props.map} />
 
       {started && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] flex justify-center px-2">

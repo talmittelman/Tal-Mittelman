@@ -11,8 +11,15 @@ import {
 } from "../../project/types";
 import { go, query } from "../../router";
 import { planToDrawing } from "../../project/convert";
-import { TourView } from "../../tour/TourView";
+import { TourView, type TourViewProps } from "../../tour/TourView";
 import { defectMarkers } from "../../project/inspection";
+
+/** A comment the professional pins while walking, saved on the project. */
+export const proComment = (projectId: string, stage: StageId): NonNullable<TourViewProps["onComment"]> => (c) =>
+  useApp.getState().update(projectId, (p) => ({
+    ...p,
+    comments: [...p.comments, { ...c, id: uid(), stage, author: "pro", authorName: useApp.getState().settings.pro.name || PRO_FALLBACK, createdAt: Date.now(), status: "open" }],
+  }));
 
 export function TourTab({
   project,
@@ -97,23 +104,7 @@ export function TourTab({
           )
         }
         focus={focus}
-        onComment={(c) =>
-          useApp.getState().update(project.id, (p) => ({
-            ...p,
-            comments: [
-              ...p.comments,
-              {
-                ...c,
-                id: uid(),
-                stage,
-                author: "pro",
-                authorName: useApp.getState().settings.pro.name || PRO_FALLBACK,
-                createdAt: Date.now(),
-                status: "open",
-              },
-            ],
-          }))
-        }
+        onComment={proComment(project.id, stage)}
       />
       {assistant && (
         <AssistantPanel
