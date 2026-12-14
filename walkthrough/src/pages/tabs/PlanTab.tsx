@@ -13,7 +13,7 @@ import type { Plan, Room } from '../../data/plan'
 import { defectMarkers } from '../../project/inspection'
 import type { FinishOption, Project, StageId } from '../../project/types'
 import { TourView } from '../../tour/TourView'
-import { proComment } from './TourTab'
+import { proComment, useFollowChanges } from './TourTab'
 import { go, query } from '../../router'
 
 const KEY_TOOLS: Record<string, Tool> = { v: 'select', c: 'calibrate', w: 'wall', d: 'door', n: 'window', r: 'room' }
@@ -137,6 +137,7 @@ export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
 /** The walkable 3D of the plan being drawn. It rebuilds on every edit and keeps you where you stand. */
 function PlanWalk({ project, plan, floorOf, wallColor, map }: Props & { map: boolean }) {
   const [stage, setStage] = useState<StageId>('finish')
+  useFollowChanges(project, setStage)
   return (
     <TourView
       plan={plan}

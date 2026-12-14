@@ -65,6 +65,7 @@ export function drawingToPlan(d: Drawing, name: string): Plan {
     furniture: d.furniture ?? [],
     start: first ? [first.spawn[0], first.spawn[1], 0] : [0, 0, 0],
     autoStart: true,
+    outside: d.outside,
   }
 }
 

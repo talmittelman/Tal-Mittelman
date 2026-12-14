@@ -65,6 +65,10 @@ export interface Furniture {
   /** Rotation in quarter turns (0-3), clockwise seen from above. */
   turn?: 0 | 1 | 2 | 3
   color?: string
+  /** Id of the room it stands in, for pieces placed by the assistant (kept when the plan is regenerated). */
+  room?: string
+  /** Placed by the assistant, not by the plan generator. */
+  added?: boolean
 }
 
 export const OUTSIDE_VIEWS = ['city', 'beach', 'sea', 'forest', 'mountains', 'desert', 'park', 'night-city'] as const

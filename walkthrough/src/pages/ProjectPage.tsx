@@ -46,7 +46,8 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   // A project with nothing drawn yet opens on the drawing, the step everything else depends on.
   const empty = project.source !== 'demo' && !project.drawing?.walls.length
   const tab: TabId = asked ?? (empty ? 'plan' : 'visits')
-  const wallColor = findOption(catalog, project.wallFinish)?.color ?? '#efebe4'
+  // Paint picked in words (assistant) wins over the catalog finish.
+  const wallColor = project.drawing?.wallPaint ?? findOption(catalog, project.wallFinish)?.color ?? '#efebe4'
 
   return (
     <Shell crumbs={<span className="font-medium">{project.name}</span>}>

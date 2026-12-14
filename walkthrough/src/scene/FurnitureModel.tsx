@@ -6,6 +6,7 @@ import { useMemo, type ReactNode } from 'react'
 import { BufferGeometry, Color, Float32BufferAttribute, PlaneGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Furniture } from '../data/plan'
+import { extraModel } from './FurnitureExtra'
 import { Ball, Cushion, Leg, Legs, M, mat, RBox } from './kit'
 
 const OAK = '#ffffff' // timber texture as drawn
@@ -371,7 +372,7 @@ function model(f: Furniture): ReactNode {
     }
     default:
       // New kinds without a model yet: a neat padded block so nothing looks broken.
-      return <RBox p={[0, h / 2, 0]} s={[w, h, d]} r={0.02} m={M.matte(c ?? '#d6d0c6')} />
+      return extraModel(f)
   }
 }
 
