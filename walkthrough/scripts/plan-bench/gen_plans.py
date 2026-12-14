@@ -499,6 +499,7 @@ def make_plan(seed, name, out_dir):
         size=[cv.w, cv.h],
         px_per_m=k,
         style=dict(outer=so, inner=si, door=door_style, noise=level, degrade=deg, units=units),
+        rooms=[dict(name=r["name"], box=P(r["box"][0], r["box"][1]) + P(r["box"][2], r["box"][3])) for r in rooms if not r.get("stairs")],
         walls=[
             dict(
                 a=P(*wall_xy(wl, wl["a"])),

@@ -657,13 +657,31 @@ function gaps(segs: Seg[], ink: Mask, mpp: number, outer: number, sketch: boolea
 // ---------- free space → rooms ----------
 
 /** Close every door-, window- and passage-sized gap between pieces of one wall line. */
-function bridges(segs: Seg[], mpp: number): Seg[] {
+function bridges(segs: Seg[], mpp: number, toCrossing = false): Seg[] {
   const out: Seg[] = []
   for (const s of segs) {
     const next = segs
       .filter((q) => q !== s && q.o === s.o && Math.abs(q.c - s.c) <= Math.max(s.t, q.t) * 0.6 && q.a >= s.b)
       .sort((p, q) => p.a - q.a)[0]
     if (next && (next.a - s.b) * mpp <= 2.6) out.push({ o: s.o, c: (s.c + next.c) / 2, a: s.b, b: next.a, t: Math.min(s.t, next.t) })
+  }
+  // A wall that stops short of the wall it runs toward (a door by a corner, a missed stub):
+  // close that stretch too, so the room on each side stays a room.
+  for (const s of toCrossing ? segs : []) {
+    for (const dir of [1, -1]) {
+      const e = dir > 0 ? s.b : s.a
+      let best: number | null = null
+      for (const q of segs) {
+        if (q.o === s.o || s.c < q.a - q.t || s.c > q.b + q.t) continue
+        const d = (q.c - e) * dir
+        if (d < -q.t || d * mpp > 2.6) continue
+        if (best === null || d < (best - e) * dir) best = q.c
+      }
+      if (best === null || Math.abs(best - e) < 2) continue
+      // not when this wall line already continues in between
+      if (segs.some((q) => q !== s && q.o === s.o && Math.abs(q.c - s.c) <= Math.max(s.t, q.t) * 0.6 && (dir > 0 ? q.a >= e && q.a < best! : q.b <= e && q.b > best!))) continue
+      out.push({ o: s.o, c: s.c, a: Math.min(e, best), b: Math.max(e, best), t: s.t })
+    }
   }
   return out
 }
@@ -1077,7 +1095,7 @@ function finish(segs: Seg[], raw: Mask, s: number, workMpp: number, outer: numbe
   if (!outWalls.length) throw new Error('No walls found in the image. You can draw them by hand over the plan.')
 
   const lines = chains.map((c) => c.seg)
-  const found = findRooms(w, h, [...lines, ...bridges(lines, workMpp)], workMpp).sort((p, q) => (q.x1 - q.x0) * (q.y1 - q.y0) - (p.x1 - p.x0) * (p.y1 - p.y0))
+  const found = findRooms(w, h, [...lines, ...bridges(lines, workMpp, !sketch)], workMpp).sort((p, q) => (q.x1 - q.x0) * (q.y1 - q.y0) - (p.x1 - p.x0) * (p.y1 - p.y0))
   const rooms: RoomRect[] = found.map((r, i) => ({
     id: id(),
     name: `Room ${i + 1}`,
