@@ -59,7 +59,14 @@ for (const f of files) {
       const t = Date.now()
       if (rd === 'guess') { out.readers.guess = { map: lin(d.metersPerPx), n: 0, used: 0 }; continue }
       if ((rd === 'exact' || rd === 'ai-sim') && !truth?.dims) continue
-      const words = rd === 'ocr' ? undefined : truthWords(rd === 'ai-sim')
+      if (rd === 'ocr') {
+        const { readPlan } = await import('/src/editor/readPlan.ts')
+        const full = await readPlan(base)
+        const f = full.fit, ok = full.drawing.measure?.source === 'dims'
+        out.readers.ocr = { map: ok ? { x: f.x, y: f.y } : lin(full.detect.drawing.metersPerPx), n: full.drawing.measure?.count ?? 0, used: ok ? f.used.length : 0, warped: f?.warped, unit: f?.unit, ms: Date.now() - t }
+        continue
+      }
+      const words = truthWords(rd === 'ai-sim')
       const r = await M.measurePlan(d, { words, sketch: !!det.sketch })
       const f = r.fit
       out.readers[rd] = {

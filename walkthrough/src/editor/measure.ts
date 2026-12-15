@@ -19,7 +19,7 @@ import type { Drawing, Measure, PlanImage, Pt } from './types'
 
 export type Axis = 'x' | 'y'
 /** One written number and the stretch of the drawing it measures (image px along its axis). */
-export type DimReading = { axis: Axis; a: number; b: number; value: number; text: string; at: Pt; how: 'line' | 'room'; meters?: number; dropped?: boolean }
+export type DimReading = { axis: Axis; a: number; b: number; value: number; text: string; at: Pt; how: 'line' | 'room' | 'bar'; meters?: number; dropped?: boolean }
 /** Image px -> meters along one axis: breakpoints, straight between them, extended at `r` beyond. */
 export type AxisMap = { px: number[]; m: number[]; r: number }
 
@@ -59,7 +59,7 @@ export function tokens(words: Word[]): Token[] {
         if (gap > hgt * 0.9 || gap < -hgt) continue
         // join only number + x + number
         const joined = cur.text + ws[j].text
-        if (!/^[\d.,]+[xX×]?[\d.,]*m?$|^[\d.,]+m?[xX×][\d.,]*m?$/.test(joined)) continue
+        if (!/^[\d.,]+[xX×]?[\d.,]*m?$|^[\d.,]+m?[xX×][\d.,]*m?$|^[\d.,]+c?m$/.test(joined)) continue
         cur.text = joined
         cur.x0 = Math.min(cur.x0, ws[j].x0)
         cur.y0 = Math.min(cur.y0, ws[j].y0)
@@ -87,6 +87,32 @@ function parseToken(t: string): { one?: number; pair?: [number, number]; decimal
 // ---------- what does each number measure ----------
 
 /** Looks along a dimension line from a number to the ticks / extension lines on both sides. */
+/** The drawn scale bar next to its label ("2 m", "1 m"): the whole bar, end to end, in image px. */
+function barSpan(G: Gray, tk: Token): [number, number] | null {
+  if (tk.vertical) return null
+  const { g, w, h, s } = G
+  const t = Math.min(200, Math.max(G.t, (G.t + 255) / 2))
+  const dark = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && g[y * w + x] < t
+  const th = (tk.y1 - tk.y0) * s
+  const x0 = Math.round(tk.x0 * s - th), x1 = Math.round(tk.x1 * s + th)
+  let best: [number, number] | null = null
+  for (let d = 0; d <= 3.5 * th && !best; d++) {
+    for (const y of [Math.round(tk.y0 * s - d), Math.round(tk.y1 * s + d)]) {
+      for (let x = x0; x <= x1; x++) {
+        if (!dark(x, y)) continue
+        // the dark run through this point, small breaks allowed
+        let a = x, b = x
+        for (let gap = 0, u = x; u >= 0 && gap <= 2; u--) dark(u, y) || dark(u, y - 1) || dark(u, y + 1) ? ((a = u), (gap = 0)) : gap++
+        for (let gap = 0, u = x; u < w && gap <= 2; u++) dark(u, y) || dark(u, y - 1) || dark(u, y + 1) ? ((b = u), (gap = 0)) : gap++
+        if (b - a >= 3 * th && b - a < 0.4 * w && (!best || b - a > best[1] - best[0])) best = [a, b]
+        x = b + 1
+      }
+      if (best) break
+    }
+  }
+  return best ? [best[0] / s, best[1] / s] : null
+}
+
 function lineSpan(G: Gray, tk: Token, boxes: Token[]): { span: [number, number]; at: number } | null {
   const { g, w, h, s } = G
   // dimension lines are drawn thin and often come out faint in photos: a looser level than for walls
@@ -207,7 +233,41 @@ export function readingsFrom(words: Word[], G: Gray | null, d: Drawing): DimRead
   // between wall faces, so the room's own rectangle is what it measures.
   const rooms = d.rooms.map((r) => ({ x0: Math.min(r.a.x, r.b.x), x1: Math.max(r.a.x, r.b.x), y0: Math.min(r.a.y, r.b.y), y1: Math.max(r.a.y, r.b.y) }))
 
+  // nearest wall face each way from a point
+  const faces = d.walls.map((w) => {
+    const half = w.thickness / d.metersPerPx / 2
+    const horiz = Math.abs(w.a.y - w.b.y) < Math.abs(w.a.x - w.b.x)
+    return horiz
+      ? { horiz, c: (w.a.y + w.b.y) / 2, a: Math.min(w.a.x, w.b.x) - half, b: Math.max(w.a.x, w.b.x) + half, half }
+      : { horiz, c: (w.a.x + w.b.x) / 2, a: Math.min(w.a.y, w.b.y) - half, b: Math.max(w.a.y, w.b.y) + half, half }
+  })
+  const around = (at: Pt) => {
+    let x0 = -Infinity, x1 = Infinity, y0 = -Infinity, y1 = Infinity
+    for (const f of faces) {
+      const along = f.horiz ? at.x : at.y, across = f.horiz ? at.y : at.x
+      if (along < f.a || along > f.b) continue
+      if (f.c < across) f.horiz ? (y0 = Math.max(y0, f.c + f.half)) : (x0 = Math.max(x0, f.c + f.half))
+      else f.horiz ? (y1 = Math.min(y1, f.c - f.half)) : (x1 = Math.min(x1, f.c - f.half))
+    }
+    return [x0, x1, y0, y1].every(Number.isFinite) && x1 > x0 && y1 > y0 ? { x0, x1, y0, y1 } : null
+  }
+
   for (const tk of toks) {
+    // A scale bar: "1 m", "2m", "50 cm" next to a plain bar. Its unit is written, so it needs no others.
+    const unitd = /^(\d+(?:[.,]\d+)?)(cm|mm|m)$/.exec(tk.text)
+    if (unitd && G) {
+      const span = barSpan(G, tk)
+      const v = parseFloat(unitd[1].replace(',', '.')) * (unitd[2] === 'cm' ? 0.01 : unitd[2] === 'mm' ? 0.001 : 1)
+      // a bar is labelled with a round number and stands clear of the building
+      const wx = d.walls.flatMap((w) => [w.a.x, w.b.x]), wy = d.walls.flatMap((w) => [w.a.y, w.b.y])
+      const cx = (tk.x0 + tk.x1) / 2, cy = (tk.y0 + tk.y1) / 2
+      const inside = wx.length > 0 && cx > Math.min(...wx) && cx < Math.max(...wx) && cy > Math.min(...wy) && cy < Math.max(...wy)
+      const round = /^\d+$/.test(unitd[1]) || unitd[1] === '0.5'
+      if (span && !inside && round && v > 0) {
+        out.push({ axis: 'x', a: span[0], b: span[1], value: v, meters: v, text: tk.text, at: { x: (tk.x0 + tk.x1) / 2, y: (tk.y0 + tk.y1) / 2 }, how: 'bar' })
+        continue
+      }
+    }
     const p = parseToken(tk.text)
     if (!p) continue
     const at = { x: (tk.x0 + tk.x1) / 2, y: (tk.y0 + tk.y1) / 2 }
@@ -215,6 +275,14 @@ export function readingsFrom(words: Word[], G: Gray | null, d: Drawing): DimRead
       .filter((r) => at.x > r.x0 + (r.x1 - r.x0) * 0.02 && at.x < r.x1 - (r.x1 - r.x0) * 0.02 && at.y > r.y0 + (r.y1 - r.y0) * 0.02 && at.y < r.y1 - (r.y1 - r.y0) * 0.02)
       .sort((a, b) => (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0))[0]
     if (p.pair) {
+      // the walls around the label say more than a found room: they are there even when the room
+      // is not closed all round (an open doorway, a wall the reader missed further along)
+      const box = around(at)
+      if (box) {
+        out.push({ axis: 'x', a: box.x0, b: box.x1, value: p.pair[0], text: tk.text, at, how: 'room' })
+        out.push({ axis: 'y', a: box.y0, b: box.y1, value: p.pair[1], text: tk.text, at, how: 'room' })
+        continue
+      }
       if (!room) continue
       // order decided later (fit), stored as width then depth
       out.push({ axis: 'x', a: room.x0, b: room.x1, value: p.pair[0], text: tk.text, at, how: 'room' })
@@ -322,8 +390,8 @@ export type Fit = { x: AxisMap; y: AxisMap; r: number; used: DimReading[]; dropp
 
 export function fit(all: DimReading[], extent: number, sketch = true): Fit | null {
   if (!all.length) return null
-  const { unit, k } = unitOf(all)
-  let rs = all.map((q) => ({ ...q, meters: q.value * k })).filter((q) => q.meters! >= 0.3 && q.meters! <= 80 && q.b - q.a > 3)
+  const { unit, k } = unitOf(all.filter((q) => q.how !== 'bar').length ? all.filter((q) => q.how !== 'bar') : all)
+  let rs = all.map((q) => ({ ...q, meters: q.how === 'bar' ? q.meters : q.value * k })).filter((q) => q.meters! >= 0.3 && q.meters! <= 80 && q.b - q.a > 3)
   // "a x b" in a room: width x depth, unless the other way round fits the drawing much better
   const ratio0 = () => median(rs.filter((q) => q.how === 'line' || !rs.some((o) => o !== q && o.at === q.at)).map((q) => q.meters! / (q.b - q.a)))
   let r0 = ratio0()
@@ -343,8 +411,19 @@ export function fit(all: DimReading[], extent: number, sketch = true): Fit | nul
   rs = rs.filter((q) => !clash.includes(q))
   if (!rs.length) return null
   // one scale for the whole plan: length-weighted, after dropping wild ones
-  const wild = (q: DimReading, r: number) => Math.abs(Math.log(q.meters! / (r * (q.b - q.a)))) > Math.log(1.8)
-  let r = median(rs.map((q) => q.meters! / (q.b - q.a)))
+  // A drawn scale bar is the plan's own word on its scale: the other numbers are held against it.
+  let bar = rs.find((q) => q.how === 'bar')
+  let barR = bar ? bar.meters! / (bar.b - bar.a) : 0
+  // ...unless the written sizes agree among themselves on something else (then it was no scale bar)
+  const others = rs.filter((q) => q.how !== 'bar')
+  if (bar && others.length >= 3 && Math.abs(Math.log(barR / median(others.map((q) => q.meters! / (q.b - q.a))))) > Math.log(1.25)) {
+    rs = others
+    dropped.push(bar)
+    bar = undefined
+    barR = 0
+  }
+  const wild = (q: DimReading, r: number) => Math.abs(Math.log(q.meters! / (r * (q.b - q.a)))) > Math.log(bar && !sketch ? 1.2 : 1.8)
+  let r = barR || median(rs.map((q) => q.meters! / (q.b - q.a)))
   dropped.push(...rs.filter((q) => wild(q, r)))
   rs = rs.filter((q) => !wild(q, r))
   if (!rs.length) return null
@@ -391,7 +470,7 @@ export function fit(all: DimReading[], extent: number, sketch = true): Fit | nul
     return worst / Math.max(1, M.m[M.m.length - 1] - M.m[0])
   }
   // drawn plans are to scale: only a clear bend counts there; sketches bend all the time
-  const warped = Math.max(bend(x), bend(y)) > (sketch ? 0.025 : 0.06)
+  const warped = !(bar && !sketch) && Math.max(bend(x), bend(y)) > (sketch ? 0.025 : 0.06)
   if (!warped) {
     // one straight scale each way; with readings on both axes they should agree
     x = { px: [], m: [], r }
@@ -463,6 +542,7 @@ export async function measurePlan(d: Drawing, opts: { words?: Word[]; reader?: M
   // Trust the numbers only when at least two agree and the result is a building-sized building.
   const xs = d.walls.flatMap((w) => [w.a.x, w.b.x]), ys = d.walls.flatMap((w) => [w.a.y, w.b.y])
   const span = f && xs.length ? Math.max(mapAt(f.x, Math.max(...xs)) - mapAt(f.x, Math.min(...xs)), mapAt(f.y, Math.max(...ys)) - mapAt(f.y, Math.min(...ys))) : 10
-  if (!f || f.used.length < 2 || span < 2.5 || span > 80) return { drawing: { ...d, measure: { source: 'guess', count: readings.length, used: 0, spread: 0, warped: false } }, fit: f, readings, words }
+  const enough = f && (f.used.length >= 2 || f.used.some((q) => q.how === 'bar'))
+  if (!f || !enough || span < 2.5 || span > 80) return { drawing: { ...d, measure: { source: 'guess', count: readings.length, used: 0, spread: 0, warped: false } }, fit: f, readings, words }
   return { drawing: await applyFit(d, f, opts.reader ?? 'ocr'), fit: f, readings, words }
 }

@@ -31,7 +31,7 @@ export interface DetectResult {
 }
 
 type Mask = { w: number; h: number; d: Uint8Array }
-type Seg = { o: 'h' | 'v'; c: number; a: number; b: number; t: number; joined?: number } // centre line, span a..b, thickness (all px)
+type Seg = { o: 'h' | 'v'; c: number; a: number; b: number; t: number; joined?: number; thick?: boolean } // centre line, span a..b, thickness (all px)
 
 const WORK = 2000 // px, long side of the working copy for drawn plans
 const WORK_SKETCH = 1400 // pen sketches are read at the size their settings were tuned for
@@ -334,7 +334,7 @@ function bands(m: Mask, o: 'h' | 'v', minLen: number, maxThick: number): Seg[] {
 function mergeSame(segs: Seg[], tol: number): Seg[] {
   const out: Seg[] = []
   for (const s of [...segs].sort((p, q) => p.c - q.c || p.a - q.a)) {
-    const m = out.find((q) => q.o === s.o && Math.abs(q.c - s.c) <= tol && s.a <= q.b + 2 && q.a <= s.b + 2)
+    const m = s.thick ? undefined : out.find((q) => !q.thick && q.o === s.o && Math.abs(q.c - s.c) <= tol && s.a <= q.b + 2 && q.a <= s.b + 2)
     if (m) {
       const len = m.b - m.a + (s.b - s.a)
       m.c = (m.c * (m.b - m.a) + s.c * (s.b - s.a)) / len
@@ -490,7 +490,7 @@ type Gap = { from: number; to: number; kind: 'door' | 'window' | 'empty' | 'line
  *  - nothing → 'empty' (a doorway or an open passage; decided later).
  * Text and furniture that happen to cross the gap don't run its whole length, so they don't count.
  */
-function classifyGap(cur: Seg, next: Seg, ink: Mask, sketch: boolean, inner = false): Gap['kind'] | 'arc' {
+function classifyGap(cur: Seg, next: Seg, ink: Mask, sketch: boolean, inner = false, strict: Mask = ink): Gap['kind'] | 'arc' {
   const o = cur.o
   const t = Math.max(cur.t, next.t)
   const c = (cur.c + next.c) / 2
@@ -498,6 +498,11 @@ function classifyGap(cur: Seg, next: Seg, ink: Mask, sketch: boolean, inner = fa
   const at = (along: number, across: number) => {
     const x = Math.round(o === 'h' ? along : across), y = Math.round(o === 'h' ? across : along)
     return x >= 0 && y >= 0 && x < ink.w && y < ink.h ? ink.d[y * ink.w + x] : 0
+  }
+  // the swept area is checked for real ink only: watermarks, tints and faint print don't block a door
+  const atStrict = (along: number, across: number) => {
+    const x = Math.round(o === 'h' ? along : across), y = Math.round(o === 'h' ? across : along)
+    return x >= 0 && y >= 0 && x < strict.w && y < strict.h ? strict.d[y * strict.w + x] : 0
   }
   // 1) door swing: a quarter circle of radius = gap, hinged at either jamb, on either side
   const rad = Math.max(2, Math.round(g * 0.03))
@@ -525,20 +530,24 @@ function classifyGap(cur: Seg, next: Seg, ink: Mask, sketch: boolean, inner = fa
     for (let deg = 15; deg <= 75; deg += 5) {
       const th = (deg * Math.PI) / 180
       for (let f = 0.2; f <= 0.8; f += 0.05) {
-        filled += at(hinge + dir * Math.cos(th) * r * f, face + side * Math.sin(th) * r * f)
+        filled += atStrict(hinge + dir * Math.cos(th) * r * f, face + side * Math.sin(th) * r * f)
         m++
       }
     }
     return filled / m > 0.04 ? 0 : hit / n
   }
   // The leaf can be a little shorter than the gap (frames, returns), so try a few radii.
+  // The hinge can sit a frame's width inside the jamb (the leaf drawn from the door frame).
   let arc = 0
   for (const side of [-1, 1])
-    for (let r = g * 0.7; r <= g * 1.05; r += Math.max(1, rad)) {
-      arc = Math.max(arc, arcScore(cur.b, 1, side, r), arcScore(next.a, -1, side, r))
-      // double door: two half-width leaves
-      arc = Math.max(arc, Math.min(arcScore(cur.b, 1, side, r / 2), arcScore(next.a, -1, side, r / 2)))
-    }
+    for (const k of [0, 0.5, 1, 2, 3])
+      for (let r = g * 0.7; r <= g * 1.05; r += Math.max(1, rad)) {
+        const off = k * t
+        if (off > g * 0.3) continue
+        arc = Math.max(arc, arcScore(cur.b + off, 1, side, r - off), arcScore(next.a - off, -1, side, r - off))
+        // double door: two half-width leaves
+        if (!k) arc = Math.max(arc, Math.min(arcScore(cur.b, 1, side, r / 2), arcScore(next.a, -1, side, r / 2)))
+      }
   if (DBG) console.info('detect gap', o, Math.round(c), Math.round(cur.b), Math.round(next.a), 't', t, 'arc', arc.toFixed(2))
   // 2) lines along the wall across the whole gap
   const from = Math.ceil(cur.b) + 2, to = Math.floor(next.a) - 2
@@ -552,15 +561,18 @@ function classifyGap(cur: Seg, next: Seg, ink: Mask, sketch: boolean, inner = fa
     inLine = full
   }
   if (DBG) console.info('detect gap lines', lines)
-  // Inside the flat a swing beats a threshold drawn on both faces; on the facade, glass wins.
-  if (lines >= 2 && !(inner && lines === 2 && arc >= 0.3)) return 'window'
+  // A swing beats lines across the gap: many plans draw the frame or the closed leaf there too.
+  // Only glass of three or more lines on the facade outranks a swing.
+  if (lines >= 3 && arc < 0.8) return 'window'
+  // glass in a facade wall with only a faint swing nearby (a basin, a toilet drawn at the wall)
+  if (lines >= 2 && arc < 0.6 && !inner) return 'window'
   if (arc >= 0.3) return 'arc'
   if (lines >= 2) return 'window'
   if (lines === 1) return sketch ? 'window' : 'line'
   return 'empty'
 }
 
-function gaps(segs: Seg[], ink: Mask, mpp: number, outer: number, sketch: boolean) {
+function gaps(segs: Seg[], ink: Mask, mpp: number, outer: number, sketch: boolean, strict: Mask = ink) {
   // Collinear neighbours with a door- or window-sized gap become one wall with an opening.
   type Chain = { seg: Seg; outer: boolean; openings: Gap[] }
   const out: Chain[] = []
@@ -574,9 +586,10 @@ function gaps(segs: Seg[], ink: Mask, mpp: number, outer: number, sketch: boolea
     used.add(s)
     const chain: Chain = { seg: { ...s }, outer: false, openings: [] }
     for (;;) {
+      if (s.thick) break
       const cur = chain.seg
       const next = sorted
-        .filter((q) => !used.has(q) && q.o === cur.o && Math.abs(q.c - cur.c) <= Math.max(cur.t, q.t) * 0.6 && q.b > cur.b && q.a >= cur.b - Math.max(cur.t, q.t))
+        .filter((q) => !used.has(q) && !q.thick && q.o === cur.o && Math.abs(q.c - cur.c) <= Math.max(cur.t, q.t) * 0.6 && q.b > cur.b && q.a >= cur.b - Math.max(cur.t, q.t))
         .sort((p, q) => p.a - q.a)[0]
       if (!next) break
       const gap = (next.a - cur.b) * mpp
@@ -589,7 +602,7 @@ function gaps(segs: Seg[], ink: Mask, mpp: number, outer: number, sketch: boolea
         continue
       }
       if (gap > 5 || crosses(cur, next)) break
-      const kind0 = classifyGap(cur, next, ink, sketch, Math.max(cur.t, next.t) < outer * 0.75)
+      const kind0 = classifyGap(cur, next, ink, sketch, Math.max(cur.t, next.t) < outer * 0.75, strict)
       const kind = kind0 === 'arc' ? 'door' : kind0
       // Only glass spans more than a wide door.
       if (kind !== 'window' && gap > 2.8) break
@@ -599,7 +612,7 @@ function gaps(segs: Seg[], ink: Mask, mpp: number, outer: number, sketch: boolea
       cur.t = Math.max(cur.t, next.t)
       cur.joined = (cur.joined ?? 0) + (next.joined ?? 0) + 1
     }
-    chain.outer = chain.seg.t >= outer * 0.75
+    chain.outer = !s.thick && chain.seg.t >= outer * 0.75
     out.push(chain)
   }
   // A door right next to a corner: the wall stops at the door and the next "piece" is the
@@ -621,13 +634,52 @@ function gaps(segs: Seg[], ink: Mask, mpp: number, outer: number, sketch: boolea
       // nothing else of this wall line in between
       if (segs.some((q) => q.o === w0.o && Math.abs(q.c - w0.c) <= w0.t && (dir > 0 ? q.a > e && q.a < face : q.b < e && q.b > face))) continue
       const lo = dir > 0 ? e : face, hi = dir > 0 ? face : e
-      const k = classifyGap({ ...w0, b: lo }, { ...w0, a: hi }, ink, sketch, w0.t < outer * 0.75)
+      const k = classifyGap({ ...w0, b: lo }, { ...w0, a: hi }, ink, sketch, w0.t < outer * 0.75, strict)
       if (k !== 'arc' && k !== 'window') continue
       ch.openings.push({ from: lo, to: hi, kind: k === 'arc' ? 'door' : 'window', arc: k === 'arc' })
       if (dir > 0) w0.b = best.c
       else w0.a = best.c
     }
     ch.openings.sort((p, q) => p.from - q.from)
+  }
+  // A door that is the whole of a short wall (a WC, a closet): a wall stops at a free end, a
+  // parallel wall runs a door-width away, and a swing is drawn between them. The wall the door
+  // sits in has no ink of its own, so it is made here.
+  if (!sketch) {
+    // the solid pieces: each wall cut at its openings
+    const all: Seg[] = []
+    for (const c of out) {
+      let a = c.seg.a
+      for (const o of [...c.openings].sort((p, q) => p.from - q.from)) {
+        all.push({ ...c.seg, a, b: o.from })
+        a = o.to
+      }
+      all.push({ ...c.seg, a, b: c.seg.b })
+    }
+    const made: Chain[] = []
+    for (const s of all) {
+      if (s.thick) continue
+      for (const end of ['a', 'b'] as const) {
+        const e = s[end]
+        // a free end: no crossing wall there
+        if (all.some((q) => q.o !== s.o && Math.abs(q.c - e) <= q.t / 2 + s.t + 3 && s.c >= q.a - q.t - 3 && s.c <= q.b + q.t + 3)) continue
+        for (const q of all) {
+          if (q === s || q.o !== s.o || q.thick || e < q.a - 2 || e > q.b + 2) continue
+          const lo = Math.min(s.c, q.c) + (s.c < q.c ? s.t : q.t) / 2, hi = Math.max(s.c, q.c) - (s.c < q.c ? q.t : s.t) / 2
+          const d = (hi - lo) * mpp
+          if (d < 0.55 || d > 1.15) continue
+          const po = s.o === 'h' ? 'v' : 'h'
+          // nothing already standing there
+          if ([...all, ...made.map((c) => c.seg)].some((r) => r.o === po && Math.abs(r.c - e) < d / mpp / 2 && r.b > lo + 2 && r.a < hi - 2)) continue
+          const t = Math.min(s.t, q.t)
+          const k = classifyGap({ o: po, c: e, a: lo - 1, b: lo, t }, { o: po, c: e, a: hi, b: hi + 1, t }, ink, false, true, strict)
+          if (k !== 'arc') continue
+          made.push({ seg: { o: po, c: e, a: Math.min(s.c, q.c), b: Math.max(s.c, q.c), t, joined: 2 }, outer: false, openings: [{ from: lo, to: hi, kind: 'door', arc: true }] })
+          break
+        }
+      }
+    }
+    out.push(...made)
   }
   // Settle the gaps that had no clear sign. When this plan draws its doors with a swing,
   // an empty gap inside the flat is an open passage, not a door; on the facade it is a
@@ -728,25 +780,79 @@ function findRooms(w: number, h: number, segs: Seg[], mpp: number): { x0: number
     id++
     const area = n * mpp * mpp
     const fill = n / ((x1 - x0 + 1) * (y1 - y0 + 1))
-    if (!edge && area >= 1.2 && area <= 120 && fill > 0.45) rooms.push({ x0, y0, x1, y1 })
+    if (edge || area < 1.2 || area > 160) continue
+    if (fill > 0.8) {
+      rooms.push({ x0, y0, x1, y1 })
+      continue
+    }
+    // Not a rectangle (an L, a hall with arms, open-plan spaces running into each other): cut it
+    // into its biggest rectangles, largest first, so each part is a room of its own.
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1
+    const free = new Uint8Array(bw * bh)
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) free[y * bw + x] = label[(y + y0) * w + x + x0] === id - 1 ? 1 : 0
+    const minSide = 0.7 / mpp
+    for (let round = 0; round < 8; round++) {
+      // largest rectangle of free cells (row histogram + stack)
+      const hgt = new Int32Array(bw)
+      let best = { a: 0, x0: 0, y0: 0, x1: 0, y1: 0 }
+      for (let y = 0; y < bh; y++) {
+        for (let x = 0; x < bw; x++) hgt[x] = free[y * bw + x] ? hgt[x] + 1 : 0
+        const st: number[] = []
+        for (let x = 0; x <= bw; x++) {
+          const cur = x < bw ? hgt[x] : 0
+          while (st.length && hgt[st[st.length - 1]] >= cur) {
+            const hh = hgt[st.pop()!]
+            const left = st.length ? st[st.length - 1] + 1 : 0
+            const a = hh * (x - left)
+            // a room, not a sliver: both sides must be walkable
+            if (a > best.a && hh >= minSide && x - left >= minSide) best = { a, x0: left, x1: x - 1, y0: y - hh + 1, y1: y }
+          }
+          st.push(x)
+        }
+      }
+      if (best.a * mpp * mpp < 1.2) break
+      rooms.push({ x0: best.x0 + x0, y0: best.y0 + y0, x1: best.x1 + x0, y1: best.y1 + y0 })
+      for (let y = best.y0; y <= best.y1; y++) free.fill(0, y * bw + best.x0, y * bw + best.x1 + 1)
+    }
   }
   return rooms
 }
 
 // ---------- put it together ----------
 
-export async function detectPlan(base: Drawing): Promise<DetectResult> {
+/** A tilted photo: the image itself straightened (and the angle), so text and walls are read off the same copy. */
+export async function straightenPlan(base: Drawing): Promise<{ base: Drawing; angle: number }> {
   if (!base.image) throw new Error('There is no background plan to read.')
-  let small = await loadPage(base.image, WORK_SKETCH)
-  // A tilted photo: straighten the image itself, then read the straight copy.
+  const small = await loadPage(base.image, WORK_SKETCH)
   const a = skewAngle(small.raw)
-  if (a) {
-    base = { ...base, image: await straighten(base.image, a) }
-    small = await loadPage(base.image!, WORK_SKETCH)
-  }
-  const r = await readPage(base, small)
-  return a ? { ...r, angle: a } : r
+  return a ? { base: { ...base, image: await straighten(base.image, a) }, angle: a } : { base, angle: 0 }
 }
+
+export type DetectOpts = {
+  /** boxes of lettering (image px) to wipe before looking for walls */
+  erase?: { x0: number; y0: number; x1: number; y1: number }[]
+  /** the image is already straight: don't look for a tilt */
+  straight?: boolean
+}
+
+export async function detectPlan(base: Drawing, opts: DetectOpts = {}): Promise<DetectResult> {
+  if (!base.image) throw new Error('There is no background plan to read.')
+  ERASE = opts.erase ?? []
+  try {
+    let small = await loadPage(base.image, WORK_SKETCH)
+    // A tilted photo: straighten the image itself, then read the straight copy.
+    const a = opts.straight ? 0 : skewAngle(small.raw)
+    if (a) {
+      base = { ...base, image: await straighten(base.image, a) }
+      small = await loadPage(base.image!, WORK_SKETCH)
+    }
+    const r = await readPage(base, small)
+    return a ? { ...r, angle: a } : r
+  } finally {
+    ERASE = []
+  }
+}
+let ERASE: NonNullable<DetectOpts['erase']> = []
 
 async function readPage(base: Drawing, small: Page): Promise<DetectResult> {
   // Drawn plans are read at a larger size, so thin glass lines and door swings survive.
@@ -777,6 +883,12 @@ type Page = { g: Uint8Array; w: number; h: number; s: number; t: number; raw: Ma
 async function loadPage(img: PlanImage, work = WORK): Promise<Page> {
   const { g, w, h, s } = await loadGray(img, work)
   flatten(g, w, h)
+  // lettering found by the text reader is wiped: bold names and numbers otherwise pass for wall pieces
+  for (const b of ERASE) {
+    if (b.y1 - b.y0 > 0.06 * Math.max(img.w, img.h)) continue
+    for (let y = Math.max(0, Math.floor(b.y0 * s) - 1); y <= Math.min(h - 1, Math.ceil(b.y1 * s) + 1); y++)
+      for (let x = Math.max(0, Math.floor(b.x0 * s) - 1); x <= Math.min(w - 1, Math.ceil(b.x1 * s) + 1); x++) g[y * w + x] = 255
+  }
   const t = threshold(g)
   const raw: Mask = { w, h, d: Uint8Array.from(g, (v) => (v < t ? 1 : 0)) }
   return { g, w, h, s, t, raw, line: strokeWidth(raw) }
@@ -815,7 +927,7 @@ function readDrawn({ g, w, h, s, t, raw, line }: Page, base: Drawing): DetectRes
   const workMpp = base.calibrated ? base.metersPerPx / s : 0.25 / Math.max(2, outer)
   // Lines thinner than the wall ink (glass, door swings, thresholds) are read from a looser mask.
   const lines: Mask = { w, h, d: Uint8Array.from(g, (v) => (v < 232 ? 1 : 0)) }
-  return finish(segs, lines, s, workMpp, outer, base, false)
+  return finish(segs, lines, s, workMpp, outer, base, false, raw)
 }
 
 /**
@@ -964,6 +1076,42 @@ function wallRects(m: Mask, T: number, minT: number): Seg[] {
   }
   // Short stubs are kept only where they meet a long wall: the leg of a corner, a jamb.
   const long = out.filter((q) => q.b - q.a >= minLen)
+  // Solid blocks much thicker than the walls (a structural wall, a shaft, a chimney breast): kept
+  // as one thick wall when they are a clean rectangle that meets the walls.
+  {
+    const mk = new Uint8Array(w * h)
+    for (let i = 0; i < mk.length; i++) if (m.d[i] && Math.min(hr[i], vr[i]) > maxT && Math.min(hr[i], vr[i]) <= T * 6 && Math.max(hr[i], vr[i]) >= Math.min(hr[i], vr[i]) * 1.5) mk[i] = 1
+    const seen = new Uint8Array(w * h)
+    const stack: number[] = []
+    for (let st = 0; st < mk.length; st++) {
+      if (!mk[st] || seen[st]) continue
+      let x0 = w, x1 = 0, y0 = h, y1 = 0, n = 0
+      stack.push(st)
+      seen[st] = 1
+      while (stack.length) {
+        const i = stack.pop()!
+        const x = i % w, y = (i / w) | 0
+        n++
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (y < y0) y0 = y
+        if (y > y1) y1 = y
+        if (x > 0 && mk[i - 1] && !seen[i - 1]) (seen[i - 1] = 1), stack.push(i - 1)
+        if (x < w - 1 && mk[i + 1] && !seen[i + 1]) (seen[i + 1] = 1), stack.push(i + 1)
+        if (i >= w && mk[i - w] && !seen[i - w]) (seen[i - w] = 1), stack.push(i - w)
+        if (i + w < mk.length && mk[i + w] && !seen[i + w]) (seen[i + w] = 1), stack.push(i + w)
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1
+      if (n < bw * bh * 0.92 || Math.max(bw, bh) < Math.min(bw, bh) * 1.5 || Math.max(bw, bh) < minLen) continue
+      const s: Seg = bw >= bh ? { o: 'h', c: (y0 + y1) / 2, a: x0, b: x1 + 1, t: bh } : { o: 'v', c: (x0 + x1) / 2, a: y0, b: y1 + 1, t: bw }
+      // it must meet a wall: at an end, or along its side
+      const pad = T
+      if (long.some((q) => {
+        const r = q.o === 'h' ? { x0: q.a, x1: q.b, y0: q.c - q.t / 2, y1: q.c + q.t / 2 } : { x0: q.c - q.t / 2, x1: q.c + q.t / 2, y0: q.a, y1: q.b }
+        return r.x0 <= x1 + pad && r.x1 >= x0 - pad && r.y0 <= y1 + pad && r.y1 >= y0 - pad
+      })) out.push({ ...s, thick: true })
+    }
+  }
   const rect = (q: Seg) => (q.o === 'h' ? { x0: q.a, x1: q.b, y0: q.c - q.t / 2, y1: q.c + q.t / 2 } : { x0: q.c - q.t / 2, x1: q.c + q.t / 2, y0: q.a, y1: q.b })
   const touches = (s: Seg) =>
     long.some((q) => {
@@ -1068,7 +1216,8 @@ function readSketch({ s, raw, line }: Page, base: Drawing): DetectResult | null 
 
 /** Thickness that 80% of the wall length is at or below: the outer walls. */
 function outerThickness(segs: Seg[]) {
-  const byLen = [...segs].sort((p, q) => p.t - q.t)
+  const byLen = segs.filter((q) => !q.thick).sort((p, q) => p.t - q.t)
+  if (!byLen.length) return segs[0]?.t ?? 1
   const total = byLen.reduce((n, q) => n + (q.b - q.a), 0)
   let acc = 0
   for (const q of byLen) {
@@ -1078,10 +1227,10 @@ function outerThickness(segs: Seg[]) {
   return byLen[byLen.length - 1].t
 }
 
-function finish(segs: Seg[], raw: Mask, s: number, workMpp: number, outer: number, base: Drawing, sketch = false): DetectResult {
+function finish(segs: Seg[], raw: Mask, s: number, workMpp: number, outer: number, base: Drawing, sketch = false, strict: Mask = raw): DetectResult {
   const { w, h } = raw
   joinEnds(segs)
-  const chains = sketch ? sketchGaps(segs, raw, workMpp, outer, true) : gaps(segs, raw, workMpp, outer, false)
+  const chains = sketch ? sketchGaps(segs, raw, workMpp, outer, true) : gaps(segs, raw, workMpp, outer, false, strict)
 
   const id = () => Math.random().toString(36).slice(2, 10)
   const toImg = (v: number) => v / s
@@ -1094,8 +1243,8 @@ function finish(segs: Seg[], raw: Mask, s: number, workMpp: number, outer: numbe
     const b = q.o === 'h' ? { x: toImg(q.b), y: toImg(q.c) } : { x: toImg(q.c), y: toImg(q.b) }
     const len = q.b - q.a
     // Short loose pieces are usually text or symbols; short pieces between walls are real stubs.
-    if (len * workMpp < (q.joined ? 0.3 : 2)) continue
-    outWalls.push({ id: wallId, a, b, thickness: Math.round(Math.min(0.45, Math.max(0.08, q.t * workMpp)) * 100) / 100, height: DEFAULTS.wallHeight })
+    if (!q.thick && len * workMpp < (q.joined ? 0.3 : 2)) continue
+    outWalls.push({ id: wallId, a, b, thickness: Math.round(Math.min(q.thick ? 1.5 : 0.45, Math.max(0.08, q.t * workMpp)) * 100) / 100, height: DEFAULTS.wallHeight })
     for (const o of openings) {
       const d = o.kind === 'door' ? DEFAULTS.door : DEFAULTS.window
       outOpenings.push({ id: id(), wallId, t: ((o.from + o.to) / 2 - q.a) / len, kind: o.kind, width: Math.round((o.to - o.from) * workMpp * 100) / 100, height: d.height, sill: d.sill })
