@@ -100,7 +100,7 @@ export const useEditor = create<State>((set, get) => ({
     set({ plan: future[0], past: [...past, plan], future: future.slice(1), selectedId: null })
   },
 
-  setImage: (image) => get().commit((p) => ({ ...p, image, calibrated: false })),
+  setImage: (image) => get().commit((p) => ({ ...p, image, calibrated: false, measure: undefined })),
   setCalibrationPoints: (calibration) => set({ calibration }),
   applyCalibration: (meters) => {
     const c = get().calibration
@@ -109,7 +109,8 @@ export const useEditor = create<State>((set, get) => ({
     if (px < 1) return
     get().commit((p) => {
       const mpp = meters / px
-      if (!p.auto) return { ...p, metersPerPx: mpp, calibrated: true }
+      const measure = { source: 'user' as const, count: 1, used: 1, spread: 0, warped: false }
+      if (!p.auto) return { ...p, metersPerPx: mpp, calibrated: true, measure }
       // Read automatically: thicknesses and opening widths were measured in pixels, so they scale too.
       const k = mpp / p.metersPerPx
       const r = (v: number) => Math.round(v * k * 100) / 100
@@ -117,6 +118,7 @@ export const useEditor = create<State>((set, get) => ({
         ...p,
         metersPerPx: mpp,
         calibrated: true,
+        measure,
         walls: p.walls.map((w) => ({ ...w, thickness: r(w.thickness) })),
         openings: p.openings.map((o) => ({ ...o, width: r(o.width) })),
       }

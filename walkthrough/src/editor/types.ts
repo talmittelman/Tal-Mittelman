@@ -40,6 +40,21 @@ export type RoomRect = {
   outdoor?: boolean
 }
 
+/** Where the plan's sizes come from: numbers written on it, one length the user typed, or a guess. */
+export type Measure = {
+  source: 'dims' | 'user' | 'guess'
+  /** Who read the numbers: the browser's text reader, or Claude through the project's server. */
+  reader?: 'ocr' | 'ai'
+  /** Numbers found / numbers that agree and were used. */
+  count: number
+  used: number
+  /** Typical disagreement between the numbers and the drawing (log ratio; 0.01 = 1%). */
+  spread: number
+  /** A sketch not drawn to scale: stretched piece by piece to its numbers. */
+  warped: boolean
+  unit?: 'm' | 'cm' | 'mm'
+}
+
 export type PlanImage = { src: string; w: number; h: number; name?: string }
 
 export type Drawing = {
@@ -59,6 +74,8 @@ export type Drawing = {
   auto?: boolean
   /** Scenery outside the windows (assistant: "change the view to a beach"). */
   outside?: OutsideView
+  /** How the sizes were set (shown on the Plan page). */
+  measure?: Measure
   /** Wall paint picked in words, as a colour; overrides the project's catalog wall finish in the 3D walk. */
   wallPaint?: string
 }

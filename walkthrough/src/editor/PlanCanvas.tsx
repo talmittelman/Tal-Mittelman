@@ -691,6 +691,9 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
 
       {calibration && <ScaleForm at={toScreen(lerp(calibration.a, calibration.b, 0.5))} />}
 
+      {/* uncalibrated reads have the "Plan read" notice in that corner instead */}
+      {plan.image && plan.walls.length > 0 && !calibration && (plan.calibrated || !plan.auto) && <SizeChip />}
+
       <div className="absolute bottom-3 right-3 hidden items-center rounded-control border border-line bg-surface text-sm shadow-sm md:flex" onPointerDown={(e) => e.stopPropagation()}>
         <button className="grid h-9 w-9 place-items-center hover:bg-panel" onClick={() => zoomAt(0.8)} aria-label="Zoom out" title="Zoom out (−)">
           −
@@ -711,6 +714,32 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
           <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
         </svg>
+      </button>
+    </div>
+  )
+}
+
+/** Where the sizes come from, on the plan itself: read from its numbers, set by hand, or a guess to fix. */
+function SizeChip() {
+  const m = useEditor((s) => s.plan.measure)
+  const calibrated = useEditor((s) => s.plan.calibrated)
+  const setTool = useEditor((s) => s.setTool)
+  const ok = calibrated
+  const text =
+    m?.source === 'dims'
+      ? `Sizes from ${m.used} numbers on the plan${m.warped ? ', sketch stretched to fit them' : ''}`
+      : calibrated
+        ? 'Sizes set from your length'
+        : 'Sizes are estimates'
+  return (
+    <div
+      className="absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-control border border-line bg-surface py-1 pl-3 pr-1 text-sm shadow-sm md:max-w-[calc(100%-12rem)]"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <span className={`h-2 w-2 shrink-0 rounded-full ${ok ? 'bg-verified' : 'bg-medium'}`} aria-hidden />
+      <span className="truncate">{text}</span>
+      <button className={`h-8 shrink-0 rounded-control px-2 font-semibold ${ok ? 'text-muted hover:bg-panel' : 'bg-action text-on-action hover:bg-action-hover'}`} onClick={() => setTool('calibrate')}>
+        {ok ? 'Check a length' : 'Set one length'}
       </button>
     </div>
   )

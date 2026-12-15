@@ -1,16 +1,45 @@
 // After a plan image is uploaded: read walls, doors, windows and rooms from it in one step.
+import { useApp } from '../project/store'
 import { detectPlan } from './detect'
+import { readNumbersWithClaude } from './readRemote'
+import { measurePlan } from './measure'
 import { useEditor } from './store'
 import type { Drawing, PlanImage } from './types'
 
 /** Drawing with the image and whatever could be read from it; falls back to the bare image. */
 export async function traceImage(base: Drawing, image: PlanImage): Promise<Drawing> {
   const d: Drawing = { ...base, image, calibrated: base.image === image && base.calibrated, walls: [], openings: [], rooms: [], furniture: undefined, program: undefined, stamp: undefined, auto: undefined }
+  let read: Drawing
   try {
-    return (await detectPlan(d)).drawing
+    read = (await detectPlan(d)).drawing
   } catch (e) {
     console.warn('plan reading failed', e)
     return d
+  }
+  return d.calibrated ? read : sizeFromNumbers(read)
+}
+
+/**
+ * True sizes from the numbers written on the plan. With the project's server connected, Claude
+ * reads them (handwriting too); otherwise the browser's own text reader does (printed numbers).
+ * If neither finds numbers that agree, the drawing keeps its guessed scale and says so.
+ */
+export async function sizeFromNumbers(d: Drawing): Promise<Drawing> {
+  const cfg = useApp.getState().settings?.assistant
+  if (cfg?.url && d.image) {
+    try {
+      const words = await readNumbersWithClaude(cfg, d.image)
+      const r = await measurePlan(d, { words, reader: 'ai' })
+      if (r.drawing.measure?.source === 'dims') return r.drawing
+    } catch (e) {
+      console.warn('reading sizes with Claude failed, using the browser reader', e)
+    }
+  }
+  try {
+    return (await measurePlan(d, { reader: 'ocr' })).drawing
+  } catch (e) {
+    console.warn('reading sizes failed', e)
+    return { ...d, measure: { source: 'guess', count: 0, used: 0, spread: 0, warped: false } }
   }
 }
 

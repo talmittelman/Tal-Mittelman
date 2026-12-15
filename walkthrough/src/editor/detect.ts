@@ -24,6 +24,8 @@ export interface DetectResult {
   doors: number
   windows: number
   rooms: number
+  /** The photo was turned by this much (radians) to straighten it; the drawing's image is the straight copy. */
+  angle?: number
 }
 
 type Mask = { w: number; h: number; d: Uint8Array }
@@ -36,7 +38,7 @@ const DBG = typeof localStorage !== 'undefined' && !!localStorage.getItem('detec
 
 // ---------- image → mask ----------
 
-async function loadGray(img: PlanImage, work = WORK): Promise<{ g: Uint8Array; w: number; h: number; s: number }> {
+export async function loadGray(img: PlanImage, work = WORK): Promise<{ g: Uint8Array; w: number; h: number; s: number }> {
   const el = new Image()
   el.src = img.src
   await el.decode()
@@ -57,7 +59,7 @@ async function loadGray(img: PlanImage, work = WORK): Promise<{ g: Uint8Array; w
 }
 
 /** Otsu threshold, kept on the dark side so light grey shading and paper texture stay out. */
-function threshold(g: Uint8Array) {
+export function threshold(g: Uint8Array) {
   const hist = new Array(256).fill(0)
   for (const v of g) hist[v]++
   const n = g.length
@@ -84,7 +86,7 @@ function threshold(g: Uint8Array) {
  * percentile per block, interpolated), so ink reads the same in the bright middle and dim corners.
  * A clean scan or PDF has the same level everywhere and is left alone.
  */
-function flatten(g: Uint8Array, w: number, h: number) {
+export function flatten(g: Uint8Array, w: number, h: number) {
   const B = Math.max(16, Math.round(Math.max(w, h) / 16))
   const nx = Math.ceil(w / B), ny = Math.ceil(h / B)
   const level = new Float32Array(nx * ny)
@@ -740,6 +742,11 @@ export async function detectPlan(base: Drawing): Promise<DetectResult> {
     base = { ...base, image: await straighten(base.image, a) }
     small = await loadPage(base.image!, WORK_SKETCH)
   }
+  const r = await readPage(base, small)
+  return a ? { ...r, angle: a } : r
+}
+
+async function readPage(base: Drawing, small: Page): Promise<DetectResult> {
   // Drawn plans are read at a larger size, so thin glass lines and door swings survive.
   const page = Math.max(base.image!.w, base.image!.h) * small.s < WORK_SKETCH - 1 ? small : await loadPage(base.image!)
   const attempt = (read: () => DetectResult | null) => {

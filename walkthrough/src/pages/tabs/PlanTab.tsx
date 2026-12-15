@@ -300,10 +300,13 @@ function AutoNotice() {
           <p className="mt-1 tabular-nums">
             {plan.walls.length} walls, {doors} doors, {windows} windows, {plan.rooms.length} rooms.
           </p>
-          <p className="mt-1 text-muted">Sizes are estimates. Drag along one length you know, like a door, to make them exact.</p>
+          <p className="mt-1 text-muted">
+            {plan.measure?.source === 'guess' ? 'No written sizes could be read, so sizes are estimates. ' : 'Sizes are estimates. '}
+            Drag along one length you know, like a wall with a number on it, to make them exact.
+          </p>
           <p className="mt-1 text-muted">A wall where the plan has a door? Click that spot on the wall and pick Door or Opening.</p>
           <button onClick={() => useEditor.getState().setTool('calibrate')} className="mt-3 rounded-control bg-ink px-3 py-2 font-bold text-surface hover:bg-black">
-            Set the scale
+            Set one length
           </button>
         </>
       )}
