@@ -34,6 +34,10 @@ export interface TourViewProps {
   corner?: ReactNode
   /** Extra buttons in the bottom toolbar. */
   toolbar?: ReactNode
+  /** Buttons at the start of the bottom toolbar, before the comment button. */
+  toolbarStart?: ReactNode
+  /** The page draws its own comment button (it sets the tour's comment mode). */
+  ownCommentButton?: boolean
   /** The small map in the corner. Off when the plan itself is on screen next to the walk. */
   map?: boolean
   /** The professional's own project: furniture can be picked, dragged and turned in the walk. */
@@ -128,8 +132,9 @@ export function TourView(props: TourViewProps) {
                 ))}
               </div>
             )}
-            {(onComment || props.toolbar) && <span className="mx-1 hidden h-6 w-px bg-line sm:block" />}
-            {onComment && (
+            {props.toolbarStart}
+            {stages.length > 1 && ((onComment && !props.ownCommentButton) || props.toolbar) && <span className="mx-1 hidden h-6 w-px bg-line sm:block" />}
+            {onComment && !props.ownCommentButton && (
               <button
                 onClick={() => useTour.getState().setMode(mode === 'comment' ? 'walk' : 'comment')}
                 aria-pressed={mode === 'comment'}
