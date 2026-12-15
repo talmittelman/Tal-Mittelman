@@ -1,20 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AssistantPanel } from '../../assistant/AssistantPanel'
 import { applyOps } from '../../assistant/ops'
 import { uploadImage } from '../../editor/autotrace'
 import { FURN_STEP, keepInside, movedTo, roomAtM } from '../../editor/furniture'
 import { readPlanFile } from '../../editor/io'
 import { PlanCanvas } from '../../editor/PlanCanvas'
-import { Inspector, InspectorCard, InspectorColumn, ToolDock } from '../../editor/Panels'
+import { Inspector, ToolDock } from '../../editor/Panels'
 import { useEditor } from '../../editor/store'
 import type { Tool } from '../../editor/types'
-import { planToDrawing } from '../../project/convert'
+import { drawingToPlan, planToDrawing } from '../../project/convert'
+import { ils } from '../../project/catalog'
+import { optionTotal, roomArea, roomIdAt } from '../../project/furniturePrices'
+import { activeOf, addOption, optionName, optionsOf, switchOption } from '../../project/options'
+import { findOption } from '../../project/pricing'
+import { useTour } from '../../store/useTour'
+import { BRAND, Mark } from '../Shell'
+import { FeedbackPanel } from './FeedbackPanel'
+import { SideColumn } from './PlannerSide'
+import { PresentDialog } from './PresentDialog'
 import { catalogOf, useApp } from '../../project/store'
-import { areaOf, finishesCost, Rail, RailPanel, type Panel } from './PlannerRail'
+import { Rail, RailPanel, type Panel } from './PlannerRail'
 import type { Plan, Room } from '../../data/plan'
-import type { FinishOption, Project, StageId } from '../../project/types'
+import type { FinishOption, PinComment, Project, StageId } from '../../project/types'
 import { TourView } from '../../tour/TourView'
-import { proComment, useFollowChanges } from './TourTab'
+import { proComment } from './TourTab'
 import { go, query } from '../../router'
 
 const KEY_TOOLS: Record<string, Tool> = { v: 'select', c: 'calibrate', w: 'wall', d: 'door', n: 'window', r: 'room' }
@@ -34,23 +43,35 @@ interface Props {
   plan: Plan
   floorOf: (r: Room) => FinishOption | undefined
   wallColor: string
+  /** Opened over the planner: the Present dialog or the Feedback panel (routes /share and /comments). */
+  overlay?: 'present' | 'feedback' | null
 }
 
+/** Existing = the apartment as it is today (walls only); Proposed = the design. */
+type Phase = 'existing' | 'proposed'
 
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
-export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
+export function PlanTab({ project, plan, floorOf, wallColor, overlay = null }: Props) {
   const ask = query().get('ai')
   const [assistant, setAssistant] = useState(ask != null)
   const walls = useEditor((s) => s.plan.walls.length)
   const image = useEditor((s) => !!s.plan.image)
+  const drawing = useEditor((s) => s.plan)
+  const selected = useEditor((s) => s.selectedId)
+  const standing = useTour((s) => s.roomId)
+  const mode = useTour((s) => s.mode)
   const [manual, setManual] = useState(query().get('draw') != null)
+  const [phase, setPhase] = useState<Phase>('proposed')
+  const [focus, setFocus] = useState<{ id: string; x: number; z: number } | null>(null)
+  const [commentNext, setCommentNext] = useState(false)
   const [asked, setAsked] = useState<View>(() => {
     const v = localStorage.getItem(VIEW_KEY) as View | null
-    return v && VIEWS.some((x) => x.id === v) ? v : 'split'
+    return v && VIEWS.some((x) => x.id === v) ? v : 'plan'
   })
   const [wide, setWide] = useState(isWide)
   const [panel, setPanel] = useState<Panel | null>(() => (isWide() && project.drawing?.walls.length ? 'furniture' : null))
-  const catalog = catalogOf(useApp((s) => s.settings))
+  const settings = useApp((s) => s.settings)
+  const catalog = catalogOf(settings)
   useEffect(() => {
     const on = () => setWide(isWide())
     window.addEventListener('resize', on)
@@ -105,43 +126,59 @@ export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
 
   if (project.source === 'demo') return <DemoPlan project={project} />
 
-  const openComments = project.comments.filter((c) => c.status !== 'done' && c.author === 'client').length
+  const active = activeOf(project)
+  const firstOption = optionsOf(project)[0].id
+  const onOption = (c: PinComment) => (c.option ?? firstOption) === active
+  const numbered = project.comments.map((c, i) => ({ c, no: i + 1 })).filter(({ c }) => c.status !== 'done' && onOption(c))
+  const openCount = project.comments.filter((c) => c.status !== 'done' && c.author === 'client').length
+  const existing = phase === 'existing'
+  // The room the totals and the floor panel talk about: picked, holding the picked piece, or where you stand in 3D.
+  const pickedFurn = drawing.furniture?.find((f) => f.id === selected)
+  const focusRoom = drawing.rooms.find((r) => r.id === selected)?.id ?? (pickedFurn ? pickedFurn.room ?? roomIdAt(drawing, pickedFurn.at[0], pickedFurn.at[1]) : view !== 'plan' ? standing : null)
+  const route = (to: 'plan' | 'share' | 'comments') => go(`/p/${project.id}/${to}`)
+  const showComment = (id: string) => {
+    const c = project.comments.find((x) => x.id === id)
+    if (!c) return
+    if (c.option && c.option !== active) switchOption(project.id, c.option)
+    setPhase('proposed')
+    setFocus({ id: c.id, x: c.x, z: c.z })
+    if (view === 'plan') pick('walk')
+  }
+  const comment = () => {
+    setPhase('proposed')
+    if (view === 'plan') {
+      setCommentNext(true)
+      pick('walk')
+    } else useTour.getState().setMode(mode === 'comment' ? 'walk' : 'comment')
+  }
+  const bar = (
+    <FloatingBar
+      phase={phase}
+      onPhase={(p) => {
+        setPhase(p)
+        if (p === 'existing') useEditor.getState().select(null)
+      }}
+      commenting={view !== 'plan' && mode === 'comment'}
+      onComment={comment}
+      onAssistant={() => setAssistant(true)}
+    />
+  )
+
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-2 py-1.5 sm:gap-3 sm:px-3" dir="ltr">
-        {walls > 0 && (
-          <div role="tablist" aria-label="View" className="flex gap-0.5 rounded-control bg-panel p-0.5">
-            {VIEWS.filter((v) => wide || !v.wideOnly).map((v) => (
-              <button
-                key={v.id}
-                role="tab"
-                aria-selected={view === v.id}
-                onClick={() => pick(v.id)}
-                className={`rounded-[8px] px-3 py-1.5 text-sm transition-colors ${view === v.id ? 'bg-surface font-bold text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-        )}
-        <UndoRedo />
-        <div className="flex-1" />
-        <a href={`#/p/${project.id}/comments`} className="flex items-center gap-1.5 rounded-control px-3 py-2 text-sm font-semibold ring-1 ring-inset ring-line-strong hover:bg-panel">
-          Feedback
-          {openComments > 0 && <span className="rounded-pill bg-critical px-1.5 text-xs tabular-nums text-white">{openComments}</span>}
-        </a>
-        <a href={`#/p/${project.id}/share`} className="whitespace-nowrap rounded-control bg-action px-3 py-2 text-sm font-semibold text-on-action hover:bg-action-hover">
-          <span className="sm:hidden">Present</span>
-          <span className="hidden sm:inline">Present to client</span>
-        </a>
-      </div>
+    <div className="flex h-full flex-col bg-canvas text-ink" dir="ltr">
+      <TopBar project={project} view={view} onView={pick} walls={walls > 0} wide={wide} openCount={openCount} feedbackOpen={overlay === 'feedback'} onFeedback={() => route(overlay === 'feedback' ? 'plan' : 'comments')} onPresent={() => route('share')} />
       <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <Rail open={panel} onOpen={setPanel} onAssistant={() => setAssistant(true)} />
         {panel && <RailPanel panel={panel} catalog={catalog} onClose={() => setPanel(null)} />}
-        <div className="flex min-h-0 min-w-0 flex-1">
+        <div className="relative flex min-h-0 min-w-0 flex-1">
           {view !== 'walk' && (
             <main className="relative min-h-0 min-w-0 flex-1">
-              <PlanCanvas key={view} walker={view === 'split'} />
+              <PlanCanvas key={view} walker={view === 'split'} hideFurniture={existing} pins={existing ? [] : numbered.map(({ c, no }) => ({ id: c.id, no, x: c.x, z: c.z }))} onPin={(id) => (overlay === 'feedback' ? showComment(id) : route('comments'))} />
+              {existing && (
+                <div className="absolute inset-0 z-10 flex items-start justify-center bg-canvas/10 pt-4" onPointerDown={(e) => e.stopPropagation()}>
+                  <span className="rounded-pill bg-ink/90 px-4 py-2 text-[13px] text-surface">Existing: the apartment as it is today. Switch to Proposed to design.</span>
+                </div>
+              )}
               <ToolDock bare onAssistant={() => setAssistant(true)} />
               <AutoNotice />
               {!walls && !image && !manual && !assistant && (
@@ -154,20 +191,112 @@ export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
                   }}
                 />
               )}
+              {view === 'plan' && walls > 0 && <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 hidden justify-center px-16 md:flex">{bar}</div>}
               <Inspector />
             </main>
           )}
           {view !== 'plan' && (
             <section className={view === 'split' ? 'relative w-[46%] shrink-0 border-s border-line' : 'relative min-w-0 flex-1'} aria-label="3D walk">
-              <PlanWalk project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} map={view === 'walk'} />
-              {view === 'split' && <InspectorCard />}
+              <PlanWalk
+                project={project}
+                plan={plan}
+                floorOf={floorOf}
+                wallColor={wallColor}
+                catalog={catalog}
+                existing={existing}
+                focus={focus}
+                commentNext={commentNext}
+                onCommentStarted={() => setCommentNext(false)}
+                pins={project.comments.filter(onOption)}
+                bar={bar}
+              />
             </section>
           )}
-          {view === 'plan' && <InspectorColumn />}
+          {overlay === 'feedback' ? (
+            <FeedbackPanel project={project} plan={plan} focused={focus?.id ?? null} onShow={showComment} onClose={() => route('plan')} onNewRound={() => route('share')} />
+          ) : (
+            <SideColumn catalog={catalog} standingIn={view !== 'plan' ? standing : null} />
+          )}
           {assistant && <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />}
         </div>
       </div>
-      <StatusStrip catalog={catalog} />
+      <StatusStrip project={project} catalog={catalog} roomId={focusRoom ?? null} hint={view === 'plan' ? 'Drag items from the left. Drag the corner handles to resize.' : 'Click the floor to walk. Drag to look. Pick a room to change its floor.'} />
+      {overlay === 'present' && <PresentDialog project={project} catalog={catalog} pro={settings.pro} onClose={() => route('plan')} />}
+    </div>
+  )
+}
+
+/** The planner's own top bar (it replaces the site header here): project, options, view, undo, Feedback and Present. */
+function TopBar({ project, view, onView, walls, wide, openCount, feedbackOpen, onFeedback, onPresent }: { project: Project; view: View; onView: (v: View) => void; walls: boolean; wide: boolean; openCount: number; feedbackOpen: boolean; onFeedback: () => void; onPresent: () => void }) {
+  const options = optionsOf(project)
+  const active = activeOf(project)
+  const seg = 'flex shrink-0 items-center gap-0.5 rounded-button bg-surface p-1 ring-1 ring-inset ring-line'
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-panel px-2 sm:gap-3 sm:px-4">
+      <a href="#/" className="flex min-w-0 shrink items-baseline gap-2" aria-label={`${BRAND}, all projects`}>
+        <span className="sm:hidden">
+          <Mark size={26} />
+        </span>
+        <span className="hidden font-display text-[1.45rem] font-semibold leading-none sm:inline">{BRAND}</span>
+        <span className="hidden truncate text-[17px] text-muted lg:inline">/ {project.name}</span>
+      </a>
+      <div className={seg} role="tablist" aria-label="Design option">
+        {options.map((o) => (
+          <button key={o.id} role="tab" aria-selected={o.id === active} onClick={() => switchOption(project.id, o.id)} className={`h-8 rounded-[8px] px-2.5 text-sm sm:px-3.5 ${o.id === active ? 'bg-action font-bold text-on-action' : 'text-muted hover:text-ink'}`}>
+            <span className="sm:hidden">{o.name.replace('Option ', '')}</span>
+            <span className="hidden sm:inline">{o.name}</span>
+          </button>
+        ))}
+        <button onClick={() => addOption(project.id)} className="h-8 rounded-[8px] px-2.5 text-muted hover:bg-panel hover:text-ink" title="New option: a copy of this one to change" aria-label="Add a design option">
+          +
+        </button>
+      </div>
+      {walls && (
+        <div className={seg} role="tablist" aria-label="View">
+          {VIEWS.filter((v) => wide || !v.wideOnly).map((v) => (
+            <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => onView(v.id)} className={`h-8 rounded-[8px] px-2.5 text-sm sm:px-3.5 ${view === v.id ? 'bg-panel font-bold text-ink' : 'text-muted hover:text-ink'}`}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <UndoRedo />
+      <div className="flex-1" />
+      <button onClick={onFeedback} aria-pressed={feedbackOpen} className={`hidden h-11 items-center gap-2 rounded-button px-4 text-sm font-bold ring-1 ring-inset sm:flex ${feedbackOpen ? 'bg-action-soft text-on-action-soft ring-action-soft' : 'bg-surface ring-line-strong hover:bg-panel'}`}>
+        Feedback
+        {openCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-pill bg-critical px-1.5 text-xs tabular-nums text-white">{openCount}</span>}
+      </button>
+      <button onClick={onFeedback} className="relative grid size-10 place-items-center rounded-button bg-surface ring-1 ring-inset ring-line-strong sm:hidden" aria-label="Feedback">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+          <path d="M4 5h16v11H9l-5 4z" />
+        </svg>
+        {openCount > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-pill bg-critical px-1 text-[10px] text-white">{openCount}</span>}
+      </button>
+      <button onClick={onPresent} className="h-11 whitespace-nowrap rounded-button bg-action px-3 text-sm font-bold text-on-action hover:bg-action-hover sm:px-4">
+        <span className="sm:hidden">Present</span>
+        <span className="hidden sm:inline">Present to client</span>
+      </button>
+    </header>
+  )
+}
+
+/** The bar over the canvas: Existing / Proposed, a comment, and the assistant. */
+function FloatingBar({ phase, onPhase, commenting, onComment, onAssistant }: { phase: Phase; onPhase: (p: Phase) => void; commenting: boolean; onComment: () => void; onAssistant: () => void }) {
+  const chip = 'h-9 rounded-control px-3 text-sm ring-1 ring-inset transition-colors'
+  return (
+    <div className="pointer-events-auto flex items-center gap-1.5 rounded-[14px] border border-line bg-surface p-1.5 shadow-[0_8px_28px_-12px_rgb(26_28_30/0.4)]" onPointerDown={(e) => e.stopPropagation()}>
+      {(['existing', 'proposed'] as const).map((p) => (
+        <button key={p} aria-pressed={phase === p} onClick={() => onPhase(p)} className={`${chip} ${phase === p ? 'bg-action-soft font-bold text-on-action-soft ring-action-soft' : 'bg-surface ring-line-strong hover:bg-panel'}`}>
+          {p === 'existing' ? 'Existing' : 'Proposed'}
+        </button>
+      ))}
+      <button onClick={onComment} aria-pressed={commenting} className={`h-11 whitespace-nowrap rounded-button px-4 text-sm font-bold ring-1 ring-inset ${commenting ? 'bg-ink text-surface ring-ink' : 'ring-line-strong hover:bg-panel'}`}>
+        {commenting ? 'Click a spot… (cancel)' : '+ Comment'}
+      </button>
+      <button onClick={onAssistant} className="h-11 whitespace-nowrap rounded-button bg-action px-4 text-sm font-bold text-on-action hover:bg-action-hover">
+        <span className="me-1.5 tracking-wide">AI</span>
+        Change in words
+      </button>
     </div>
   )
 }
@@ -177,59 +306,70 @@ function UndoRedo() {
   const past = useEditor((s) => s.past.length)
   const future = useEditor((s) => s.future.length)
   const { undo, redo } = useEditor.getState()
-  const b = 'grid size-9 place-items-center rounded-control text-lg text-ink hover:bg-panel disabled:opacity-30'
+  const b = 'grid size-9 place-items-center rounded-control text-lg text-ink hover:bg-black/[0.05] disabled:opacity-30'
   return (
-    <div className="flex">
+    <div className="hidden sm:flex">
       <button className={b} onClick={undo} disabled={!past} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button className={b} onClick={redo} disabled={!future} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
     </div>
   )
 }
 
-/** Bottom strip: the size of the flat, what is in it, and what the picked finishes add. */
-function StatusStrip({ catalog }: { catalog: ReturnType<typeof catalogOf> }) {
+/** Bottom strip: what this option costs, what the room in focus costs, the area, and a hint. */
+function StatusStrip({ project, catalog, roomId, hint }: { project: Project; catalog: FinishOption[]; roomId: string | null; hint: string }) {
   const d = useEditor((s) => s.plan)
-  const area = d.rooms.reduce((s, r) => s + areaOf(d, r.id), 0)
-  const extra = finishesCost(d, catalog)
+  const area = d.rooms.reduce((s, r) => s + roomArea(d, r.id), 0)
+  const room = d.rooms.find((r) => r.id === roomId)
   return (
-    <div className="hidden shrink-0 items-center gap-6 border-t border-line bg-surface px-4 py-2 text-sm text-muted md:flex" dir="ltr">
+    <div className="hidden h-9 shrink-0 items-center gap-7 border-t border-line bg-panel px-5 text-[13px] text-muted md:flex">
       <span>
-        Area <b className="tabular-nums text-ink">{area.toFixed(0)} m²</b>
+        {optionName(project)} total <b className="ms-1.5 tabular-nums text-ink">{ils(optionTotal(d, catalog))}</b>
       </span>
+      {room && (
+        <span>
+          {room.name} <b className="ms-1.5 tabular-nums text-ink">{ils(optionTotal(d, catalog, room.id))}</b>
+        </span>
+      )}
       <span>
-        Rooms <b className="tabular-nums text-ink">{d.rooms.length}</b>
-      </span>
-      <span>
-        Furniture <b className="tabular-nums text-ink">{d.furniture?.length ?? 0} pieces</b>
-      </span>
-      <span>
-        Finish upgrades <b className="tabular-nums text-ink">{extra ? `₪${extra.toLocaleString('en-US')}` : 'none'}</b>
+        Area <b className="ms-1.5 tabular-nums text-ink">{area.toFixed(0)} m²</b>
       </span>
       <span id="planner-status" className="ms-auto truncate" role="status">
-        Drag furniture from the left onto the plan. In 3D: click the floor to walk, drag to look.
+        {hint}
       </span>
     </div>
   )
 }
 
 /** The walkable 3D of the plan being drawn. It rebuilds on every edit and keeps you where you stand. */
-function PlanWalk({ project, plan, floorOf, wallColor, map }: Props & { map: boolean }) {
-  const [stage, setStage] = useState<StageId>('finish')
-  useFollowChanges(project, setStage)
+function PlanWalk({ project, plan, floorOf, wallColor, catalog, existing, focus, pins, commentNext, onCommentStarted, bar }: Omit<Props, 'overlay'> & { catalog: FinishOption[]; existing: boolean; focus: { id: string; x: number; z: number } | null; pins: PinComment[]; commentNext: boolean; onCommentStarted: () => void; bar: ReactNode }) {
+  const started = useTour((s) => s.started)
+  useEffect(() => {
+    if (started && commentNext) {
+      useTour.getState().setMode('comment')
+      onCommentStarted()
+    }
+  }, [started, commentNext]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Existing: the same walls, no furniture, the standard floors and white walls.
+  const before = useMemo(() => (existing ? drawingToPlan({ ...project.drawing, furniture: [] }, project.name) : plan), [existing, plan]) // eslint-disable-line react-hooks/exhaustive-deps
+  const standardFloor = useMemo(() => (r: Room) => findOption(catalog, r.floor), [catalog])
+  const stage: StageId = existing ? 'finish' : plan.furniture.length ? 'furniture' : 'finish'
   return (
     <TourView
-      plan={plan}
-      title={project.name}
+      plan={before}
+      title={existing ? 'Existing' : optionName(project)}
       stage={stage}
-      stages={plan.furniture.length ? ['structure', 'plaster', 'finish', 'furniture'] : ['structure', 'plaster', 'finish']}
-      onStage={setStage}
-      floorOf={floorOf}
-      wallColor={wallColor}
-      pins={project.comments}
-      onComment={proComment(project.id, stage)}
-      map={map}
-      editable
-      editBar={map}
+      stages={[stage]}
+      onStage={() => {}}
+      floorOf={existing ? standardFloor : floorOf}
+      wallColor={existing ? '#efebe4' : wallColor}
+      pins={existing ? [] : pins}
+      onComment={existing ? undefined : (c) => proComment(project.id, stage)({ ...c, ...({ option: activeOf(project) } as object) })}
+      focus={focus}
+      map
+      editable={!existing}
+      editBar={false}
+      ownCommentButton
+      toolbarStart={<div className="flex [&>div]:border-0 [&>div]:p-0 [&>div]:shadow-none">{bar}</div>}
     />
   )
 }

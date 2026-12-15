@@ -46,11 +46,15 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   // Paint picked in words (assistant) wins over the catalog finish.
   const wallColor = project.drawing?.wallPaint ?? findOption(catalog, project.wallFinish)?.color ?? '#efebe4'
 
+  // A drawn project lives in the planner: Present and Feedback open over it, as in the Figma screens.
+  if (project.source !== 'demo' && (tab === 'plan' || tab === 'share' || tab === 'comments'))
+    return <PlanTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} overlay={tab === 'share' ? 'present' : tab === 'comments' ? 'feedback' : null} />
+
   return (
     <Shell crumbs={<span className="font-medium">{project.name}</span>}>
       <div className="flex h-full flex-col">
         {/* The planner workspace has its own top bar with Feedback and Present. */}
-        {!(tab === 'plan' && project.source !== 'demo') && <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-3">
+        {<nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-3">
           {TABS.map((t) => (
             <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id || (tab === 'tour' && t.id === 'plan') ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>
               {t.label}

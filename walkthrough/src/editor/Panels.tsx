@@ -80,7 +80,7 @@ export function ToolDock({ onAssistant, bare }: { onAssistant: () => void; bare?
   const [learned, setLearned] = useState(false)
   const picked = useEditor((s) => !!s.selectedId)
   if (picked && !learned) setLearned(true)
-  const hint = tool !== 'select' || !learned
+  const hint = tool !== 'select' || (!learned && !bare)
   const item = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1.5 text-[10px] font-bold leading-none transition-colors md:min-w-14 md:flex-none md:px-2 md:text-[11px]'
   return (
     <div
@@ -156,7 +156,7 @@ function Num({ label, value, onChange, step = 0.05 }: { label: string; value: nu
 }
 
 /** What is picked: its sizes and a delete button. Null when nothing is picked. */
-function Selection() {
+export function Selection() {
   const s = useEditor()
   const { plan } = s
   const wall = plan.walls.find((w) => w.id === s.selectedId)
@@ -335,7 +335,7 @@ export function InspectorColumn() {
   )
 }
 
-function PlanDetails() {
+export function PlanDetails() {
   const s = useEditor()
   const { plan } = s
   const [busy, setBusy] = useState(false)

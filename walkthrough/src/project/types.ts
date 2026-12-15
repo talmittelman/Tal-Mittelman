@@ -50,6 +50,8 @@ export interface PinComment {
   status: CommentStatus
   /** Which share link it came through. */
   linkId?: string
+  /** Design option it was left on (id from Project.options); none = the first option. */
+  option?: string
 }
 
 /** What a client picked from the catalog, per room (floor) and for the walls. */
@@ -127,8 +129,19 @@ export interface Project {
   floors: Record<string, string>
   comments: PinComment[]
   links: ShareLink[]
+  /** Design options A, B, C… The active one's drawing is `drawing`; the copy here is from when it was last left. */
+  options?: DesignOption[]
+  /** Id of the option shown in `drawing`. */
+  activeOption?: string
   visits?: Visit[]
   defects?: Defect[]
+}
+
+/** One design option of a project: its own furniture, finishes and layout. */
+export interface DesignOption {
+  id: string
+  name: string
+  drawing: Drawing
 }
 
 export interface Professional {
@@ -156,6 +169,10 @@ export interface ClientPayload {
   catalog: FinishOption[]
   selections: Selections
   expiresAt: number
+  /** More than one design option: the client switches between them. `plan` is the first. */
+  options?: { id: string; name: string; plan: Plan }[]
+  /** The client may pin comments (default yes). */
+  allowComments?: boolean
   /** Open defects shown to the client as pins (no photos, to keep the link short). */
   defects?: Pick<Defect, 'id' | 'no' | 'x' | 'y' | 'z' | 'category' | 'severity' | 'status' | 'text'>[]
 }

@@ -24,7 +24,8 @@ type State = {
   showImage: boolean
   toggleImage: () => void
 
-  open: (projectId: string, d: Drawing) => void
+  /** Load a project's drawing. `force` reloads the same project (another design option). */
+  open: (projectId: string, d: Drawing, force?: boolean) => void
   setTool: (t: Tool) => void
   select: (id: string | null, at?: number) => void
   commit: (fn: (p: Drawing) => Drawing) => void
@@ -68,8 +69,8 @@ export const useEditor = create<State>((set, get) => ({
   showImage: true,
   toggleImage: () => set({ showImage: !get().showImage }),
 
-  open: (projectId, d) => {
-    if (get().projectId === projectId) return
+  open: (projectId, d, force) => {
+    if (get().projectId === projectId && !force) return
     const ided = withIds({ ...emptyDrawing(), ...d, rooms: d.rooms ?? [] })
     // Older projects get furniture ids once, saved, so the 3D walk can pick the same pieces.
     if (ided.furniture !== d.furniture) queueMicrotask(() => useApp.getState().update(projectId, (p) => ({ ...p, drawing: { ...p.drawing, furniture: ided.furniture } })))
