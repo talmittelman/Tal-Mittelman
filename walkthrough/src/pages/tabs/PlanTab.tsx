@@ -9,7 +9,8 @@ import { Inspector, InspectorCard, InspectorColumn, ToolDock } from '../../edito
 import { useEditor } from '../../editor/store'
 import type { Tool } from '../../editor/types'
 import { planToDrawing } from '../../project/convert'
-import { useApp } from '../../project/store'
+import { catalogOf, useApp } from '../../project/store'
+import { areaOf, finishesCost, Rail, RailPanel, type Panel } from './PlannerRail'
 import type { Plan, Room } from '../../data/plan'
 import type { FinishOption, Project, StageId } from '../../project/types'
 import { TourView } from '../../tour/TourView'
@@ -22,9 +23,9 @@ const KEY_TOOLS: Record<string, Tool> = { v: 'select', c: 'calibrate', w: 'wall'
 type View = 'plan' | 'split' | 'walk'
 const VIEW_KEY = 'plan-view'
 const VIEWS: { id: View; label: string; wideOnly?: boolean }[] = [
-  { id: 'plan', label: 'Plan' },
-  { id: 'split', label: 'Plan + 3D', wideOnly: true },
-  { id: 'walk', label: '3D walk' },
+  { id: 'plan', label: '2D' },
+  { id: 'walk', label: '3D' },
+  { id: 'split', label: 'Split', wideOnly: true },
 ]
 const isWide = () => window.matchMedia('(min-width: 900px)').matches
 
@@ -48,6 +49,8 @@ export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
     return v && VIEWS.some((x) => x.id === v) ? v : 'split'
   })
   const [wide, setWide] = useState(isWide)
+  const [panel, setPanel] = useState<Panel | null>(() => (isWide() && project.drawing?.walls.length ? 'furniture' : null))
+  const catalog = catalogOf(useApp((s) => s.settings))
   useEffect(() => {
     const on = () => setWide(isWide())
     window.addEventListener('resize', on)
@@ -102,11 +105,12 @@ export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
 
   if (project.source === 'demo') return <DemoPlan project={project} />
 
+  const openComments = project.comments.filter((c) => c.status !== 'done' && c.author === 'client').length
   return (
     <div className="flex h-full flex-col">
-      {walls > 0 && (
-        <div className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-3 py-1.5" dir="ltr">
-          <div role="tablist" aria-label="Plan view" className="flex gap-0.5 rounded-control bg-panel p-0.5">
+      <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-2 py-1.5 sm:gap-3 sm:px-3" dir="ltr">
+        {walls > 0 && (
+          <div role="tablist" aria-label="View" className="flex gap-0.5 rounded-control bg-panel p-0.5">
             {VIEWS.filter((v) => wide || !v.wideOnly).map((v) => (
               <button
                 key={v.id}
@@ -119,36 +123,91 @@ export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
               </button>
             ))}
           </div>
-          {view === 'split' && <span className="hidden text-sm text-muted lg:inline">Edits show in 3D as you make them. Double-click the plan, or drag the red marker, to stand there.</span>}
-        </div>
-      )}
-      <div className="flex min-h-0 flex-1">
-        {view !== 'walk' && (
-          <main className="relative min-h-0 min-w-0 flex-1">
-            <PlanCanvas key={view} walker={view === 'split'} />
-            <ToolDock onAssistant={() => setAssistant(true)} />
-            <AutoNotice />
-            {!walls && !image && !manual && !assistant && (
-              <PlanStart
-                onAssistant={() => setAssistant(true)}
-                onManual={() => {
-                  setManual(true)
-                  useEditor.getState().setTool('wall')
-                }}
-              />
-            )}
-            {assistant && <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />}
-            <Inspector />
-          </main>
         )}
-        {view !== 'plan' && (
-          <section className={view === 'split' ? 'relative w-[46%] shrink-0 border-s border-line' : 'relative min-w-0 flex-1'} aria-label="3D walk">
-            <PlanWalk project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} map={view === 'walk'} />
-            {view === 'split' && <InspectorCard />}
-          </section>
-        )}
-        {view === 'plan' && <InspectorColumn />}
+        <UndoRedo />
+        <div className="flex-1" />
+        <a href={`#/p/${project.id}/comments`} className="flex items-center gap-1.5 rounded-control px-3 py-2 text-sm font-semibold ring-1 ring-inset ring-line-strong hover:bg-panel">
+          Feedback
+          {openComments > 0 && <span className="rounded-pill bg-critical px-1.5 text-xs tabular-nums text-white">{openComments}</span>}
+        </a>
+        <a href={`#/p/${project.id}/share`} className="whitespace-nowrap rounded-control bg-action px-3 py-2 text-sm font-semibold text-on-action hover:bg-action-hover">
+          <span className="sm:hidden">Present</span>
+          <span className="hidden sm:inline">Present to client</span>
+        </a>
       </div>
+      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
+        <Rail open={panel} onOpen={setPanel} onAssistant={() => setAssistant(true)} />
+        {panel && <RailPanel panel={panel} catalog={catalog} onClose={() => setPanel(null)} />}
+        <div className="flex min-h-0 min-w-0 flex-1">
+          {view !== 'walk' && (
+            <main className="relative min-h-0 min-w-0 flex-1">
+              <PlanCanvas key={view} walker={view === 'split'} />
+              <ToolDock bare onAssistant={() => setAssistant(true)} />
+              <AutoNotice />
+              {!walls && !image && !manual && !assistant && (
+                <PlanStart
+                  onAssistant={() => setAssistant(true)}
+                  onManual={() => {
+                    setManual(true)
+                    setPanel('build')
+                    useEditor.getState().setTool('wall')
+                  }}
+                />
+              )}
+              <Inspector />
+            </main>
+          )}
+          {view !== 'plan' && (
+            <section className={view === 'split' ? 'relative w-[46%] shrink-0 border-s border-line' : 'relative min-w-0 flex-1'} aria-label="3D walk">
+              <PlanWalk project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} map={view === 'walk'} />
+              {view === 'split' && <InspectorCard />}
+            </section>
+          )}
+          {view === 'plan' && <InspectorColumn />}
+          {assistant && <AssistantPanel projectId={project.id} initial={ask || undefined} onClose={() => setAssistant(false)} />}
+        </div>
+      </div>
+      <StatusStrip catalog={catalog} />
+    </div>
+  )
+}
+
+/** Undo and redo for the drawing, in the top bar. */
+function UndoRedo() {
+  const past = useEditor((s) => s.past.length)
+  const future = useEditor((s) => s.future.length)
+  const { undo, redo } = useEditor.getState()
+  const b = 'grid size-9 place-items-center rounded-control text-lg text-ink hover:bg-panel disabled:opacity-30'
+  return (
+    <div className="flex">
+      <button className={b} onClick={undo} disabled={!past} title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+      <button className={b} onClick={redo} disabled={!future} title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+    </div>
+  )
+}
+
+/** Bottom strip: the size of the flat, what is in it, and what the picked finishes add. */
+function StatusStrip({ catalog }: { catalog: ReturnType<typeof catalogOf> }) {
+  const d = useEditor((s) => s.plan)
+  const area = d.rooms.reduce((s, r) => s + areaOf(d, r.id), 0)
+  const extra = finishesCost(d, catalog)
+  return (
+    <div className="hidden shrink-0 items-center gap-6 border-t border-line bg-surface px-4 py-2 text-sm text-muted md:flex" dir="ltr">
+      <span>
+        Area <b className="tabular-nums text-ink">{area.toFixed(0)} m²</b>
+      </span>
+      <span>
+        Rooms <b className="tabular-nums text-ink">{d.rooms.length}</b>
+      </span>
+      <span>
+        Furniture <b className="tabular-nums text-ink">{d.furniture?.length ?? 0} pieces</b>
+      </span>
+      <span>
+        Finish upgrades <b className="tabular-nums text-ink">{extra ? `₪${extra.toLocaleString('en-US')}` : 'none'}</b>
+      </span>
+      <span id="planner-status" className="ms-auto truncate" role="status">
+        Drag furniture from the left onto the plan. In 3D: click the floor to walk, drag to look.
+      </span>
     </div>
   )
 }

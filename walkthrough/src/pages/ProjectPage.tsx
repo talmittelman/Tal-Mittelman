@@ -15,12 +15,11 @@ import { Shell } from './Shell'
 // tab of its own: Design already shows the walk beside the plan.
 const TABS = [
   { id: 'plan', label: 'Design' },
-  { id: 'finishes', label: 'Materials' },
   { id: 'share', label: 'Present' },
   { id: 'comments', label: 'Feedback' },
 ] as const
 
-export type TabId = (typeof TABS)[number]['id'] | 'tour'
+export type TabId = (typeof TABS)[number]['id'] | 'tour' | 'finishes'
 
 export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   const project = useProject(id)
@@ -50,7 +49,8 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   return (
     <Shell crumbs={<span className="font-medium">{project.name}</span>}>
       <div className="flex h-full flex-col">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-3">
+        {/* The planner workspace has its own top bar with Feedback and Present. */}
+        {!(tab === 'plan' && project.source !== 'demo') && <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-3">
           {TABS.map((t) => (
             <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id || (tab === 'tour' && t.id === 'plan') ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>
               {t.label}
@@ -58,7 +58,7 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
               {t.id === 'plan' && empty && <span className="ms-1.5 rounded-control bg-action px-1.5 text-xs font-semibold text-on-action">Start here</span>}
             </a>
           ))}
-        </nav>
+        </nav>}
         <div className="min-h-0 flex-1">
           {/* The sample is locked, so its Design tab shows the 3D walk (it offers an editable copy). */}
           {tab === 'plan' && project.source === 'demo' && <TourTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}

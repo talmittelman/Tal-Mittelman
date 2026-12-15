@@ -12,6 +12,10 @@ import { useEditor } from './store'
 import { DEFAULTS, type Drawing, type Opening, type Pt, type RoomRect, type Tool, type Wall } from './types'
 import { rotOf, type Furniture } from '../data/plan'
 import { furnName, hitFurniture, keepInside, movedTo, roomAtM, snapM, toWorld, TURN_STEP } from './furniture'
+import type { FurnitureKind } from '../data/plan'
+
+/** Drag-and-drop type for a catalog piece (its FurnitureKind). */
+export const FURN_MIME = 'application/x-redwalk-furniture'
 
 type View = { tx: number; ty: number; s: number }
 type DrawTool = 'wall' | 'room' | 'calibrate'
@@ -560,6 +564,17 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onPointerLeave={() => setCursor(null)}
+      // A piece dragged in from the furniture catalog lands where it is dropped.
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes(FURN_MIME)) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        const kind = e.dataTransfer.getData(FURN_MIME) as FurnitureKind
+        if (!kind) return
+        e.preventDefault()
+        const p = toPlan(e)
+        useEditor.getState().addFurnitureAt(kind, [p.x * mpp, p.y * mpp])
+      }}
       onContextMenu={(e) => e.preventDefault()}
       onDoubleClick={(e) => {
         if (!walker || tool !== 'select') return
