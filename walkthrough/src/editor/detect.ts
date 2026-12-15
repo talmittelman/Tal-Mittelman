@@ -26,6 +26,8 @@ export interface DetectResult {
   rooms: number
   /** The photo was turned by this much (radians) to straighten it; the drawing's image is the straight copy. */
   angle?: number
+  /** Read as a pen sketch (lines, no wall thickness), not a drawn plan. */
+  sketch?: boolean
 }
 
 type Mask = { w: number; h: number; d: Uint8Array }
@@ -1112,6 +1114,7 @@ function finish(segs: Seg[], raw: Mask, s: number, workMpp: number, outer: numbe
   }))
 
   return {
+    sketch,
     drawing: { ...base, metersPerPx: base.calibrated ? base.metersPerPx : mpp, walls: outWalls, openings: outOpenings, rooms, auto: true, program: undefined, stamp: undefined, furniture: undefined },
     walls: outWalls.length,
     doors: outOpenings.filter((o) => o.kind === 'door').length,

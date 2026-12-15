@@ -60,7 +60,7 @@ for (const f of files) {
       if (rd === 'guess') { out.readers.guess = { map: lin(d.metersPerPx), n: 0, used: 0 }; continue }
       if ((rd === 'exact' || rd === 'ai-sim') && !truth?.dims) continue
       const words = rd === 'ocr' ? undefined : truthWords(rd === 'ai-sim')
-      const r = await M.measurePlan(d, { words })
+      const r = await M.measurePlan(d, { words, sketch: !!det.sketch })
       const f = r.fit
       out.readers[rd] = {
         map: r.drawing.measure?.source === 'dims' ? { x: f.x, y: f.y } : lin(d.metersPerPx),

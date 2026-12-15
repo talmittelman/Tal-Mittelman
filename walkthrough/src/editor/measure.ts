@@ -336,7 +336,7 @@ export function mapAt(M: AxisMap, v: number) {
 
 export type Fit = { x: AxisMap; y: AxisMap; r: number; used: DimReading[]; dropped: DimReading[]; spread: number; warped: boolean; unit: 'm' | 'cm' | 'mm' }
 
-export function fit(all: DimReading[], extent: number): Fit | null {
+export function fit(all: DimReading[], extent: number, sketch = true): Fit | null {
   if (!all.length) return null
   const { unit, k } = unitOf(all)
   let rs = all.map((q) => ({ ...q, meters: q.value * k })).filter((q) => q.meters! >= 0.3 && q.meters! <= 80 && q.b - q.a > 3)
@@ -406,7 +406,8 @@ export function fit(all: DimReading[], extent: number): Fit | null {
     for (let i = 0; i < M.px.length; i++) worst = Math.max(worst, Math.abs(M.m[i] - (M.m[0] + lr * (M.px[i] - M.px[0]))))
     return worst / Math.max(1, M.m[M.m.length - 1] - M.m[0])
   }
-  const warped = Math.max(bend(x), bend(y)) > 0.06
+  // drawn plans are to scale: only a clear bend counts there; sketches bend all the time
+  const warped = Math.max(bend(x), bend(y)) > (sketch ? 0.025 : 0.06)
   if (!warped) {
     // one straight scale each way; with readings on both axes they should agree
     x = { px: [], m: [], r }
@@ -469,12 +470,12 @@ export async function applyFit(d: Drawing, f: Fit, reader: Measure['reader']): P
 export type MeasureResult = { drawing: Drawing; fit: Fit | null; readings: DimReading[]; words: Word[] }
 
 /** Read the numbers on the drawing's image and size the drawing by them. Leaves it alone if none are usable. */
-export async function measurePlan(d: Drawing, opts: { words?: Word[]; reader?: Measure['reader']; onProgress?: (f: number) => void } = {}): Promise<MeasureResult> {
+export async function measurePlan(d: Drawing, opts: { words?: Word[]; reader?: Measure['reader']; sketch?: boolean; onProgress?: (f: number) => void } = {}): Promise<MeasureResult> {
   if (!d.image) return { drawing: d, fit: null, readings: [], words: [] }
   const words = opts.words ?? (await readWords(d.image, opts.onProgress))
   const G = await gray(d.image)
   const readings = readingsFrom(words, G, d)
-  const f = fit(readings, Math.max(d.image.w, d.image.h))
+  const f = fit(readings, Math.max(d.image.w, d.image.h), opts.sketch ?? true)
   // Trust the numbers only when at least two agree and the result is a building-sized building.
   const xs = d.walls.flatMap((w) => [w.a.x, w.b.x]), ys = d.walls.flatMap((w) => [w.a.y, w.b.y])
   const span = f && xs.length ? Math.max(mapAt(f.x, Math.max(...xs)) - mapAt(f.x, Math.min(...xs)), mapAt(f.y, Math.max(...ys)) - mapAt(f.y, Math.min(...ys))) : 10
