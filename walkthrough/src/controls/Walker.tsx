@@ -2,9 +2,15 @@
 //   Click / tap the floor  → walk there (a ring marks the spot).
 //   Drag (mouse or finger) → look around.
 //   WASD / arrows + Shift  → walk with the keyboard; the on-screen joystick does the same on touch.
+// In your own project, with furniture shown:
+//   Click a piece          → pick it (the editor selection, shared with the plan page).
+//   Drag the picked piece  → slide it along the floor; it stays inside its room.
+//   Click anything else    → let go of it and walk as usual.
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { MathUtils, Raycaster, Vector2 } from 'three'
+import { MathUtils, Plane, Raycaster, Vector2, Vector3, type Object3D } from 'three'
+import { keepInside, movedTo, roomAtM, snapM } from '../editor/furniture'
+import { useEditor } from '../editor/store'
 import type { Plan } from '../data/plan'
 import type { Built } from '../lib/build'
 import { roomAt } from '../lib/build'
@@ -36,6 +42,18 @@ function look(dx: number, dy: number, sens: number) {
   player.pitch = MathUtils.clamp(player.pitch + dy * sens, -PITCH_LIMIT, PITCH_LIMIT)
 }
 
+type FurnDrag = {
+  id: string
+  /** Height of the grabbed point: the drag follows the cursor on that plane, so the piece stays under it. */
+  y: number
+  grab: [number, number]
+  /** Where it was when grabbed, and where it is drawn now. */
+  base: [number, number]
+  at: [number, number]
+  objects: Object3D[]
+  to?: ReturnType<typeof keepInside>
+}
+
 export function Walker({ plan, built }: { plan: Plan; built: Built }) {
   const { gl, camera, scene } = useThree()
 
@@ -46,7 +64,36 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
     const tour = useTour.getState
     const ray = new Raycaster()
     const ndc = new Vector2()
-    const drags = new Map<number, { x: number; y: number; sx: number; sy: number; moved: boolean }>()
+    const drags = new Map<number, { x: number; y: number; sx: number; sy: number; moved: boolean; furn?: FurnDrag }>()
+    const floor = new Plane(new Vector3(0, 1, 0), 0)
+    const onFloor = new Vector3()
+
+    const aim = (clientX: number, clientY: number) => {
+      const r = el.getBoundingClientRect()
+      ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1)
+      ray.setFromCamera(ndc, camera)
+    }
+    /** The piece of furniture under the cursor, if furniture can be edited here. */
+    const furnAt = (clientX: number, clientY: number): { id: string; y: number } | null => {
+      if (!tour().editFurniture) return null
+      aim(clientX, clientY)
+      const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.userData.walk !== false)
+      if (!hit || hit.distance > 25) return null
+      for (let o: Object3D | null = hit.object; o; o = o.parent) if (typeof o.userData.furn === 'string') return { id: o.userData.furn, y: hit.point.y }
+      return null
+    }
+    /** The scene objects that draw a piece (its model and its selection outline), to move them live. */
+    const objectsOf = (id: string) => {
+      const out: Object3D[] = []
+      scene.traverse((o) => (o.userData.furn === id || o.userData.furnSel === id) && out.push(o))
+      return out
+    }
+    /** Where the cursor meets the horizontal plane at `y`. */
+    const planeAt = (clientX: number, clientY: number, y: number) => {
+      aim(clientX, clientY)
+      floor.constant = -y
+      return ray.ray.intersectPlane(floor, onFloor) ? { x: onFloor.x, z: onFloor.z } : null
+    }
 
     /** Floor point under the cursor, pulled back from walls and furniture so you stop in front of them. */
     const floorAt = (clientX: number, clientY: number): { x: number; z: number } | null => {
@@ -87,20 +134,44 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
 
     const onDown = (e: PointerEvent) => {
       if (!tour().started) return
-      drags.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false })
+      // Pressing on the picked piece: a drag will move it instead of turning the view.
+      let furn: FurnDrag | undefined
+      const sel = useEditor.getState().selectedId
+      const under = tour().mode === 'walk' && drags.size === 0 ? furnAt(e.clientX, e.clientY) : null
+      const f = under && under.id === sel ? useEditor.getState().plan.furniture?.find((x) => x.id === sel) : undefined
+      if (f?.id && under) {
+        const p = planeAt(e.clientX, e.clientY, under.y)
+        if (p) furn = { id: f.id, y: under.y, grab: [p.x - f.at[0], p.z - f.at[1]], at: f.at, objects: objectsOf(f.id), base: f.at }
+      }
+      drags.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, furn })
       el.setPointerCapture(e.pointerId)
     }
     const onMove = (e: PointerEvent) => {
       if (!tour().started) return
       const p = drags.get(e.pointerId)
       if (!p) {
-        if (e.pointerType === 'mouse') input.hover = tour().mode === 'walk' ? floorAt(e.clientX, e.clientY) : null
-        el.style.cursor = tour().mode === 'comment' ? 'crosshair' : ''
+        const over = e.pointerType === 'mouse' && tour().mode === 'walk' ? furnAt(e.clientX, e.clientY) : null
+        if (e.pointerType === 'mouse') input.hover = tour().mode === 'walk' && !over ? floorAt(e.clientX, e.clientY) : null
+        el.style.cursor = tour().mode === 'comment' ? 'crosshair' : over ? (over.id === useEditor.getState().selectedId ? 'move' : 'pointer') : ''
         return
       }
       if (!p.moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < DRAG_PX) return
       p.moved = true
       input.hover = null
+      if (p.furn) {
+        const g = p.furn
+        const q = planeAt(e.clientX, e.clientY, g.y)
+        const st = useEditor.getState()
+        const f = st.plan.furniture?.find((x) => x.id === g.id)
+        if (!q || !f) return
+        const want: [number, number] = [snapM(q.x - g.grab[0], e.shiftKey), snapM(q.z - g.grab[1], e.shiftKey)]
+        g.to = keepInside(st.plan, f, want, roomAtM(st.plan, g.base[0], g.base[1]))
+        // Move what is on screen now; the plan is saved once, when the piece is let go.
+        for (const o of g.objects) o.position.set(o.position.x + g.to.at[0] - g.at[0], o.position.y, o.position.z + g.to.at[1] - g.at[1])
+        g.at = g.to.at
+        el.style.cursor = 'grabbing'
+        return
+      }
       look(e.clientX - p.x, e.clientY - p.y, e.pointerType === 'touch' ? TOUCH_SENS : MOUSE_SENS)
       p.x = e.clientX
       p.y = e.clientY
@@ -110,6 +181,11 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
       const p = drags.get(e.pointerId)
       drags.delete(e.pointerId)
       el.style.cursor = ''
+      if (p?.furn?.to) {
+        const { id, to } = p.furn
+        useEditor.getState().updateFurniture(id, movedTo(to.at, to.room))
+        return
+      }
       if (!p || p.moved || !tour().started) return
       if (tour().mode === 'comment') {
         // Drop a pin on whatever surface is under the cursor (wall, floor, furniture…).
@@ -122,6 +198,13 @@ export function Walker({ plan, built }: { plan: Plan; built: Built }) {
         return
       }
       tour().setOpenPin(null)
+      // A click on a piece picks it; a click elsewhere lets go of it and walks.
+      const hitF = tour().mode === 'walk' ? furnAt(e.clientX, e.clientY) : null
+      if (hitF) {
+        useEditor.getState().select(hitF.id)
+        return
+      }
+      if (tour().editFurniture && useEditor.getState().plan.furniture?.some((f) => f.id === useEditor.getState().selectedId)) useEditor.getState().select(null)
       const t = floorAt(e.clientX, e.clientY)
       if (!t) return
       // Through doorways instead of into the wall in between.

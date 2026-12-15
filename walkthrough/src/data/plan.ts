@@ -56,6 +56,8 @@ export type FurnitureKind =
   | 'lamp' | 'floorLamp' | 'bookcase' | 'sideboard' | 'pouf' | 'sectional' | 'piano' | 'crib' | 'bunkBed' | 'dresser' | 'mirror' | 'washer' | 'sunLounger' | 'grill' | 'artwork' | 'officeChair'
 
 export interface Furniture {
+  /** Stable id, so a piece can be picked, moved and rotated on the plan and in the walk. */
+  id?: string
   kind: FurnitureKind
   /** Center [x, z] of the footprint. */
   at: [number, number]
@@ -64,6 +66,8 @@ export interface Furniture {
   height: number
   /** Rotation in quarter turns (0-3), clockwise seen from above. */
   turn?: 0 | 1 | 2 | 3
+  /** Free rotation in radians, same sense as `turn` (turn 1 = π/2). Set once a piece is turned by hand; wins over `turn`. */
+  angle?: number
   color?: string
   /** Id of the room it stands in, for pieces placed by the assistant (kept when the plan is regenerated). */
   room?: string
@@ -89,3 +93,6 @@ export interface Plan {
   /** Scenery outside the windows; missing = 'city'. */
   outside?: OutsideView
 }
+
+/** A piece's rotation in radians (three.js y rotation): its free angle, or its quarter turn. */
+export const rotOf = (f: Pick<Furniture, 'turn' | 'angle'>) => f.angle ?? ((f.turn ?? 0) * Math.PI) / 2

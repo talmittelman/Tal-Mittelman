@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AssistantPanel } from '../../assistant/AssistantPanel'
 import { applyOps } from '../../assistant/ops'
 import { uploadImage } from '../../editor/autotrace'
+import { FURN_STEP, keepInside, movedTo, roomAtM } from '../../editor/furniture'
 import { readPlanFile } from '../../editor/io'
 import { PlanCanvas } from '../../editor/PlanCanvas'
 import { Inspector, InspectorCard, InspectorColumn, ToolDock } from '../../editor/Panels'
@@ -35,6 +36,8 @@ interface Props {
   wallColor: string
 }
 
+
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
   const ask = query().get('ai')
   const [assistant, setAssistant] = useState(ask != null)
@@ -73,6 +76,23 @@ export function PlanTab({ project, plan, floorOf, wallColor }: Props) {
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') return s.redo()
       if (e.key === 'Delete' || e.key === 'Backspace') return s.deleteSelected()
+      // A picked piece of furniture: R turns it, arrows nudge it, Ctrl+D copies it.
+      const f = s.plan.furniture?.find((x) => x.id === s.selectedId)
+      if (f?.id) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+          e.preventDefault()
+          return s.duplicateFurniture(f.id)
+        }
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'r') return s.rotateFurniture(f.id, e.shiftKey ? Math.PI / 2 : -Math.PI / 2)
+        const arrow = ARROWS[e.key]
+        if (arrow) {
+          e.preventDefault()
+          const step = e.shiftKey ? 0.5 : FURN_STEP
+          const to = keepInside(s.plan, f, [f.at[0] + arrow[0] * step, f.at[1] + arrow[1] * step], roomAtM(s.plan, f.at[0], f.at[1]))
+          return s.updateFurniture(f.id, movedTo(to.at, to.room))
+        }
+        if (e.key === 'Escape') return s.select(null)
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const t = KEY_TOOLS[e.key.toLowerCase()]
       if (t) s.setTool(t)
@@ -151,6 +171,8 @@ function PlanWalk({ project, plan, floorOf, wallColor, map }: Props & { map: boo
       markers={defectMarkers(project.defects ?? [])}
       onComment={proComment(project.id, stage)}
       map={map}
+      editable
+      editBar={map}
     />
   )
 }

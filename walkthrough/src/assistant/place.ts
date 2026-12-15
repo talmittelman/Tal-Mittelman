@@ -3,7 +3,7 @@
 // Pieces that belong together are put together: chairs around the table, nightstands beside the
 // bed, the coffee table and rug in front of the sofa, the TV across from it, a lamp on a nightstand.
 // Furniture coordinates are drawing pixels × metersPerPx, the same frame drawingToPlan uses.
-import type { Furniture, FurnitureKind } from '../data/plan'
+import { rotOf, type Furniture, type FurnitureKind } from '../data/plan'
 import type { Drawing, RoomRect } from '../editor/types'
 import { specOf, type FurnitureSpec } from './catalog'
 
@@ -16,6 +16,7 @@ const GAP = 0.06 // between pieces
 /** Wall pieces that still look right standing in the room. */
 const STANDALONE = new Set<FurnitureKind>(['sofa', 'sectional', 'bench', 'desk'])
 const STEP = 0.1
+export const furnId = () => `f${Math.random().toString(36).slice(2, 9)}`
 const an = (s: string) => `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`
 
 export function roomBox(d: Drawing, r: RoomRect): Box {
@@ -30,8 +31,9 @@ export function roomBox(d: Drawing, r: RoomRect): Box {
 
 export const footprintOf = (size: [number, number], turn: number): [number, number] => (turn % 2 ? [size[1], size[0]] : size)
 
-const boxOf = (f: Pick<Furniture, 'at' | 'size' | 'turn'>): Box => {
-  const [w, d] = footprintOf(f.size, f.turn ?? 0)
+const boxOf = (f: Pick<Furniture, 'at' | 'size' | 'turn' | 'angle'>): Box => {
+  const a = rotOf(f)
+  const [w, d] = [f.size[0] * Math.abs(Math.cos(a)) + f.size[1] * Math.abs(Math.sin(a)), f.size[0] * Math.abs(Math.sin(a)) + f.size[1] * Math.abs(Math.cos(a))]
   return { x0: f.at[0] - w / 2, z0: f.at[1] - d / 2, x1: f.at[0] + w / 2, z1: f.at[1] + d / 2 }
 }
 const overlap = (a: Box, b: Box, gap = 0) => a.x0 < b.x1 + gap && a.x1 > b.x0 - gap && a.z0 < b.z1 + gap && a.z1 > b.z0 - gap
@@ -154,7 +156,7 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
   }
   /** A point in a piece's own frame (lx along its width, lz out of its front) in room coordinates. */
   const local = (f: Furniture, lx: number, lz: number): [number, number] => {
-    const t = ((f.turn ?? 0) * Math.PI) / 2
+    const t = rotOf(f)
     return [f.at[0] + lx * Math.cos(t) + lz * Math.sin(t), f.at[1] - lx * Math.sin(t) + lz * Math.cos(t)]
   }
   // Which end of the sofa is free (not against a wall): the one nearer the room's middle.
@@ -348,6 +350,7 @@ export function place(d: Drawing, r: RoomRect, ask: PlaceAsk, existing: Furnitur
     size,
     height: spec.height + (best.lift ?? 0),
     turn: best.turn,
+    id: furnId(),
     room: r.id,
     added: true,
   }

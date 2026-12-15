@@ -1,6 +1,6 @@
 // Turns a Plan into renderable pieces and 2D collision shapes. Pure functions, no three.js objects,
 // so the same output feeds the 3D scene, the collision solver and the mini-map.
-import type { Furniture, Opening, Plan, Wall } from '../data/plan'
+import { rotOf, type Furniture, type Opening, type Plan, type Wall } from '../data/plan'
 
 export type PieceKind = 'plaster' | 'glass' | 'frame' | 'trim' | 'rail' | 'door' | 'skirt' | 'sill'
 
@@ -126,19 +126,22 @@ export function wallPieces(w: Wall): { pieces: Piece[]; blockers: Blocker[] } {
   return { pieces, blockers }
 }
 
-/** Footprint of a furniture item after its quarter turn: [width along x, depth along z]. */
+/** Footprint of a furniture item after its rotation, as an axis-aligned box: [width along x, depth along z]. */
 export function footprint(f: Furniture): [number, number] {
-  return (f.turn ?? 0) % 2 === 1 ? [f.size[1], f.size[0]] : f.size
+  const a = rotOf(f)
+  const c = Math.abs(Math.cos(a))
+  const s = Math.abs(Math.sin(a))
+  return [f.size[0] * c + f.size[1] * s, f.size[0] * s + f.size[1] * c]
 }
 
-const WALK_THROUGH = new Set(['rug'])
+const WALK_THROUGH = new Set(['rug', 'artwork'])
 
 export function furnitureBlockers(plan: Plan): Blocker[] {
   return plan.furniture
     .filter((f) => !WALK_THROUGH.has(f.kind))
     .map((f) => {
-      const [w, d] = footprint(f)
-      return { x: f.at[0], z: f.at[1], hx: w / 2, hz: d / 2, angle: 0 }
+      // Turned by hand to any angle: an oriented box, so you can walk right up to it.
+      return { x: f.at[0], z: f.at[1], hx: f.size[0] / 2, hz: f.size[1] / 2, angle: -rotOf(f) }
     })
 }
 

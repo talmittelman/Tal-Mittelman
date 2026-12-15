@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { BufferGeometry, Color, Float32BufferAttribute, PlaneGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import type { Furniture } from '../data/plan'
+import { rotOf, type Furniture } from '../data/plan'
 import { extraModel } from './FurnitureExtra'
 import { Ball, Cushion, Leg, Legs, M, mat, RBox } from './kit'
 
@@ -377,8 +377,9 @@ function model(f: Furniture): ReactNode {
 }
 
 export function FurnitureModel({ f }: { f: Furniture }) {
+  // userData.furn lets a click in the walk find which piece it hit, to pick and move it.
   return (
-    <group position={[f.at[0], 0, f.at[1]]} rotation={[0, ((f.turn ?? 0) * Math.PI) / 2, 0]}>
+    <group position={[f.at[0], 0, f.at[1]]} rotation={[0, rotOf(f), 0]} userData={{ furn: f.id }}>
       {model(f)}
     </group>
   )

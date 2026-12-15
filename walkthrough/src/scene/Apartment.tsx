@@ -4,6 +4,7 @@ import type { Plan, Room } from '../data/plan'
 import type { Built, Piece, PieceKind } from '../lib/build'
 import type { FinishOption, StageId } from '../project/types'
 import { FurnitureModel } from './FurnitureModel'
+import { FurnitureSelection } from './FurnitureSelection'
 import { boxGeo, M, mat, meterUV, RBox } from './kit'
 import { Surroundings } from './Surroundings'
 import type { OutsideView } from './outside/presets'
@@ -144,7 +145,8 @@ export function Apartment({ plan, built, look, outside, lamps = 1 }: { plan: Pla
         )
       })}
 
-      {stage === 'furniture' && plan.furniture.map((f, i) => <FurnitureModel key={i} f={f} />)}
+      {stage === 'furniture' && plan.furniture.map((f, i) => <FurnitureModel key={f.id ?? i} f={f} />)}
+      {stage === 'furniture' && <FurnitureSelection plan={plan} />}
 
       {/* Building slab edge outside, and our building below: the apartment is on an upper floor. */}
       <mesh position={[cx, -0.16, cz]} material={mat({ surface: 'concrete', color: '#e4dfd6' })} receiveShadow>
