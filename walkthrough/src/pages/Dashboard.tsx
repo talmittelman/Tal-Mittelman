@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'react'
 import { traceImage } from '../editor/autotrace'
 import { readPlanFile } from '../editor/io'
 import { emptyDrawing } from '../editor/types'
-import { PlanView } from '../inspect/PlanView'
+import { color } from '../design/tokens.gen'
+import { PlanView } from '../editor/PlanView'
 import { projectPlan } from '../project/convert'
-import { fmtDate, SEVERITY, visitsOf } from '../project/inspection'
 import { useApp } from '../project/store'
 import type { Project } from '../project/types'
 import { go } from '../router'
@@ -16,7 +16,7 @@ export function Dashboard() {
     <Shell actions={<a href="#/new" className={accent}>+ New project</a>}>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <h1 className="font-display text-4xl font-semibold leading-[1.05] sm:text-5xl">My projects</h1>
-        <p className="mb-6 mt-2 max-w-[60ch] text-muted">Defects from your phone, a branded visit report in one tap, and a 3D walkthrough your client understands.</p>
+        <p className="mb-6 mt-2 max-w-[60ch] text-muted">Turn a plan into design options your client can walk through, comment on and approve.</p>
         <QuickPlan />
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
@@ -40,16 +40,16 @@ export function Dashboard() {
 /** A project as a drawing sheet: the plan with today's red-pen marks, and a title block underneath. */
 function Sheet({ project: p }: { project: Project }) {
   const plan = useMemo(() => projectPlan(p), [p.source, p.drawing]) // eslint-disable-line react-hooks/exhaustive-deps
-  const open = (p.defects ?? []).filter((d) => d.status !== 'verified')
-  const comments = p.comments.filter((c) => c.status !== 'done').length
-  const last = visitsOf(p).at(-1)
+  const open = p.comments.filter((c) => c.status !== 'done' && c.author === 'client')
+  const sent = p.links.filter((l) => !l.revoked).at(-1)
+  const status = !sent ? 'Draft' : open.length ? 'Feedback in' : 'Sent to client'
   const hasPlan = plan.walls.length > 0
 
   return (
     <a href={`#/p/${p.id}`} className="group flex flex-col overflow-hidden rounded-control border border-ink/80 bg-surface transition-colors hover:border-ink">
       <div className="relative h-52 border-b border-ink/80">
         {hasPlan ? (
-          <PlanView plan={plan} markers={open.map((d) => ({ id: d.id, no: d.no, x: d.x, z: d.z, color: SEVERITY[d.severity].color }))} className="pointer-events-none h-full" print />
+          <PlanView plan={plan} markers={open.map((c, i) => ({ id: c.id, no: i + 1, x: c.x, z: c.z, color: color.critical }))} className="pointer-events-none h-full" print />
         ) : p.drawing.image ? (
           <img src={p.drawing.image.src} alt="" className="h-full w-full object-contain p-3 mix-blend-multiply" />
         ) : (
@@ -68,9 +68,9 @@ function Sheet({ project: p }: { project: Project }) {
           <div className="truncate font-semibold group-hover:underline">{p.name}</div>
           <div className="truncate text-xs text-muted">{[p.client, p.address].filter(Boolean).join(', ') || 'No client or address yet'}</div>
         </div>
-        <Cell label="Open defects" value={open.length} red={open.length > 0} />
-        <Cell label="Last visit" value={last ? fmtDate(last.date) : 'None'} />
-        <Cell label="Client comments" value={comments} last />
+        <Cell label="Status" value={status} red={open.length > 0} />
+        <Cell label="Client link" value={sent ? fmtDay(sent.createdAt) : 'Not sent'} />
+        <Cell label="Open comments" value={open.length} last />
       </div>
     </a>
   )
@@ -84,6 +84,8 @@ function Cell({ label, value, red, last }: { label: string; value: string | numb
     </div>
   )
 }
+
+const fmtDay = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 const PLAN_FILES = 'application/pdf,image/png,image/jpeg,image/webp'
 

@@ -11,7 +11,6 @@ import type { Tool } from '../../editor/types'
 import { planToDrawing } from '../../project/convert'
 import { useApp } from '../../project/store'
 import type { Plan, Room } from '../../data/plan'
-import { defectMarkers } from '../../project/inspection'
 import type { FinishOption, Project, StageId } from '../../project/types'
 import { TourView } from '../../tour/TourView'
 import { proComment, useFollowChanges } from './TourTab'
@@ -168,7 +167,6 @@ function PlanWalk({ project, plan, floorOf, wallColor, map }: Props & { map: boo
       floorOf={floorOf}
       wallColor={wallColor}
       pins={project.comments}
-      markers={defectMarkers(project.defects ?? [])}
       onComment={proComment(project.id, stage)}
       map={map}
       editable
@@ -192,7 +190,7 @@ function PlanStart({ onAssistant, onManual }: { onAssistant: () => void; onManua
     <div className="fixed inset-0 z-40 overflow-y-auto bg-canvas/85 p-4 backdrop-blur-sm md:absolute md:z-10" dir="ltr">
       <div className="mx-auto mt-[2vh] max-w-2xl md:mt-[6vh] rounded-sheet border border-line bg-surface p-5 shadow-[0_20px_60px_-20px_rgb(26_28_30/0.35)] sm:p-6">
         <h2 className="font-display text-3xl font-semibold leading-tight">How do you want to start the plan?</h2>
-        <p className="mb-5 mt-2 text-sm text-muted">Every route ends in the same place: a plan with walls, doors and windows that you can mark defects on and walk through in 3D.</p>
+        <p className="mb-5 mt-2 text-sm text-muted">Every route ends in the same place: a plan with walls, doors and windows that you can furnish, finish and walk through in 3D.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <button onClick={onAssistant} className={`${option} border-action bg-action text-on-action hover:bg-action-hover hover:border-action-hover sm:col-span-2`}>
             <span className="font-semibold">Describe it to the assistant</span>

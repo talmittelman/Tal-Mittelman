@@ -1,5 +1,5 @@
-// The 2D plan the inspector taps on site. Tap = drop a defect, tap a number = open it,
-// pinch or wheel = zoom, drag = pan. Also used read-only (no handlers) in the printed report.
+// A read-only 2D plan with numbered red-pen markers (the projects list shows open client comments on it).
+// Tap handlers are optional: without them it is a static picture.
 import { useMemo, useRef, useState } from 'react'
 import { color } from '../design/tokens.gen'
 import type { Plan } from '../data/plan'

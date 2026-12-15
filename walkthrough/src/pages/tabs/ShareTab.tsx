@@ -15,8 +15,6 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
   const [days, setDays] = useState(14)
   const [stages, setStages] = useState<StageId[]>(available.map((s) => s.id))
   const [allowFinishes, setAllowFinishes] = useState(true)
-  const openDefects = (project.defects ?? []).filter((d) => d.status !== 'verified')
-  const [showDefects, setShowDefects] = useState(openDefects.length > 0)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -37,7 +35,6 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
       catalog,
       selections: { floors: Object.fromEntries(plan.rooms.map((r) => [r.id, baseFloorId(project, r)])), wall: project.wallFinish },
       expiresAt,
-      defects: showDefects ? compactPlan(openDefects.map(({ id, no, x, y, z, category, severity, status, text }) => ({ id, no, x, y, z, category, severity, status, text }))) : undefined,
     })
     const link: ShareLink = { id, label: label.trim() || 'Client', createdAt: Date.now(), expiresAt, stages, allowFinishes, revoked: false, url }
     useApp.getState().update(project.id, (p) => ({ ...p, links: [link, ...p.links] }))
@@ -57,8 +54,8 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
     <div className="h-full overflow-auto">
       <div className="mx-auto max-w-3xl space-y-6 p-6">
         <div>
-          <h2 className="text-xl font-semibold">Client link</h2>
-          <p className="text-sm text-muted">The client opens it without signing up, walks the property, leaves comments on the spots themselves and picks finishes. Then they send the comments back to you in one tap.</p>
+          <h2 className="text-xl font-semibold">Present to your client</h2>
+          <p className="text-sm text-muted">The client opens it without signing up, walks through the design, leaves comments on the spots themselves and picks finishes. Then they send the comments back to you in one tap.</p>
         </div>
 
         {!pro.name && (
@@ -95,12 +92,6 @@ export function ShareTab({ project, plan, catalog, pro }: { project: Project; pl
             <input type="checkbox" checked={allowFinishes} onChange={(e) => setAllowFinishes(e.target.checked)} />
             The client can pick finish upgrades from the catalog and see the added cost
           </label>
-          {openDefects.length > 0 && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={showDefects} onChange={(e) => setShowDefects(e.target.checked)} />
-              Show the client the {openDefects.length} open defects in the walkthrough (without photos)
-            </label>
-          )}
           <button className={accent} disabled={busy || !stages.length || !plan.walls.length} onClick={create}>
             {busy ? 'Creating…' : 'Create link'}
           </button>

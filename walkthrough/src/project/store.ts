@@ -35,14 +35,14 @@ export const useApp = create<AppState>((set, get) => ({
 
   load: async () => {
     let [projects, settings] = await Promise.all([repo.listProjects(), repo.getSettings()])
-    // The sample apartment predates site visits: give it a sample visit once.
-    projects = projects.map((p) => (p.id === 'demo' && !p.visits ? { ...p, ...sampleInspection() } : p))
     if (!projects.length) {
       // First visit: seed the sample apartment so there's something to walk and share right away.
       const demo = sampleProject()
       await repo.saveProject(demo)
       projects = [demo]
     }
+    // The sample apartment once carried a sample site visit (inspector version): drop it.
+    projects = projects.map((p) => (p.id === 'demo' && (p.visits || p.defects) ? { ...p, visits: undefined, defects: undefined } : p))
     set({ ready: true, projects, settings: settings ?? DEFAULT_SETTINGS })
   },
 
@@ -106,25 +106,6 @@ export function sampleProject(): Project {
     floors: {},
     comments: [],
     links: [],
-    ...sampleInspection(),
-  }
-}
-
-/** A sample site visit on the demo apartment, so the inspector flow has something to open. */
-function sampleInspection(): Pick<Project, 'visits' | 'defects'> {
-  const at = Date.now()
-  const d = new Date()
-  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  const visitId = 'demo-visit-1'
-  const base = { visitId, y: 1.2, photos: [], createdAt: at, status: 'open' as const, history: [{ status: 'open' as const, at, visitId }] }
-  return {
-    visits: [{ id: visitId, date: iso, stage: 'plaster', title: 'Visit 1: Plaster (sample)', notes: 'Sample visit. The defects here are for illustration only.', createdAt: at }],
-    defects: [
-      { ...base, id: 'demo-d1', no: 1, x: 10.6, z: 8.2, roomId: 'bath', category: 'waterproofing', severity: 'critical', text: 'Missing waterproofing in wet room, in the shower corner', standard: 'SI 1476 (waterproofing) and general specification (chapter 05)' },
-      { ...base, id: 'demo-d2', no: 2, x: 2.2, z: 1.2, roomId: 'living', category: 'plaster', severity: 'major', text: 'Cracks in plaster. Uneven plaster', standard: 'SI 1920 (plaster) and general specification (chapter 09)' },
-      { ...base, id: 'demo-d3', no: 3, x: 3.4, z: -1.2, roomId: 'balcony', category: 'railings', severity: 'critical', text: 'Railing too low', standard: 'SI 1142 (railings and handrails)' },
-      { ...base, id: 'demo-d4', no: 4, x: 9.8, z: 2.0, roomId: 'master', category: 'electric', severity: 'minor', text: 'Point missing per plan', standard: 'Electricity law and regulations, SI 61439 (switchboards)' },
-    ],
   }
 }
 
