@@ -1,8 +1,8 @@
 import type { Plan } from '../data/plan'
 import type { Drawing } from '../editor/types'
 
-/** What the app calls its user when no name is set in Settings. v1 audience = building inspectors. */
-export const PRO_FALLBACK = 'the inspector'
+/** What the app calls its user when no name is set in Settings. v1 audience = interior designers. */
+export const PRO_FALLBACK = 'your designer'
 
 export type StageId = 'structure' | 'plaster' | 'finish' | 'furniture'
 

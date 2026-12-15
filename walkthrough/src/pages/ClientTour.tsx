@@ -9,7 +9,6 @@ import { readClient, returnUrl } from '../project/share'
 import { uid } from '../project/store'
 import { PRO_FALLBACK, type ClientPayload, type PinComment, type Selections, type StageId } from '../project/types'
 import { TourView } from '../tour/TourView'
-import { defectMarkers } from '../project/inspection'
 import { StartOverlay } from '../ui/StartOverlay'
 
 interface Draft {
@@ -24,7 +23,7 @@ export function ClientTour({ data }: { data: string }) {
   const [payload, setPayload] = useState<ClientPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    readClient(data).then(setPayload, () => setError('The link didn’t open, probably because it was cut off when copied. Ask the inspector to send it again.'))
+    readClient(data).then(setPayload, () => setError('The link didn’t open, probably because it was cut off when copied. Ask your designer to send it again.'))
   }, [data])
 
   if (error) return <Message text={error} />
@@ -72,7 +71,6 @@ function Tour({ p }: { p: ClientPayload }) {
         floorOf={floorOf}
         wallColor={wallColor}
         pins={draft.comments}
-        markers={p.defects ? defectMarkers(p.defects) : undefined}
         onComment={(c) => setDraft((d) => ({ ...d, comments: [...d.comments, { ...c, id: uid(), stage, author: 'client', authorName: d.name || undefined, createdAt: Date.now(), status: 'open', linkId: p.linkId }] }))}
         intro={
           <StartOverlay kicker={`You were invited by ${from}`} title={p.projectName}>

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { DEFAULT_CATALOG } from '../project/catalog'
-import { CATEGORIES } from '../project/inspection'
 import { catalogOf, uid, useApp } from '../project/store'
 import type { FinishOption } from '../project/types'
 import { accent, card, ghost, input, Shell } from './Shell'
@@ -10,12 +9,11 @@ export function Settings() {
   const [pro, setPro] = useState(settings.pro)
   const [catalog, setCatalog] = useState<FinishOption[]>(catalogOf(settings))
   const [saved, setSaved] = useState(false)
-  const [standards, setStandards] = useState<Record<string, string>>(settings.standards ?? {})
   const [assistant, setAssistant] = useState(settings.assistant ?? { url: '', key: '' })
   const set = (id: string, patch: Partial<FinishOption>) => setCatalog((c) => c.map((o) => (o.id === id ? { ...o, ...patch } : o)))
 
   const save = async () => {
-    await useApp.getState().saveSettings({ pro, catalog, standards, assistant: assistant.url.trim() ? { url: assistant.url.trim(), key: assistant.key.trim() } : undefined })
+    await useApp.getState().saveSettings({ pro, catalog, standards: settings.standards, assistant: assistant.url.trim() ? { url: assistant.url.trim(), key: assistant.key.trim() } : undefined })
     setSaved(true)
     setTimeout(() => setSaved(false), 1500)
   }
@@ -25,7 +23,7 @@ export function Settings() {
       <div className="mx-auto max-w-4xl space-y-8 p-6">
         <section className={`${card} space-y-4 p-5`}>
           <h2 className="font-semibold">Your details</h2>
-          <p className="text-sm text-muted">Shown on the inspection report and the client link. Your phone number is used to send comments to you on WhatsApp.</p>
+          <p className="text-sm text-muted">Shown on the client link and the PDF summary. Your phone number is used to send comments to you on WhatsApp.</p>
           <div className="grid gap-4 sm:grid-cols-3">
             {(
               [
@@ -140,20 +138,6 @@ export function Settings() {
           </div>
         </section>
 
-        <section className={`${card} p-5`}>
-          <h2 className="font-semibold">Standards library for defects</h2>
-          <p className="mb-3 text-sm text-muted">
-            Text here is added automatically to every defect in that trade and printed in the report. The starter wording is a starting point: check it against the current standards and adapt it to your style.
-          </p>
-          <div className="space-y-2">
-            {CATEGORIES.map((c) => (
-              <label key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="w-36 shrink-0">{c.name}</span>
-                <input className={`${input} min-w-0 flex-1`} value={standards[c.id] ?? c.standard} onChange={(e) => setStandards({ ...standards, [c.id]: e.target.value })} />
-              </label>
-            ))}
-          </div>
-        </section>
       </div>
     </Shell>
   )

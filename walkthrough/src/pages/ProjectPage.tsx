@@ -8,19 +8,19 @@ import { FinishesTab } from './tabs/FinishesTab'
 import { PlanTab } from './tabs/PlanTab'
 import { ShareTab } from './tabs/ShareTab'
 import { TourTab } from './tabs/TourTab'
-import { VisitsTab } from './tabs/VisitsTab'
 import { Shell } from './Shell'
 
+// The designer's loop: design it, pick materials, present it, read the client's feedback.
+// The full-screen 3D walk stays reachable at /tour (links from comments and the assistant) but has no
+// tab of its own: Design already shows the walk beside the plan.
 const TABS = [
-  { id: 'visits', label: 'Visits and defects' },
-  { id: 'plan', label: 'Plan' },
-  { id: 'tour', label: '3D walkthrough' },
-  { id: 'finishes', label: 'Finishes' },
-  { id: 'share', label: 'Client link' },
-  { id: 'comments', label: 'Client comments' },
+  { id: 'plan', label: 'Design' },
+  { id: 'finishes', label: 'Materials' },
+  { id: 'share', label: 'Present' },
+  { id: 'comments', label: 'Feedback' },
 ] as const
 
-export type TabId = (typeof TABS)[number]['id']
+export type TabId = (typeof TABS)[number]['id'] | 'tour'
 
 export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   const project = useProject(id)
@@ -42,10 +42,8 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
   }
 
   const open = project.comments.filter((c) => c.status !== 'done').length
-  const openDefects = (project.defects ?? []).filter((d) => d.status !== 'verified').length
-  // A project with nothing drawn yet opens on the drawing, the step everything else depends on.
   const empty = project.source !== 'demo' && !project.drawing?.walls.length
-  const tab: TabId = asked ?? (empty ? 'plan' : 'visits')
+  const tab: TabId = asked ?? 'plan'
   // Paint picked in words (assistant) wins over the catalog finish.
   const wallColor = project.drawing?.wallPaint ?? findOption(catalog, project.wallFinish)?.color ?? '#efebe4'
 
@@ -54,17 +52,17 @@ export function ProjectPage({ id, tab: asked }: { id: string; tab?: TabId }) {
       <div className="flex h-full flex-col">
         <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-surface px-3">
           {TABS.map((t) => (
-            <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>
+            <a key={t.id} href={`#/p/${id}/${t.id}`} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm ${tab === t.id || (tab === 'tour' && t.id === 'plan') ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>
               {t.label}
               {t.id === 'comments' && open > 0 && <span className="ms-1.5 rounded-control bg-medium px-1.5 text-xs tabular-nums text-white">{open}</span>}
               {t.id === 'plan' && empty && <span className="ms-1.5 rounded-control bg-action px-1.5 text-xs font-semibold text-on-action">Start here</span>}
-              {t.id === 'visits' && openDefects > 0 && <span className="ms-1.5 rounded-control bg-critical px-1.5 text-xs tabular-nums text-white">{openDefects}</span>}
             </a>
           ))}
         </nav>
         <div className="min-h-0 flex-1">
-          {tab === 'visits' && <div className="h-full overflow-auto"><VisitsTab project={project} plan={plan} /></div>}
-          {tab === 'plan' && <PlanTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}
+          {/* The sample is locked, so its Design tab shows the 3D walk (it offers an editable copy). */}
+          {tab === 'plan' && project.source === 'demo' && <TourTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}
+          {tab === 'plan' && project.source !== 'demo' && <PlanTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}
           {tab === 'tour' && <TourTab project={project} plan={plan} floorOf={floorOf} wallColor={wallColor} />}
           {tab === 'finishes' && <FinishesTab project={project} plan={plan} catalog={catalog} />}
           {tab === 'share' && <ShareTab project={project} plan={plan} catalog={catalog} pro={settings.pro} />}

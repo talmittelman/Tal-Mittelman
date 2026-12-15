@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Product name: the red pen of the inspector + walking the model. Chosen 2026-12-13. Look: "Report grade" (design/tokens.json). */
+/** Product name: the designer's red pen + walking the model. Chosen 2026-12-13. Look: "Report grade" (design/tokens.json). */
 export const BRAND = 'Redwalk'
 
 export function Shell({ children, crumbs, actions }: { children: ReactNode; crumbs?: ReactNode; actions?: ReactNode }) {
@@ -23,7 +23,7 @@ export function Shell({ children, crumbs, actions }: { children: ReactNode; crum
   )
 }
 
-/** Brand mark: a plan corner with the inspector's ring around one spot. */
+/** Brand mark: a plan corner with a red-pen ring around one spot. */
 export function Mark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
