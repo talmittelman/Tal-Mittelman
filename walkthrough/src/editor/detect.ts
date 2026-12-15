@@ -480,7 +480,7 @@ function sketchGaps(segs: Seg[], raw: Mask, mpp: number, outer: number, sketch: 
   return out
 }
 
-type Gap = { from: number; to: number; kind: 'door' | 'window' | 'empty' | 'line'; arc: boolean }
+type Gap = { from: number; to: number; kind: 'door' | 'window' | 'empty' | 'line' | 'pass'; arc: boolean }
 
 /**
  * What fills the gap between two pieces of one wall line:
@@ -564,6 +564,23 @@ function classifyGap(cur: Seg, next: Seg, ink: Mask, sketch: boolean, inner = fa
   // A swing beats lines across the gap: many plans draw the frame or the closed leaf there too.
   // Only glass of three or more lines on the facade outranks a swing.
   if (lines >= 3 && arc < 0.8) return 'window'
+  // An opening marked with a tick across the wall at each jamb (scan apps draw doorless openings
+  // this way): the tick sticks out past both faces of the wall. An open passage.
+  if (!sketch && arc < 0.3) {
+    const tick = (al0: number) => {
+      for (let al = Math.round(al0) - 3; al <= Math.round(al0) + 3; al++) {
+        let ok = true
+        for (const side of [-1, 1]) {
+          let run = 0
+          for (let k = 1; k <= Math.ceil(t * 0.9); k++) run += atStrict(al, c + side * (t / 2 + k)) || atStrict(al + 1, c + side * (t / 2 + k)) ? 1 : 0
+          if (run < Math.max(3, t * 0.35)) ok = false
+        }
+        if (ok) return true
+      }
+      return false
+    }
+    if (tick(cur.b) && tick(next.a)) return 'pass'
+  }
   // glass in a facade wall with only a faint swing nearby (a basin, a toilet drawn at the wall)
   if (lines >= 2 && arc < 0.6 && !inner) return 'window'
   if (arc >= 0.3) return 'arc'
@@ -694,6 +711,7 @@ function gaps(segs: Seg[], ink: Mask, mpp: number, outer: number, sketch: boolea
       const len = (o.to - o.from) * mpp
       let kind: 'door' | 'window' | null
       if (o.kind === 'door' || o.kind === 'window') kind = o.kind
+      else if (o.kind === 'pass') kind = null
       else if (o.kind === 'line') kind = ch.outer ? 'window' : 'door'
       else kind = ch.outer ? 'door' : swings >= 2 || len > 1.3 ? null : 'door'
       if (kind) {
@@ -917,6 +935,19 @@ function readDrawn({ g, w, h, s, t, raw, line }: Page, base: Drawing): DetectRes
   let segs = wallRects(walls, T, thinK)
   // Walls drawn as an outline only (two thin lines, nothing between): fill them in and read again.
   if (outlineWalls(raw, walls, segs, T, line)) segs = wallRects(walls, T, thinK)
+  // Furniture drawn in pale lines can close into wall-thick bars in the loose mask: a wall has dark ink.
+  const dark = (q: Seg) => {
+    let n = 0, on = 0
+    for (let al = Math.round(q.a); al < q.b; al += 2)
+      for (let ac = Math.round(q.c - q.t / 2); ac <= Math.round(q.c + q.t / 2); ac++) {
+        const i = q.o === 'h' ? ac * w + al : al * w + ac
+        if (i < 0 || i >= raw.d.length) continue
+        n++
+        on += raw.d[i]
+      }
+    return n ? on / n : 0
+  }
+  segs = segs.filter((q) => dark(q) >= 0.1)
   if (DBG) console.info('detect rects', T, JSON.stringify(segs.map((q) => [q.o, Math.round(q.c), q.a, q.b, q.t])))
   segs = mergeSame(segs, Math.max(2, T * 0.35))
   if (DBG) console.info('detect merged', JSON.stringify(segs.map((q) => [q.o, Math.round(q.c), q.a, q.b, q.t])))
@@ -1165,7 +1196,22 @@ function barsOf(px: number[], w: number, o: 'h' | 'v', minLen: number): Seg[] {
     // a lettering blob has ragged edges: the thickness wanders a lot along it
     let ragged = 0
     for (let k = s0; k < e; k++) if (cnt[k] && Math.abs(hi[k] - lo[k] + 1 - t) > Math.max(2, t * 0.25)) ragged++
-    if (ragged > ts.length * 0.2 || n < t) return why(`ragged ${ragged} t ${t}`)
+    if (n < t) return why(`ragged ${ragged} t ${t}`)
+    if (ragged > ts.length * 0.2) {
+      // A long wall with things drawn against one face (cabinets, a counter): that face is
+      // ragged, the other runs dead straight. Lettering is ragged on both.
+      const edge = (v: Float64Array) => {
+        const vs: number[] = []
+        for (let k = s0; k < e; k++) if (cnt[k]) vs.push(v[k])
+        vs.sort((p, q) => p - q)
+        const m = vs[vs.length >> 1]
+        return { m, straight: vs.filter((x) => Math.abs(x - m) <= 1).length >= vs.length * 0.9 }
+      }
+      const L0 = edge(lo), H0 = edge(hi)
+      if (n < t * 8 || ragged > ts.length * 0.5 || L0.straight === H0.straight) return why(`ragged ${ragged} t ${t}`)
+      segs.push({ o, c: L0.straight ? L0.m + (t - 1) / 2 : H0.m - (t - 1) / 2, a: a + s0, b: a + e, t })
+      return
+    }
     segs.push({ o, c: cs[cs.length >> 1], a: a + s0, b: a + e, t })
   }
   for (let k = 1; k <= L; k++) {
