@@ -203,26 +203,10 @@ function lineSpan(G: Gray, tk: Token, boxes: Token[]): { span: [number, number];
 export function readingsFrom(words: Word[], G: Gray | null, d: Drawing): DimReading[] {
   const toks = tokens(words)
   const out: DimReading[] = []
-  // Rooms are found between wall faces; written sizes on sketches run wall to wall (centre lines),
-  // so each room edge moves out to the middle of the wall it sits against.
-  const walls = d.walls.map((w) => {
-    const v = Math.abs(w.a.x - w.b.x) < Math.abs(w.a.y - w.b.y)
-    const [p, q] = v ? [w.a.y, w.b.y] : [w.a.x, w.b.x]
-    return { v, c: v ? (w.a.x + w.b.x) / 2 : (w.a.y + w.b.y) / 2, lo: Math.min(p, q), hi: Math.max(p, q), t: w.thickness / d.metersPerPx }
-  })
-  const edge = (v: boolean, c: number, lo: number, hi: number, out: 1 | -1) => {
-    let best = c, bd = Infinity
-    for (const w of walls) {
-      if (w.v !== v || w.hi < lo + (hi - lo) * 0.2 || w.lo > hi - (hi - lo) * 0.2) continue
-      const dd = (w.c - c) * out
-      if (dd >= -1 && dd <= w.t * 0.75 + 3 && dd < bd) (bd = dd), (best = w.c)
-    }
-    return best
-  }
-  const rooms = d.rooms.map((r) => {
-    const x0 = Math.min(r.a.x, r.b.x), x1 = Math.max(r.a.x, r.b.x), y0 = Math.min(r.a.y, r.b.y), y1 = Math.max(r.a.y, r.b.y)
-    return { x0: edge(true, x0, y0, y1, -1), x1: edge(true, x1, y0, y1, 1), y0: edge(false, y0, x0, x1, -1), y1: edge(false, y1, x0, x1, 1) }
-  })
+  // A number written inside a room is its clear inside size (Tal, 2026-12-15): rooms are found
+  // between wall faces, so the room's own rectangle is what it measures.
+  const rooms = d.rooms.map((r) => ({ x0: Math.min(r.a.x, r.b.x), x1: Math.max(r.a.x, r.b.x), y0: Math.min(r.a.y, r.b.y), y1: Math.max(r.a.y, r.b.y) }))
+
   for (const tk of toks) {
     const p = parseToken(tk.text)
     if (!p) continue
