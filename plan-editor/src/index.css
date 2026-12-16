@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #0d0f13;
+  color: #e9edf5;
+  font-family: system-ui, "Segoe UI", "Rubik", "Assistant", sans-serif;
+  overflow: hidden;
+}
+input[type="number"]::-webkit-inner-spin-button { opacity: 0.5; }
