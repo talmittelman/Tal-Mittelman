@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; background: #1b1d22; color: #eee; font-family: system-ui, sans-serif; }
+#root { position: relative; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 8px 14px; background: #e8d9bf; color: #1b1d22; }
+button:disabled { opacity: 0.4; cursor: default; }
+button.ghost { background: transparent; color: #eee; border: 1px solid #555; }
+input, select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #555; background: #111; color: #eee; }
+.panel { background: rgba(20, 22, 27, 0.94); border: 1px solid #333; border-radius: 12px; padding: 18px; }
+.hud-top { position: absolute; top: 16px; inset-inline-start: 16px; pointer-events: none; }
+.hud-top h1 { margin: 0; font-size: 18px; font-weight: 600; }
+.hud-bottom { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); }
+.stage-toggle { display: flex; gap: 4px; padding: 4px; background: rgba(20, 22, 27, 0.85); border-radius: 12px; }
+.stage-toggle button { background: transparent; color: #ccc; }
+.stage-toggle button.active { background: #e8d9bf; color: #1b1d22; }
+.share-btn { position: absolute; top: 14px; inset-inline-end: 16px; }
+.share-dialog { position: absolute; top: 60px; inset-inline-end: 16px; width: min(380px, calc(100% - 32px)); display: grid; gap: 12px; }
+.share-dialog h2 { margin: 0; font-size: 16px; }
+.share-dialog label { display: grid; gap: 4px; font-size: 14px; }
+.share-dialog fieldset { border: 1px solid #333; border-radius: 8px; display: flex; gap: 14px; }
+.share-dialog fieldset label { display: flex; align-items: center; gap: 6px; }
+.row { display: flex; gap: 8px; }
+.link-box { display: grid; gap: 8px; }
+.link-box a { color: #e8d9bf; font-size: 14px; }
+.hint { margin: 0; font-size: 13px; color: #aaa; }
+.gate { height: 100%; display: grid; place-items: center; }
+.gate form { display: grid; gap: 10px; min-width: 260px; }
+.gate h2 { margin: 0 0 4px; font-size: 16px; }
+.error { color: #ff8a80; margin: 0; }
