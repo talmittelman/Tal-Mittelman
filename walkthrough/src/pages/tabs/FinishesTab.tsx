@@ -17,7 +17,7 @@ export function FinishesTab({ project, plan, catalog }: { project: Project; plan
     <div className="h-full overflow-auto">
       <div className="mx-auto max-w-3xl space-y-6 p-6">
         <div>
-          <h2 className="text-xl font-semibold">Standard finishes</h2>
+          <h2 className="text-xl font-semibold">Materials</h2>
           <p className="text-sm text-muted">
             What you choose here shows in the "Finish" stage of the walkthrough. In the client link, the client can pick upgrades from the catalog and see the added cost. Edit the catalog and prices in <a className="underline" href="#/settings">Settings</a>.
           </p>

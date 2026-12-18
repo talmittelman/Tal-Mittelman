@@ -1,7 +1,8 @@
 // Editor state for the open project's drawing, with undo/redo. Ported from plan-editor/, but the
 // drawing now belongs to a project and is saved through the app store (IndexedDB).
 import { create } from 'zustand'
-import { rotOf, type Furniture } from '../data/plan'
+import { rotOf, type Furniture, type FurnitureKind } from '../data/plan'
+import { specOf } from '../assistant/catalog'
 import { keepInside, roomAtM } from './furniture'
 import { useApp } from '../project/store'
 import { clampOpeningT, wallLengthM } from './geometry'
@@ -23,7 +24,8 @@ type State = {
   showImage: boolean
   toggleImage: () => void
 
-  open: (projectId: string, d: Drawing) => void
+  /** Load a project's drawing. `force` reloads the same project (another design option). */
+  open: (projectId: string, d: Drawing, force?: boolean) => void
   setTool: (t: Tool) => void
   select: (id: string | null, at?: number) => void
   commit: (fn: (p: Drawing) => Drawing) => void
@@ -49,6 +51,8 @@ type State = {
   /** Turn the picked piece by `rad` (positive = counter-clockwise seen from above). */
   rotateFurniture: (id: string, rad: number) => void
   duplicateFurniture: (id: string) => void
+  /** Drop a new piece from the catalog at a point (meters), inside the room under it, and pick it. */
+  addFurnitureAt: (kind: FurnitureKind, at: [number, number]) => void
 }
 
 const ROOM_NAMES = ['Living room', 'Kitchen', 'Bedroom', 'Bathroom', 'Safe room', 'Hall', 'Balcony']
@@ -65,8 +69,8 @@ export const useEditor = create<State>((set, get) => ({
   showImage: true,
   toggleImage: () => set({ showImage: !get().showImage }),
 
-  open: (projectId, d) => {
-    if (get().projectId === projectId) return
+  open: (projectId, d, force) => {
+    if (get().projectId === projectId && !force) return
     const ided = withIds({ ...emptyDrawing(), ...d, rooms: d.rooms ?? [] })
     // Older projects get furniture ids once, saved, so the 3D walk can pick the same pieces.
     if (ided.furniture !== d.furniture) queueMicrotask(() => useApp.getState().update(projectId, (p) => ({ ...p, drawing: { ...p.drawing, furniture: ided.furniture } })))
@@ -235,6 +239,14 @@ export const useEditor = create<State>((set, get) => ({
     const copy: Furniture = { ...moved, at: to.at, ...(to.room ? { room: to.room.id } : {}) }
     get().commit((p) => ({ ...p, furniture: [...(p.furniture ?? []), copy] }))
     set({ selectedId: copy.id })
+  },
+  addFurnitureAt: (kind, at) => {
+    const spec = specOf(kind)
+    const piece: Furniture = { id: uid(), kind, at, size: [...spec.size] as [number, number], height: spec.height, added: true }
+    const to = keepInside(get().plan, piece, at, roomAtM(get().plan, at[0], at[1]))
+    const f: Furniture = { ...piece, at: to.at, ...(to.room ? { room: to.room.id } : {}) }
+    get().commit((p) => ({ ...p, furniture: [...(p.furniture ?? []), f] }))
+    set({ selectedId: f.id!, tool: 'select' })
   },
 }))
 

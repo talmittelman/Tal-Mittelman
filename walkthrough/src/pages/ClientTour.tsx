@@ -9,7 +9,6 @@ import { readClient, returnUrl } from '../project/share'
 import { uid } from '../project/store'
 import { PRO_FALLBACK, type ClientPayload, type PinComment, type Selections, type StageId } from '../project/types'
 import { TourView } from '../tour/TourView'
-import { defectMarkers } from '../project/inspection'
 import { StartOverlay } from '../ui/StartOverlay'
 
 interface Draft {
@@ -24,7 +23,7 @@ export function ClientTour({ data }: { data: string }) {
   const [payload, setPayload] = useState<ClientPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    readClient(data).then(setPayload, () => setError('The link didn’t open, probably because it was cut off when copied. Ask the inspector to send it again.'))
+    readClient(data).then(setPayload, () => setError('The link didn’t open, probably because it was cut off when copied. Ask your designer to send it again.'))
   }, [data])
 
   if (error) return <Message text={error} />
@@ -55,25 +54,38 @@ function Tour({ p }: { p: ClientPayload }) {
   useEffect(() => localStorage.setItem(key, JSON.stringify(draft)), [key, draft])
 
   const [stage, setStage] = useState<StageId>(p.stages.includes('finish') ? 'finish' : p.stages[p.stages.length - 1])
+  // Several design options: the client switches between them; each comment remembers which one it was on.
+  const [optionId, setOptionId] = useState(p.options?.[0]?.id)
+  const plan = p.options?.find((o) => o.id === optionId)?.plan ?? p.plan
   const [panel, setPanel] = useState<'none' | 'finishes' | 'send'>('none')
   const floorOf = useMemo(() => (r: Room) => findOption(p.catalog, draft.selections.floors[r.id] ?? r.finish ?? r.floor), [p.catalog, draft.selections])
   const wallColor = findOption(p.catalog, draft.selections.wall)?.color ?? '#efebe4'
-  const cost = upgradeCost(p.plan, p.catalog, draft.selections)
+  const cost = upgradeCost(plan, p.catalog, draft.selections)
   const from = p.pro.name ? `${p.pro.name}${p.pro.company ? ` · ${p.pro.company}` : ''}` : PRO_FALLBACK
 
   return (
     <div className="h-full">
       <TourView
-        plan={p.plan}
-        title={p.projectName}
+        plan={plan}
+        title={p.options ? `${p.projectName} · ${p.options.find((o) => o.id === optionId)?.name}` : p.projectName}
+        corner={
+          p.options && (
+            <div className="pointer-events-auto flex gap-0.5 rounded-button border border-line bg-surface/95 p-1 shadow-sm" role="tablist" aria-label="Design option">
+              {p.options.map((o) => (
+                <button key={o.id} role="tab" aria-selected={o.id === optionId} onClick={() => setOptionId(o.id)} className={`rounded-[8px] px-3 py-1.5 text-sm ${o.id === optionId ? 'bg-action font-bold text-on-action' : 'text-muted hover:text-ink'}`}>
+                  {o.name}
+                </button>
+              ))}
+            </div>
+          )
+        }
         stage={stage}
         stages={p.stages}
         onStage={setStage}
         floorOf={floorOf}
         wallColor={wallColor}
-        pins={draft.comments}
-        markers={p.defects ? defectMarkers(p.defects) : undefined}
-        onComment={(c) => setDraft((d) => ({ ...d, comments: [...d.comments, { ...c, id: uid(), stage, author: 'client', authorName: d.name || undefined, createdAt: Date.now(), status: 'open', linkId: p.linkId }] }))}
+        pins={draft.comments.filter((c) => !p.options || (c.option ?? p.options[0].id) === optionId)}
+        onComment={p.allowComments === false ? undefined : (c) => setDraft((d) => ({ ...d, comments: [...d.comments, { ...c, id: uid(), stage, author: 'client', authorName: d.name || undefined, createdAt: Date.now(), status: 'open', linkId: p.linkId, option: optionId }] }))}
         intro={
           <StartOverlay kicker={`You were invited by ${from}`} title={p.projectName}>
             <p className="mb-5 leading-relaxed opacity-85">
@@ -99,7 +111,7 @@ function Tour({ p }: { p: ClientPayload }) {
       {panel === 'finishes' && (
         <Sheet title="Choose finishes" onClose={() => setPanel('none')}>
           <p className="mb-3 text-sm text-white/60">Your choice shows right away in the walkthrough ("Finish" stage). Prices are on top of the standard finish.</p>
-          {p.plan.rooms.map((r) => (
+          {plan.rooms.map((r) => (
             <label key={r.id} className="mb-3 block text-sm">
               <span className="mb-1 block">{r.name} · {roomArea(r).toFixed(1)} m²</span>
               <select

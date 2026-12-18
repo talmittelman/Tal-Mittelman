@@ -7,11 +7,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { player, teleport } from '../lib/player'
 import { clampOpeningT, dist, lerp, planBounds, projectOnSegment, wallLengthM } from './geometry'
+import { FurnGlyph } from './furnGlyph'
 import { C, roomKind } from './planStyle'
 import { useEditor } from './store'
 import { DEFAULTS, type Drawing, type Opening, type Pt, type RoomRect, type Tool, type Wall } from './types'
 import { rotOf, type Furniture } from '../data/plan'
 import { furnName, hitFurniture, keepInside, movedTo, roomAtM, snapM, toWorld, TURN_STEP } from './furniture'
+import type { FurnitureKind } from '../data/plan'
+
+/** Drag-and-drop type for a catalog piece (its FurnitureKind). */
+export const FURN_MIME = 'application/x-redwalk-furniture'
 
 type View = { tx: number; ty: number; s: number }
 type DrawTool = 'wall' | 'room' | 'calibrate'
@@ -99,7 +104,10 @@ function snap(raw: Pt, walls: Wall[], scale: number, from: Pt | null, free: bool
  * `walker` shows where the 3D walk is standing (and looking) on the plan. Drag that marker, or
  * double-click any spot, to stand there.
  */
-export function PlanCanvas({ walker = false }: { walker?: boolean }) {
+/** A numbered comment pin on the plan, in meters. */
+export type PlanPin = { id: string; no: number; x: number; z: number }
+
+export function PlanCanvas({ walker = false, pins = [], onPin, hideFurniture = false }: { walker?: boolean; pins?: PlanPin[]; onPin?: (id: string) => void; hideFurniture?: boolean }) {
   const plan = useEditor((s) => s.plan)
   const tool = useEditor((s) => s.tool)
   const selectedId = useEditor((s) => s.selectedId)
@@ -560,6 +568,17 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onPointerLeave={() => setCursor(null)}
+      // A piece dragged in from the furniture catalog lands where it is dropped.
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes(FURN_MIME)) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        const kind = e.dataTransfer.getData(FURN_MIME) as FurnitureKind
+        if (!kind) return
+        e.preventDefault()
+        const p = toPlan(e)
+        useEditor.getState().addFurnitureAt(kind, [p.x * mpp, p.y * mpp])
+      }}
       onContextMenu={(e) => e.preventDefault()}
       onDoubleClick={(e) => {
         if (!walker || tool !== 'select') return
@@ -587,7 +606,7 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
             <RoomShape key={r.id} r={r} mpp={mpp} k={k} selected={r.id === selectedId} hovered={r.id === hoverId} overImage={!!plan.image && showImage} part="fill" />
           ))}
 
-          {plan.furniture?.map((f) => (
+          {!hideFurniture && plan.furniture?.map((f) => (
             <FurnShape key={f.id ?? `${f.kind}${f.at}`} f={f} mpp={mpp} k={k} selected={!!f.id && f.id === selectedId} hovered={!!f.id && f.id === furnHover?.id} />
           ))}
 
@@ -673,6 +692,34 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
 
           {snapDot && <circle cx={snapDot.p.x} cy={snapDot.p.y} r={(snapDot.onEnd ? 7 : 3.5) * k} fill={snapDot.onEnd ? 'none' : C.pick} stroke={C.pick} strokeWidth={2 * k} pointerEvents="none" />}
 
+          {/* the picked piece's size, under it, while it is not being dragged */}
+          {tool === 'select' &&
+            !(dragging?.kind === 'furnTurn' || (dragging?.kind === 'furn' && dragging.moved)) &&
+            plan.furniture
+              ?.filter((f) => f.id === selectedId)
+              .map((f) => {
+                const ext = (Math.abs(Math.cos(rotOf(f))) * f.size[1] + Math.abs(Math.sin(rotOf(f))) * f.size[0]) / 2
+                return <Chip key={f.id} p={{ x: f.at[0] / mpp, y: (f.at[1] + ext) / mpp + 36 * k }} k={k} fill={C.pick} text={`${Math.round(f.size[0] * 100)} × ${Math.round(f.size[1] * 100)}`} />
+              })}
+
+          {pins.map((c) => (
+            <g
+              key={c.id}
+              transform={`translate(${c.x / mpp} ${c.z / mpp})`}
+              style={{ cursor: onPin ? 'pointer' : undefined }}
+              onPointerDown={(e) => {
+                if (!onPin) return
+                e.stopPropagation()
+                onPin(c.id)
+              }}
+            >
+              <circle r={13 * k} fill={C.paper} stroke="var(--color-critical)" strokeWidth={2.2 * k} />
+              <text textAnchor="middle" dominantBaseline="central" fontSize={12 * k} fontWeight={700} fill="var(--color-critical)">
+                {c.no}
+              </text>
+            </g>
+          ))}
+
           {walker && <YouAreHere mpp={mpp} k={k} />}
 
           {/* where a door or window would go */}
@@ -694,15 +741,15 @@ export function PlanCanvas({ walker = false }: { walker?: boolean }) {
       {/* uncalibrated reads have the "Plan read" notice in that corner instead */}
       {plan.image && plan.walls.length > 0 && !calibration && (plan.calibrated || !plan.auto) && <SizeChip />}
 
-      <div className="absolute bottom-3 right-3 hidden items-center rounded-control border border-line bg-surface text-sm shadow-sm md:flex" onPointerDown={(e) => e.stopPropagation()}>
-        <button className="grid h-9 w-9 place-items-center hover:bg-panel" onClick={() => zoomAt(0.8)} aria-label="Zoom out" title="Zoom out (−)">
-          −
+      <div className="absolute bottom-4 right-4 hidden w-10 flex-col items-center overflow-hidden rounded-button border border-line bg-surface text-lg shadow-sm md:flex" onPointerDown={(e) => e.stopPropagation()}>
+        <button className="grid h-9 w-10 place-items-center hover:bg-panel" onClick={() => zoomAt(1.25)} aria-label="Zoom in" title="Zoom in (+)">
+          +
         </button>
-        <button className="h-9 min-w-14 border-x border-line px-2 tabular-nums hover:bg-panel" onClick={fit} title="Fit the plan to the screen (F)">
+        <button className="h-6 w-10 border-y border-line text-[10px] tabular-nums text-muted hover:bg-panel" onClick={fit} title="Fit the plan to the screen (F)">
           {Math.round(view.s * 100)}%
         </button>
-        <button className="grid h-9 w-9 place-items-center hover:bg-panel" onClick={() => zoomAt(1.25)} aria-label="Zoom in" title="Zoom in (+)">
-          +
+        <button className="grid h-9 w-10 place-items-center hover:bg-panel" onClick={() => zoomAt(0.8)} aria-label="Zoom out" title="Zoom out (−)">
+          −
         </button>
       </div>
       <button
@@ -790,11 +837,11 @@ function ScaleLine({ a, b, k }: { a: Pt; b: Pt; k: number }) {
 }
 
 /** A dimension readout: ink chip, white numbers, always the same size on screen. */
-function Chip({ p, k, text }: { p: Pt; k: number; text: string }) {
+function Chip({ p, k, text, fill = C.wall }: { p: Pt; k: number; text: string; fill?: string }) {
   const w = text.length * 7 + 14
   return (
     <g transform={`translate(${p.x} ${p.y}) scale(${k})`} pointerEvents="none">
-      <rect x={-w / 2} y={-30} width={w} height={22} rx={6} fill={C.wall} />
+      <rect x={-w / 2} y={-30} width={w} height={22} rx={fill === C.wall ? 6 : 11} fill={fill} />
       <text x={0} y={-15} fontSize={12.5} fontWeight={700} fill={C.paper} textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
         {text}
       </text>
@@ -833,21 +880,9 @@ function FurnShape({ f, mpp, k, selected, hovered }: { f: Furniture; mpp: number
   const fits = name.length * fs * 0.58 * k < w * 0.9 && fs * 1.4 * k < d
   return (
     <g transform={`translate(${f.at[0] / mpp} ${f.at[1] / mpp}) rotate(${deg})`} pointerEvents="none">
-      <rect
-        x={-w / 2}
-        y={-d / 2}
-        width={w}
-        height={d}
-        rx={Math.min(w, d) * 0.08}
-        fill={selected ? C.soft : flat ? 'none' : C.paper}
-        fillOpacity={selected ? 0.9 : hovered ? 0.75 : 0.92}
-        stroke={stroke}
-        strokeOpacity={selected ? 1 : hovered ? 0.85 : 0.55}
-        strokeWidth={(selected ? 2 : 1.1) * k}
-        strokeDasharray={flat ? `${4 * k} ${3 * k}` : undefined}
-      />
-      {/* the back, so you can tell which way it faces (the front is +z, towards the handle) */}
-      {!flat && d > 8 * k && <line x1={-w / 2 + 2 * k} y1={-d / 2 + Math.min(d * 0.18, 6 * k)} x2={w / 2 - 2 * k} y2={-d / 2 + Math.min(d * 0.18, 6 * k)} stroke={stroke} strokeOpacity={selected ? 0.9 : 0.4} strokeWidth={1 * k} />}
+      <g strokeOpacity={selected ? 1 : hovered ? 0.85 : 0.6} fillOpacity={selected ? 0.9 : hovered ? 0.75 : 0.92}>
+        <FurnGlyph kind={f.kind} w={w} d={d} sw={selected ? 2 : 1.1} stroke={stroke} fill={selected ? C.soft : flat ? 'none' : C.paper} />
+      </g>
       {fits && (
         <text y={d * 0.08} textAnchor="middle" dominantBaseline="middle" fill={selected ? C.pick : C.sub} fontSize={fs * k} transform={`rotate(${(((deg % 360) + 360) % 360 > 90 && ((deg % 360) + 360) % 360 < 270) ? 180 : 0})`}>
           {name}

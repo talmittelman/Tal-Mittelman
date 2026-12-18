@@ -2,9 +2,9 @@ import { useMemo, useRef, useState } from 'react'
 import { traceImage } from '../editor/autotrace'
 import { readPlanFile } from '../editor/io'
 import { emptyDrawing } from '../editor/types'
-import { PlanView } from '../inspect/PlanView'
+import { color } from '../design/tokens.gen'
+import { PlanView } from '../editor/PlanView'
 import { projectPlan } from '../project/convert'
-import { fmtDate, SEVERITY, visitsOf } from '../project/inspection'
 import { useApp } from '../project/store'
 import type { Project } from '../project/types'
 import { go } from '../router'
@@ -14,76 +14,70 @@ export function Dashboard() {
   const projects = useApp((s) => s.projects)
   return (
     <Shell actions={<a href="#/new" className={accent}>+ New project</a>}>
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <h1 className="font-display text-4xl font-semibold leading-[1.05] sm:text-5xl">My projects</h1>
-        <p className="mb-6 mt-2 max-w-[60ch] text-muted">Defects from your phone, a branded visit report in one tap, and a 3D walkthrough your client understands.</p>
+      <div className="mx-auto max-w-[1104px] px-4 pb-16 pt-9 sm:px-6 lg:px-0">
+        <h1 className="text-center font-display text-4xl font-semibold leading-[1.05] sm:text-5xl">My projects</h1>
+        <p className="mx-auto mb-6 mt-3 max-w-[60ch] text-center text-muted">Turn a plan into design options your client can walk through, comment on and approve.</p>
         <QuickPlan />
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
             <Sheet key={p.id} project={p} />
           ))}
-          <a
-            href="#/new"
-            className="grid min-h-72 place-items-center rounded-control border-2 border-dashed border-line text-muted transition-colors hover:border-ink hover:text-ink"
-          >
-            <span className="text-center">
-              <span className="block text-3xl leading-none">+</span>
-              New project: from a PDF or image, described to AI, or drawn from scratch
-            </span>
-          </a>
         </div>
       </div>
     </Shell>
   )
 }
 
-/** A project as a drawing sheet: the plan with today's red-pen marks, and a title block underneath. */
+/** A project card: its plan, who it is for, and where it stands with the client. */
 function Sheet({ project: p }: { project: Project }) {
   const plan = useMemo(() => projectPlan(p), [p.source, p.drawing]) // eslint-disable-line react-hooks/exhaustive-deps
-  const open = (p.defects ?? []).filter((d) => d.status !== 'verified')
-  const comments = p.comments.filter((c) => c.status !== 'done').length
-  const last = visitsOf(p).at(-1)
+  const open = p.comments.filter((c) => c.status !== 'done' && c.author === 'client')
+  const sent = p.links.filter((l) => !l.revoked).at(0)
+  const status = !sent ? 'Draft' : 'With client'
   const hasPlan = plan.walls.length > 0
+  const options = p.options?.length ?? 1
+  const sub = [p.client, options > 1 ? `${options} options` : null, p.links.length > 1 ? `round ${p.links.length}` : null].filter(Boolean).join(', ') || p.address || 'No client yet'
 
   return (
-    <a href={`#/p/${p.id}`} className="group flex flex-col overflow-hidden rounded-control border border-ink/80 bg-surface transition-colors hover:border-ink">
-      <div className="relative h-52 border-b border-ink/80">
+    <a href={`#/p/${p.id}`} className="group flex flex-col overflow-hidden rounded-[12px] border border-line bg-surface transition-shadow hover:shadow-[0_10px_30px_-14px_rgb(26_28_30/0.35)]">
+      <div className="relative grid h-52 place-items-center overflow-hidden border-b border-line bg-surface p-3">
         {hasPlan ? (
-          <PlanView plan={plan} markers={open.map((d) => ({ id: d.id, no: d.no, x: d.x, z: d.z, color: SEVERITY[d.severity].color }))} className="pointer-events-none h-full" print />
-        ) : p.drawing.image ? (
-          <img src={p.drawing.image.src} alt="" className="h-full w-full object-contain p-3 mix-blend-multiply" />
-        ) : (
-          <div className="grid h-full place-items-center text-center text-sm text-muted">
-            <span>
-              No plan yet
-              <span className="mt-1 block font-semibold text-ink underline decoration-action decoration-2 underline-offset-4">Draw the plan</span>
-            </span>
+          <div className="absolute inset-x-[12%] inset-y-3 bg-canvas">
+            <PlanView plan={plan} markers={open.map((c, i) => ({ id: c.id, no: i + 1, x: c.x, z: c.z, color: color.critical }))} className="pointer-events-none h-full w-full" print />
           </div>
+        ) : p.drawing.image ? (
+          <img src={p.drawing.image.src} alt="" className="h-full w-full object-contain mix-blend-multiply" />
+        ) : (
+          <span className="text-center text-sm text-muted">
+            No plan yet
+            <span className="mt-1 block font-semibold text-ink underline decoration-action decoration-2 underline-offset-4">Draw the plan</span>
+          </span>
         )}
-        {p.source === 'demo' && <span className="absolute left-2 top-2 rounded-pill bg-panel px-2.5 py-0.5 text-xs font-bold text-ink ring-1 ring-line">Sample</span>}
+        {p.source === 'demo' && <span className="absolute left-3 top-3 rounded-pill bg-panel px-2.5 py-0.5 text-xs font-bold text-ink ring-1 ring-line">Sample</span>}
       </div>
-      {/* Title block, as on a drawing sheet: each cell is one fact. */}
+      <div className="border-b border-line px-3.5 py-3">
+        <div className="truncate text-[15px] font-bold group-hover:underline">{p.name}</div>
+        <div className="truncate text-[13px] text-muted">{sub}</div>
+      </div>
       <div className="grid grid-cols-3 text-sm">
-        <div className="col-span-3 border-b border-line px-3 py-2.5">
-          <div className="truncate font-semibold group-hover:underline">{p.name}</div>
-          <div className="truncate text-xs text-muted">{[p.client, p.address].filter(Boolean).join(', ') || 'No client or address yet'}</div>
-        </div>
-        <Cell label="Open defects" value={open.length} red={open.length > 0} />
-        <Cell label="Last visit" value={last ? fmtDate(last.date) : 'None'} />
-        <Cell label="Client comments" value={comments} last />
+        <Cell label="Status" value={status} />
+        <Cell label="Client link" value={sent ? (sent.received ? `Reply ${fmtDay(sent.received.at)}` : `Sent ${fmtDay(sent.createdAt)}`) : 'Not sent'} />
+        <Cell label="Open comments" value={open.length} red={open.length > 0} />
       </div>
     </a>
   )
 }
 
-function Cell({ label, value, red, last }: { label: string; value: string | number; red?: boolean; last?: boolean }) {
+function Cell({ label, value, red }: { label: string; value: string | number; red?: boolean }) {
   return (
-    <div className={`px-3 py-2 ${last ? '' : 'border-e border-line'}`}>
+    <div className="px-3.5 py-2.5">
       <div className="text-[11px] text-muted">{label}</div>
-      <div className={`tabular-nums font-semibold ${red ? 'text-critical' : ''}`}>{value}</div>
+      <div className={`truncate font-bold tabular-nums ${red ? 'text-critical' : ''}`}>{value}</div>
     </div>
   )
 }
+
+const fmtDay = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 const PLAN_FILES = 'application/pdf,image/png,image/jpeg,image/webp'
 
@@ -139,7 +133,7 @@ function QuickPlan() {
           upload(e.dataTransfer.files?.[0])
         }}
         aria-busy={busy}
-        className={`flex flex-col gap-2 rounded-control border bg-surface p-3 sm:flex-row sm:items-center ${over ? 'border-action ring-2 ring-action-soft' : 'border-ink'}`}
+        className={`flex flex-col gap-2.5 rounded-[12px] border bg-surface p-3 sm:flex-row sm:items-center ${over ? 'border-action ring-2 ring-action-soft' : 'border-ink'}`}
       >
         <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
           <span className="rounded-[4px] bg-action-soft px-1 text-[11px] font-bold leading-4 text-on-action-soft">AI</span>
@@ -150,7 +144,7 @@ function QuickPlan() {
           onChange={(e) => setText(e.target.value)}
           disabled={busy}
           placeholder={busy ? 'Reading your plan…' : 'Describe it: 4-room apartment with a balcony and a study'}
-          className="min-w-0 flex-1 rounded-control border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink"
+          className="h-12 min-w-0 flex-1 rounded-control border border-line-strong bg-white px-3 text-[15px] outline-none focus:border-ink"
         />
         <div className="flex gap-2">
           <button
@@ -158,7 +152,7 @@ function QuickPlan() {
             onClick={() => file.current?.click()}
             disabled={busy}
             title="Upload a PDF, a scan or a photo of your sketch. We read the walls, doors and rooms."
-            className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-control border border-line-strong bg-surface px-3 py-2 text-sm font-semibold hover:bg-panel disabled:opacity-50 sm:flex-none"
+            className="flex h-12 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-button border border-line-strong bg-surface px-4 text-sm font-bold hover:bg-panel disabled:opacity-50 sm:flex-none"
           >
             <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 16V4M6 10l6-6 6 6M4 20h16" />
@@ -177,7 +171,7 @@ function QuickPlan() {
               <circle cx="12" cy="13" r="3.5" />
             </svg>
           </button>
-          <button disabled={busy} className="flex-1 rounded-control bg-action px-4 py-2 text-sm font-semibold text-on-action hover:bg-action-hover disabled:opacity-50 sm:flex-none">
+          <button disabled={busy} className="h-12 flex-1 rounded-button bg-action px-5 text-sm font-bold text-on-action hover:bg-action-hover disabled:opacity-50 sm:flex-none">
             Create plan
           </button>
         </div>

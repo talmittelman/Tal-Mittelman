@@ -44,7 +44,7 @@ const ICON: Record<Tool | 'undo' | 'redo', ReactNode> = {
   redo: <path d="M15 7l5 5-5 5M19.5 12H10a6 6 0 0 0 0 12" strokeWidth="2" transform="translate(0 -3)" />,
 }
 
-const Icon = ({ name }: { name: keyof typeof ICON }) => (
+export const Icon = ({ name }: { name: keyof typeof ICON }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     {ICON[name]}
   </svg>
@@ -69,7 +69,8 @@ const HINT: Record<Tool, string> = {
 }
 
 /** The dock: tools, undo and redo, and the assistant. Under it, what the chosen tool expects. */
-export function ToolDock({ onAssistant }: { onAssistant: () => void }) {
+/** `bare`: only the hint for the chosen tool (the planner workspace has its tools in the side rail). */
+export function ToolDock({ onAssistant, bare }: { onAssistant: () => void; bare?: boolean }) {
   const tool = useEditor((s) => s.tool)
   const calibrating = useEditor((s) => !!s.calibration)
   const past = useEditor((s) => s.past.length)
@@ -79,14 +80,14 @@ export function ToolDock({ onAssistant }: { onAssistant: () => void }) {
   const [learned, setLearned] = useState(false)
   const picked = useEditor((s) => !!s.selectedId)
   if (picked && !learned) setLearned(true)
-  const hint = tool !== 'select' || !learned
+  const hint = tool !== 'select' || (!learned && !bare)
   const item = 'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[8px] px-1 py-1.5 text-[10px] font-bold leading-none transition-colors md:min-w-14 md:flex-none md:px-2 md:text-[11px]'
   return (
     <div
       className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col-reverse items-center gap-2 px-2 md:bottom-auto md:top-3 md:flex-col"
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <nav aria-label="Drawing tools" className="pointer-events-auto flex w-full max-w-full items-stretch md:w-auto gap-0.5 rounded-button border border-line bg-surface p-1 shadow-[0_6px_24px_-10px_rgb(26_28_30/0.35)]">
+      {!bare && <nav aria-label="Drawing tools" className="pointer-events-auto flex w-full max-w-full items-stretch md:w-auto gap-0.5 rounded-button border border-line bg-surface p-1 shadow-[0_6px_24px_-10px_rgb(26_28_30/0.35)]">
         {TOOLS.map((t) => (
           <button
             key={t.id}
@@ -114,7 +115,7 @@ export function ToolDock({ onAssistant }: { onAssistant: () => void }) {
           <span className="md:hidden">Ask</span>
           <span className="hidden md:inline">Assistant</span>
         </button>
-      </nav>
+      </nav>}
       {!calibrating && hint && (
         <div className="pointer-events-auto flex max-w-[min(36rem,calc(100vw-1rem))] items-center gap-3 rounded-pill bg-ink/90 py-1.5 pl-4 pr-1.5 text-[13px] text-surface shadow-md" role="status">
           <span className="py-1">{HINT[tool]}</span>
@@ -155,7 +156,7 @@ function Num({ label, value, onChange, step = 0.05 }: { label: string; value: nu
 }
 
 /** What is picked: its sizes and a delete button. Null when nothing is picked. */
-function Selection() {
+export function Selection() {
   const s = useEditor()
   const { plan } = s
   const wall = plan.walls.find((w) => w.id === s.selectedId)
@@ -364,7 +365,7 @@ function SizeSource() {
   )
 }
 
-function PlanDetails() {
+export function PlanDetails() {
   const s = useEditor()
   const { plan } = s
   const [busy, setBusy] = useState(false)

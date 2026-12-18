@@ -12,7 +12,6 @@ import {
 import { go, query } from "../../router";
 import { planToDrawing } from "../../project/convert";
 import { TourView, type TourViewProps } from "../../tour/TourView";
-import { defectMarkers } from "../../project/inspection";
 
 /** A comment the professional pins while walking, saved on the project. */
 export const proComment = (projectId: string, stage: StageId): NonNullable<TourViewProps["onComment"]> => (c) =>
@@ -50,7 +49,6 @@ export function TourTab({
   );
   const q = query();
   const pinId = q.get("pin");
-  const defectId = q.get("defect");
   // The assistant edits the drawing through the editor store, so open this project in it here too.
   const editable = project.source !== "demo";
   const [assistant, setAssistant] = useState(false);
@@ -73,7 +71,6 @@ export function TourTab({
   useFurnitureKeys(editable);
   const focus =
     project.comments.find((c) => c.id === pinId) ??
-    project.defects?.find((d) => d.id === defectId) ??
     null;
 
   if (!plan.walls.length) {
@@ -104,7 +101,6 @@ export function TourTab({
         floorOf={floorOf}
         wallColor={wallColor}
         pins={project.comments}
-        markers={defectMarkers(project.defects ?? [])}
         toolbar={
           !assistant && (
             <button

@@ -26,7 +26,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
       <div className="mx-auto max-w-4xl space-y-6 p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">Client comments</h2>
+            <h2 className="text-xl font-semibold">Client feedback</h2>
             <p className="text-sm text-muted">Each comment is pinned to a spot in the walkthrough. "Show in walkthrough" opens it facing that spot.</p>
           </div>
           <div className="flex gap-2">
@@ -36,7 +36,7 @@ export function CommentsTab({ project, plan, catalog }: { project: Project; plan
                 <option key={s} value={s}>{STATUS[s].label} ({project.comments.filter((c) => c.status === s).length})</option>
               ))}
             </select>
-            <a className={primary} href={`#/p/${project.id}/report`}>Client comments report</a>
+            <a className={primary} href={`#/p/${project.id}/report`}>Feedback summary (PDF)</a>
           </div>
         </div>
 
