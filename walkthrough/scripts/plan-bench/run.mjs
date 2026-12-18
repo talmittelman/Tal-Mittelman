@@ -12,6 +12,7 @@ const browser = await chromium.launch()
 const page = await browser.newPage()
 page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('detect')) console.log('  [page]', m.text().slice(0, 300)) })
 await page.goto(process.env.APP || 'http://localhost:5173/', { waitUntil: 'load' })
+if (process.env.DEBUG) { await page.evaluate(() => localStorage.setItem('detect-debug', '1')); await page.reload({ waitUntil: 'load' }) }
 if (process.env.FORCE) await page.evaluate((f) => localStorage.setItem('detect-force', f), process.env.FORCE)
 const files = fs.readdirSync(dir).filter((f) => /\.(png|jpe?g)$/i.test(f) && (!only || f.includes(only))).sort()
 const summary = {}
@@ -19,13 +20,15 @@ for (const f of files) {
   const buf = fs.readFileSync(path.join(dir, f))
   const src = `data:image/${f.endsWith('png') ? 'png' : 'jpeg'};base64,${buf.toString('base64')}`
   const t0 = Date.now()
-  const res = await page.evaluate(async (src) => {
+  const res = await page.evaluate(async ({ src, NOTEXT }) => {
     const el = new Image(); el.src = src; await el.decode()
-    const { detectPlan } = await import('/src/editor/detect.ts')
+    const { readPlan } = await import('/src/editor/readPlan.ts')
     const { emptyDrawing } = await import('/src/editor/types.ts')
     const base = { ...emptyDrawing(), image: { src, w: el.naturalWidth, h: el.naturalHeight } }
-    const r = await detectPlan(base)
+    const full = await readPlan(base, { noText: NOTEXT })
+    const r = full.detect
     const d = r.drawing
+    const fin = full.drawing
     // overlay
     const S = Math.min(1, 1600 / Math.max(el.naturalWidth, el.naturalHeight))
     const c = document.createElement('canvas'); c.width = Math.round(el.naturalWidth * S); c.height = Math.round(el.naturalHeight * S)
@@ -46,12 +49,14 @@ for (const f of files) {
         ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.stroke()
       }
     }
-    return { walls: r.walls, doors: r.doors, windows: r.windows, rooms: r.rooms, mpp: d.metersPerPx, png: c.toDataURL('image/png'), drawing: { ...d, image: null } }
-  }, src).catch((e) => ({ error: String(e) }))
+    const W = (dd) => { const xs = dd.walls.flatMap((w) => [w.a.x, w.b.x]), ys = dd.walls.flatMap((w) => [w.a.y, w.b.y]); return [((Math.max(...xs) - Math.min(...xs)) * dd.metersPerPx).toFixed(2), ((Math.max(...ys) - Math.min(...ys)) * dd.metersPerPx).toFixed(2)] }
+    for (const rm of d.rooms) { ctx.fillStyle = 'rgba(120,0,160,1)'; ctx.font = '13px sans-serif'; const fr = fin.rooms[d.rooms.indexOf(rm)]; ctx.fillText(`${fr?.name ?? ''} ${fr ? (Math.abs(fr.b.x - fr.a.x) * fin.metersPerPx).toFixed(2) + '×' + (Math.abs(fr.b.y - fr.a.y) * fin.metersPerPx).toFixed(2) : ''}`, rm.a.x * S + 4, rm.a.y * S + 14) }
+    return { measure: fin.measure, size: W(fin), names: fin.rooms.map((x) => x.name), walls: r.walls, doors: r.doors, windows: r.windows, rooms: r.rooms, mpp: d.metersPerPx, png: c.toDataURL('image/png'), drawing: { ...d, image: null } }
+  }, { src, NOTEXT: !!process.env.NOTEXT }).catch((e) => ({ error: String(e) }))
   if (res.error) { console.log(f, 'ERROR', res.error); continue }
   fs.writeFileSync(path.join(out, f.replace(/\.\w+$/, '.overlay.png')), Buffer.from(res.png.split(',')[1], 'base64'))
   fs.writeFileSync(path.join(out, f.replace(/\.\w+$/, '.json')), JSON.stringify(res.drawing))
-  summary[f] = { walls: res.walls, doors: res.doors, windows: res.windows, rooms: res.rooms, ms: Date.now() - t0 }
+  summary[f] = { measure: res.measure, size: res.size, names: res.names, walls: res.walls, doors: res.doors, windows: res.windows, rooms: res.rooms, ms: Date.now() - t0 }
   console.log(f, JSON.stringify(summary[f]))
 }
 await browser.close()

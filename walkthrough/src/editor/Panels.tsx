@@ -335,6 +335,36 @@ export function InspectorColumn() {
   )
 }
 
+/** Where the sizes come from: numbers read off the plan, a length the user typed, or a guess. */
+function SizeSource() {
+  const plan = useEditor((s) => s.plan)
+  const m = plan.measure
+  if (m?.source === 'dims') {
+    const who = m.reader === 'ai' ? 'Claude read' : 'Read'
+    return (
+      <p className="text-sm">
+        <span className="font-bold text-verified">From the plan’s numbers.</span>{' '}
+        <span className="text-muted">
+          {who} {m.used} {m.used === 1 ? 'size' : 'sizes'} written on it{m.count > m.used ? ` and set aside ${m.count - m.used} that didn’t fit the rest` : ''}.
+          {m.warped ? ' The sketch isn’t drawn to scale, so each part was stretched to its written size.' : ''} Check one length to be sure.
+        </span>
+      </p>
+    )
+  }
+  if (plan.calibrated)
+    return (
+      <p className="text-sm">
+        <span className="font-bold text-verified">Set by you.</span> <span className="text-muted">1 m is {(1 / plan.metersPerPx).toFixed(1)} px on the image.</span>
+      </p>
+    )
+  return (
+    <p className="text-sm text-medium">
+      {m?.source === 'guess' ? 'No sizes could be read from the plan, so these are estimates. ' : 'Sizes are estimates. '}
+      Drag along one length you know, such as a wall with a number on it, and type it.
+    </p>
+  )
+}
+
 export function PlanDetails() {
   const s = useEditor()
   const { plan } = s
@@ -362,16 +392,10 @@ export function PlanDetails() {
       </section>
 
       <section className="space-y-2">
-        <h3 className="text-base font-bold">Scale</h3>
-        {plan.calibrated ? (
-          <p className="text-sm">
-            <span className="font-bold text-verified">Set.</span> <span className="text-muted">1 m is {(1 / plan.metersPerPx).toFixed(1)} px on the image.</span>
-          </p>
-        ) : (
-          <p className="text-sm text-medium">Sizes are estimates until you set the scale from one length you know.</p>
-        )}
+        <h3 className="text-base font-bold">Sizes</h3>
+        <SizeSource />
         <button className={quiet} onClick={() => s.setTool('calibrate')}>
-          {plan.calibrated ? 'Set the scale again' : 'Set the scale'}
+          {plan.calibrated ? 'Check one length' : 'Set one length you know'}
         </button>
       </section>
 

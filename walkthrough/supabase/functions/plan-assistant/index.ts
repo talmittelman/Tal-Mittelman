@@ -2,6 +2,9 @@
 // operations for the walkthrough app. Runs as a Supabase Edge Function so the Claude API key stays
 // on the server; the browser only ever sees { reply, ops }.
 //
+// Also reads the size numbers written on a plan image (body.task = 'read-dimensions'), handwriting
+// included, so the app can size a sketch to its written measurements.
+//
 // Deploy:  supabase functions deploy plan-assistant
 // Secret:  supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
 // Optional: supabase secrets set ALLOWED_ORIGIN=https://talmittelman.github.io
@@ -99,16 +102,86 @@ How to work:
 
 type Turn = { role: 'user' | 'assistant'; text: string }
 
+// ---------- reading the numbers on a plan image ----------
+
+const READ_SYSTEM = `You read floor plans and hand sketches of apartments for an app that builds a 3D model at true size.
+Find every number on the image that is a LENGTH: dimension-line numbers, numbers written along walls, and room sizes like "3.40 x 2.80".
+Skip everything else: areas (m², מ"ר), dates, scales ("1:50"), drawing numbers, phone numbers, heights marked as such, door/window codes, grid letters.
+For each length give the text exactly as written (keep "x" between two sizes), and a tight box around the written text in pixels of the image you were given (x0,y0 top-left, x1,y1 bottom-right), and whether it is written sideways (reading up or down the page).
+Read handwriting carefully; if a digit is unclear give your best reading. Report through the tool only.`
+
+const READ_TOOL = {
+  name: 'report_numbers',
+  description: 'Every length written on the plan, with where it is.',
+  strict: true,
+  input_schema: {
+    type: 'object',
+    properties: {
+      numbers: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            text: { type: 'string' },
+            x0: { type: 'number' },
+            y0: { type: 'number' },
+            x1: { type: 'number' },
+            y1: { type: 'number' },
+            sideways: { type: 'boolean' },
+          },
+          required: ['text', 'x0', 'y0', 'x1', 'y1', 'sideways'],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ['numbers'],
+    additionalProperties: false,
+  },
+}
+
+async function readDimensions(body: { image?: unknown; w?: unknown; h?: unknown }) {
+  const m = typeof body.image === 'string' ? /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(body.image) : null
+  if (!m || m[2].length > 7_000_000) return json({ error: 'bad image' }, 400)
+  try {
+    const res = await client.beta.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 8000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: READ_SYSTEM,
+      tools: [READ_TOOL] as Anthropic.Beta.BetaToolUnion[],
+      tool_choice: { type: 'tool', name: 'report_numbers' },
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: m[1] as 'image/jpeg', data: m[2] } },
+            { type: 'text', text: `The image is ${Number(body.w) || 0} x ${Number(body.h) || 0} pixels. List the lengths written on it.` },
+          ],
+        },
+      ],
+    })
+    const use = res.content.find((b) => b.type === 'tool_use')
+    const numbers = use && use.type === 'tool_use' ? ((use.input as { numbers?: unknown }).numbers ?? []) : []
+    return json({ numbers })
+  } catch (e) {
+    console.error(e)
+    const status = e instanceof Anthropic.APIError ? e.status ?? 502 : 502
+    return json({ error: 'reader unavailable' }, status === 429 ? 429 : 502)
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
 
-  let body: { message?: unknown; plan?: unknown; history?: unknown }
+  let body: { message?: unknown; plan?: unknown; history?: unknown; task?: unknown; image?: unknown; w?: unknown; h?: unknown }
   try {
     body = await req.json()
   } catch {
     return json({ error: 'bad json' }, 400)
   }
+  if (body.task === 'read-dimensions') return readDimensions(body)
   const message = typeof body.message === 'string' ? body.message.slice(0, 1500) : ''
   if (!message.trim()) return json({ error: 'empty message' }, 400)
   const history = (Array.isArray(body.history) ? body.history : [])
